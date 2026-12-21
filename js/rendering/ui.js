@@ -404,6 +404,25 @@ function doBasicAttack(ctx){
   if(playerElement==='Air') { addMomentumStacks(Math.round(_ib(1, 1, 1.00))); }
 }
 
+// Effect lines for the ℹ panel on the Basic Attack card. Mirrors doBasicAttack above.
+function _basicAttackEffectLines(basicLevel) {
+  const active = basicLevel > 0;
+  const elemDmgBonus = active ? (10 + _incantationBonus(basicLevel, 3, 0.95)) : 0;
+  const dmg = Math.round((BASE_DMG + (combat.tempDmgBonus||0) + (player.basicDmgFlat||0) + elemDmgBonus) * (player.basicDmgMult||1.0));
+  const lines = [['damage', `${dmg} damage.`]];
+  if (!active) return lines;
+  const small = _fxNum(basicLevel, 1, 0.5, 0.90);
+  if (playerElement==='Fire')      lines.push(['burn', `Applies ${_fxNum(basicLevel, 2, 1, 0.90)} Burn.`]);
+  if (playerElement==='Water')     lines.push(['foam', `Applies ${small} Foam.`]);
+  if (playerElement==='Ice')       lines.push(['frost', `Applies ${_fxDec(basicLevel, 1, 0.5, 0.90, 1)} Frost.`]);
+  if (playerElement==='Earth')     lines.push(['stone', `Gives you ${small} Stone.`]);
+  if (playerElement==='Nature')    lines.push(['root', `Applies ${small} Root.`]);
+  if (playerElement==='Lightning') lines.push(['shock', `Applies ${small} Shock.`]);
+  if (playerElement==='Plasma')    lines.push(['charge', `Gives you ${_fxNum(basicLevel, 2, 1, 1.00)} Charge.`]);
+  if (playerElement==='Air')       lines.push(['momentum', `Gives you ${_fxNum(basicLevel, 1, 1, 1.00)} Momentum.`]);
+  return lines;
+}
+
 // ── Spell damage preview for tooltips ────────────────────────────────────────
 function _spellDmgPreview(spell) {
   if (!spell || !spell.execute) return '';
@@ -1072,11 +1091,14 @@ function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
     `<div class="card-art">${_iconHTML}</div>` +
     `<div class="card-name">${spell.name}</div>` +
     `<div class="card-hint">${(hintText||'').replace(/ · /g,'<br>')}</div>`;
+  const infoBtn = makeSpellInfoBtn(spell);
+  card.appendChild(infoBtn);
   if(!isQueued && clickFn) {
     card.onclick = clickFn;
     // Hold-to-info tooltip
     let _holdTimer = null;
     card.addEventListener('pointerdown', e => {
+      if(infoBtn.contains(e.target)) return;
       _holdTimer = setTimeout(() => {
         _showSpellTooltip(spell, hintText, card);
       }, 420);
@@ -1086,6 +1108,73 @@ function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
   }
   return card;
 }
+
+// ── SPELL INFO: ℹ button + panel explaining each of a spell's effects ─────────
+// Returns a button that opens the panel without triggering the card it sits on.
+function makeSpellInfoBtn(spell) {
+  const btn = document.createElement('button');
+  btn.className = 'spell-info-btn';
+  btn.type = 'button';
+  btn.setAttribute('aria-label', 'What ' + spell.name + ' does');
+  btn.innerHTML = '<span class="spell-info-dot">i</span>';
+  btn.onclick = e => {
+    e.stopPropagation();
+    showSpellInfo(spell);
+  };
+  return btn;
+}
+
+function showSpellInfo(spell) {
+  closeSpellInfo();
+  _hideSpellTooltip();
+  const rarityInfo = (typeof SPELL_RARITY !== 'undefined' && spell.rarity) ? SPELL_RARITY[spell.rarity] : null;
+  const elemColor = _ELEM_CARD_COLORS[primaryElement(spell.element)] || _ELEM_CARD_COLORS.Neutral;
+  const rarityHTML = rarityInfo
+    ? `<span style="color:${rarityInfo.color || '#8a6a30'};">${rarityInfo.label}</span>` : '';
+  const cdHTML = spell.baseCooldown > 0
+    ? `<span>Cooldown ${spell.baseCooldown}</span>` : '<span>No cooldown</span>';
+
+  const rows = spellEffectLines(spell).map(line => {
+    const fx = SPELL_EFFECT_GLOSSARY[line[0]];
+    return `<div class="si-effect">` +
+        `<div class="si-effect-icon">${fx.icon}</div>` +
+        `<div class="si-effect-body">` +
+          `<div class="si-effect-name">${fx.name}</div>` +
+          `<div class="si-effect-line">${line[1]}</div>` +
+          (fx.text ? `<div class="si-effect-text">${fx.text}</div>` : '') +
+        `</div>` +
+      `</div>`;
+  }).join('');
+
+  const overlay = document.createElement('div');
+  overlay.id = 'spell-info-overlay';
+  overlay.innerHTML =
+    `<div class="si-panel" role="dialog" aria-label="${spell.name}">` +
+      `<div class="si-header">` +
+        `<div class="si-icon">${spellIconSVG(spell, 44)}</div>` +
+        `<div class="si-title">` +
+          `<div class="si-name">${spell.name}</div>` +
+          `<div class="si-badges"><span style="color:${elemColor};">${spell.element || 'Neutral'}</span>${rarityHTML}${cdHTML}</div>` +
+        `</div>` +
+        `<button class="si-close" type="button" aria-label="Close">✕</button>` +
+      `</div>` +
+      `<div class="si-scroll">` +
+        (spell.desc ? `<div class="si-desc">${spell.desc}</div>` : '') +
+        rows +
+        (rows ? `<div class="si-foot">These are base numbers. Your stats and passives can change them.</div>` : '') +
+      `</div>` +
+    `</div>`;
+  overlay.onclick = e => { e.stopPropagation(); if (e.target === overlay) closeSpellInfo(); };
+  overlay.querySelector('.si-close').onclick = e => { e.stopPropagation(); closeSpellInfo(); };
+  document.body.appendChild(overlay);
+}
+
+function closeSpellInfo() {
+  const overlay = document.getElementById('spell-info-overlay');
+  if (overlay) overlay.remove();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSpellInfo(); });
 
 function _showSpellTooltip(spell, hintText, cardEl) {
   const tip = document.getElementById('spell-tooltip');
@@ -1195,7 +1284,8 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
       const _basicIconIds = {Fire:'ignite',Water:'tidal_surge',Ice:'frost_bolt',Lightning:'zap',Earth:'seismic_wave',Nature:'vine_strike',Plasma:'plasma_lance',Air:'twin_strike'};
       const _fakeSpell = {id: _basicIconIds[playerElement]||'power_strike', emoji: basicIcon, name: basicName, element: playerElement,
         baseCooldown: adjustedCooldownFor('player',1)||1,
-        currentPP: spell.currentPP, maxPP: spell.maxPP};
+        currentPP: spell.currentPP, maxPP: spell.maxPP,
+        effectLines: _basicAttackEffectLines(basicLevel)};
       const card = _makeSpellCard(
         _fakeSpell,
         () => {
@@ -1226,7 +1316,8 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
       if(armorQueued) { deckCount++; return; }
       const armorOutOfPP = (spell.currentPP !== undefined) && spell.currentPP <= 0;
       const _fakeArmor = {id:'_armor', emoji:'🛡', name:'Armor', element:'Neutral',
-        baseCooldown: 0, currentPP: spell.currentPP, maxPP: spell.maxPP};
+        baseCooldown: 0, currentPP: spell.currentPP, maxPP: spell.maxPP,
+        effectLines: [['armor', `Gives you ${armAmt} Armor: 10 plus your Defense.`]]};
       const card = _makeSpellCard(
         _fakeArmor,
         () => {

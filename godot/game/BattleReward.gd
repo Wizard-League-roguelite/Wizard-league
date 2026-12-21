@@ -908,7 +908,11 @@ func showIncantationChoiceScreen(level = null):
 			UI.log_("✦ Incantation: " + JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " upgraded to level " + JS.s(spell.get("incantationLevel")) + "!", "win")
 			_afterRewardChosen()
 		btn.onclick = _fn42
-		cont.appendChild(btn)
+		var row = document.createElement("div")
+		row.className = "spell-choice-row"
+		row.appendChild(btn)
+		row.appendChild(UI.makeSpellInfoBtn(spell))
+		cont.appendChild(row)
 	_appendStatPad(cont, 3 - len(picks), _afterRewardChosen)
 	UI.showScreen("incantation-screen")
 
@@ -1020,9 +1024,12 @@ func showSpellChoiceScreen(level = null, tier = null, forElement = null):
 			btn.innerHTML = "\n        " + fire + shimmer + "\n        <div style=\"flex:1;min-width:0;padding:.55rem .65rem;text-align:left;position:relative;z-index:3;\">\n          <div class=\"pc-tag\">" + tierLabel + " · " + el + (" · AOE" if JS.t(isAOE) else "") + "</div>\n          <div class=\"pc-name\" style=\"color:" + JS.s(nameColor) + ";\">" + JS.s(opt.get("emoji")) + " " + JS.s(opt.get("name")) + "</div>\n          <div class=\"pc-desc\" style=\"white-space:normal;color:" + descColor + ";\">" + JS.s(opt.get("desc")) + " · CD:" + JS.s(opt.get("baseCooldown")) + "</div>\n        </div>\n        <div style=\"display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;\">\n          <div style=\"display:flex;gap:1px;\">" + JS.join(JS.arrayFrom({"length": cfg.get("stars")}, func(_u = null, i = null): return "<span style=\"font-size:.45rem;color:" + JS.s(cfg.get("tagColor")) + ";display:inline-block;animation:incStarPulse " + JS.s(5.5 + (i * 0.7)) + "s ease-in-out " + JS.s(i * 1.0) + "s infinite;\">✦</span>"), "") + "</div>\n          <div style=\"font-size:.62rem;color:" + JS.s(cfg.get("textColor")) + ";font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;\">" + JS.s(cfg.get("label")) + "</div>\n        </div>"
 			# Wrapper provides the gradient border (padding trick)
 			var wrapper = document.createElement("div")
+			wrapper.className = "spell-choice-row"
 			wrapper.style.cssText = "padding:3px;background:" + JS.s(cfg.get("borderGrad")) + ";border-radius:7px;" + wrapperAnim
 			btn.style.background = cfg.get("cardBg")
 			wrapper.appendChild(btn)
+			var rolledLevel = (JS.idx(Incantations.SPELL_RARITY, rarity).get("level") if JS.t(JS.idx(Incantations.SPELL_RARITY, rarity)) else 1)
+			wrapper.appendChild(UI.makeSpellInfoBtn(JS.merge([opt, {"rarity": rarity, "incantationLevel": rolledLevel}])))
 			cont.appendChild(wrapper)
 	# ── Render duo spell as bonus 4th option (always 'merged' rarity) ──
 	if JS.t(duoSpell[0]):
@@ -1030,6 +1037,7 @@ func showSpellChoiceScreen(level = null, tier = null, forElement = null):
 		var el = JS.or_(duoSpell[0].get("element"), "Duo")
 		var shimmer = "<div style=\"position:absolute;top:0;left:-80%;width:45%;height:100%;pointer-events:none;z-index:2;\n        background:linear-gradient(to right,transparent,rgba(255,255,255,.09),transparent);\n        animation:incShimmer 3.5s linear infinite;\"></div>"
 		var wrapper = document.createElement("div")
+		wrapper.className = "spell-choice-row"
 		wrapper.style.cssText = "padding:3px;background:" + JS.s(cfg.get("borderGrad")) + ";border-radius:7px;"
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn spell-btn-el"
@@ -1044,6 +1052,7 @@ func showSpellChoiceScreen(level = null, tier = null, forElement = null):
 		btn.onclick = _fn46
 		btn.innerHTML = shimmer + "\n      <div style=\"flex:1;min-width:0;padding:.55rem .65rem;text-align:left;position:relative;z-index:3;\">\n        <div class=\"pc-tag\" style=\"color:" + JS.s(cfg.get("tagColor")) + ";\">Merged · " + el + "</div>\n        <div class=\"pc-name\" style=\"color:" + JS.s(cfg.get("leftTextColor")) + ";\">" + JS.s(duoSpell[0].get("emoji")) + " " + JS.s(duoSpell[0].get("name")) + "</div>\n        <div class=\"pc-desc\" style=\"white-space:normal;color:rgba(255,255,255,.75);\">" + JS.s(duoSpell[0].get("desc")) + " · CD:" + JS.s(duoSpell[0].get("baseCooldown")) + "</div>\n      </div>\n      <div style=\"display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;\">\n        <div style=\"display:flex;gap:1px;\">" + JS.join(JS.arrayFrom({"length": 5}, func(_u = null, i = null): return "<span style=\"font-size:.45rem;color:" + JS.s(cfg.get("tagColor")) + ";display:inline-block;animation:incStarPulse " + JS.s(5.5 + (i * 0.7)) + "s ease-in-out " + JS.s(i * 1.0) + "s infinite;\">✦</span>"), "") + "</div>\n        <div style=\"font-size:.62rem;color:" + JS.s(cfg.get("textColor")) + ";font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;\">" + JS.s(cfg.get("label")) + "</div>\n      </div>"
 		wrapper.appendChild(btn)
+		wrapper.appendChild(UI.makeSpellInfoBtn(duoSpell[0]))
 		cont.appendChild(wrapper)
 	var totalShown = len(chosen) + (1 if JS.t(duoSpell[0]) else 0)
 	_appendStatPad(cont, 3 - totalShown, processNextLevelUp)

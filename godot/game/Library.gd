@@ -524,6 +524,7 @@ func _libSpellRow(spell = null, revealed = null):
 			var formula = _libSpellFormulaHtml(spell)
 			return JS.s(preview) + "<div style=\"border-top:1px solid #2a2010;margin:.45rem 0 .3rem;\"></div>" + formula
 		_libTip(row, _fn15)
+		row.appendChild(UI.makeSpellInfoBtn(spell))
 	else:
 		row.style.opacity = "0.4"
 		row.innerHTML = "\n      <span style=\"font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);\">⬛</span>\n      <div>\n        <div style=\"font-size:.68rem;color:#252525;font-family:'Cinzel',serif;letter-spacing:.06em;\">?????? ??????</div>\n        <div style=\"font-size:.58rem;color:#1e1e1e;margin-top:.15rem;\">Undiscovered</div>\n      </div>"

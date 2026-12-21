@@ -540,6 +540,7 @@ function _libSpellRow(spell, revealed) {
       const formula = _libSpellFormulaHtml(spell);
       return preview + `<div style="border-top:1px solid #2a2010;margin:.45rem 0 .3rem;"></div>` + formula;
     });
+    row.appendChild(makeSpellInfoBtn(spell));
   } else {
     row.style.opacity = '0.4';
     row.innerHTML = `

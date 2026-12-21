@@ -157,7 +157,7 @@ func _beRenderBrowse():
 			var _fn6 = func():
 				_beMoveItem = {"kind": "spell", "id": sp.id, "spellObj": sp, "srcBookIdx": _beTab}
 				_beRender()
-			cont.appendChild(_beItemRow(JS.s(sp.get("emoji")) + " " + JS.s(sp.get("name")), JS.or_(sp.get("desc"), ""), _fn6))
+			cont.appendChild(_beItemRow(JS.s(sp.get("emoji")) + " " + JS.s(sp.get("name")), JS.or_(sp.get("desc"), ""), _fn6, UI.makeSpellInfoBtn(sp)))
 	# Passives — global (not per-book)
 	if JS.eq(_beTab, 0):
 		var globalPassives = JS.or_(State.player.get("passives"), [])
@@ -317,7 +317,7 @@ func _beEmpty(text = null):
 	d.textContent = text
 	return d
 
-func _beItemRow(name_ = null, desc = null, onMove = null):
+func _beItemRow(name_ = null, desc = null, onMove = null, infoBtn = null):
 	var row = document.createElement("div")
 	row.style.cssText = "display:flex;align-items:center;gap:.4rem;padding:.3rem .45rem;background:#0d0b09;border:1px solid #1a1512;border-radius:4px;margin-bottom:.2rem;"
 	var info = document.createElement("div")
@@ -335,5 +335,7 @@ func _beItemRow(name_ = null, desc = null, onMove = null):
 	btn.textContent = "Move →"
 	btn.onclick = onMove
 	row.appendChild(info)
+	if JS.t(infoBtn):
+		row.appendChild(infoBtn)
 	row.appendChild(btn)
 	return row
