@@ -39,7 +39,7 @@ function volumeToggleMute() {
     const el = _getVol();
     if (el) {
       el.volume = v;
-      if (el.paused) el.play().catch(function(){});
+      if (el.paused && _smartCurrentKey) el.play().catch(function(){});
     }
     const slider = document.getElementById('vol-slider');
     if (slider) slider.value = Math.round(v * 100);

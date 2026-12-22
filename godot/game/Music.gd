@@ -61,7 +61,7 @@ func volumeToggleMute():
 		var el = _getVol()
 		if JS.t(el):
 			el.volume = v
-			if JS.t(el.get("paused")):
+			if (JS.t(el.get("paused")) and JS.t(Mp3Audio._smartCurrentKey)):
 				var _fn1 = func():
 					pass
 				el.play().catch(_fn1)

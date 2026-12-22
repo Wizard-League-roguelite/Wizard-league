@@ -22,6 +22,7 @@ func _boot():
 		{
 			"d": 13.5,
 			"draw": drawWoods,
+			"snd": "opening_1",
 			"fadeIn": 1.4,
 			"caps": [
 				[0.05, 0.37, "The Wizard League.  A cutthroat world where magic belongs to those who earn it."],
@@ -32,6 +33,7 @@ func _boot():
 		{
 			"d": 10.5,
 			"draw": drawDoorway,
+			"snd": "opening_2",
 			"caps": [
 				[0.06, 0.46, "But at the edge of the forest, half-buried in roots, he found a doorway."],
 				[0.51, 0.96, "Stone.  Ancient.  Carved with runes that hummed in a language no living wizard knew."],
@@ -40,6 +42,7 @@ func _boot():
 		{
 			"d": 7,
 			"draw": drawReflection,
+			"snd": "opening_3",
 			"fadeOut": 0.35,
 			"fadeCol": [246, 226, 255],
 			"caps": [
@@ -50,6 +53,7 @@ func _boot():
 		{
 			"d": 4.2,
 			"draw": drawFall,
+			"snd": "opening_4",
 			"fadeIn": 0.4,
 			"fadeOut": 0.05,
 			"fadeCol": [246, 226, 255],
@@ -58,7 +62,7 @@ func _boot():
 		{
 			"d": 13,
 			"draw": drawArrival,
-			"music": "menu",
+			"snd": "opening_5",
 			"fadeIn": 0.8,
 			"fadeOut": 0.5,
 			"caps": [
@@ -73,16 +77,24 @@ func _boot():
 		{
 			"d": 9.5,
 			"draw": drawStaff,
+			"snd": "opening_6",
 			"fadeIn": 0.5,
 			"caps": [
 				[0.04, 0.46, "There was no door back.  No trace of how he had arrived."],
 				[0.52, 0.97, "Only a staff on the ground.  And a game he had not chosen — but would not lose."],
 			],
 		},
-		{"d": 5.5, "draw": drawTitle, "fadeIn": 0.3, "caps": [[0.36, 0.92, "This is where his story begins."]]},
+		{
+			"d": 5.5,
+			"draw": drawTitle,
+			"snd": "opening_7",
+			"fadeIn": 0.3,
+			"caps": [[0.36, 0.92, "This is where his story begins."]],
+		},
 		{
 			"d": 8.5,
 			"draw": drawRoad,
+			"snd": "opening_8",
 			"fadeOut": 1,
 			"caps": [[0.12, 0.48, "Welcome to The Veil."], [0.54, 0.92, "You are already inside."]],
 		},

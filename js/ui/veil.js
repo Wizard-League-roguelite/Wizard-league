@@ -208,5 +208,5 @@ function _veilUnlockScene(t, s) {
 }
 
 function playVeilUnlockAnimation(onDone) {
-  csPlay([{ d: 8.5, draw: _veilUnlockScene, fadeOut: 0.8 }], onDone);
+  csPlay([{ d: 8.5, draw: _veilUnlockScene, snd: 'veil', fadeOut: 0.8 }], onDone);
 }

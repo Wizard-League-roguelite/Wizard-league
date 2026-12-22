@@ -3,7 +3,7 @@
 class_name GameModules
 extends RefCounted
 
-const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneKit","Cutscene","CastleCutscene","DarkOneIntro","Animations","SpriteData","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","MapLogic","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","BetweenRuns","Sandbox","BookEditor","Library","Analytics","Main","Version","Bot"]
+const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneAudio","CutsceneKit","Cutscene","CastleCutscene","DarkOneIntro","Animations","SpriteData","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","MapLogic","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","BetweenRuns","Sandbox","BookEditor","Library","Analytics","Main","Version","Bot"]
 
 const GLOBALS := {
 	"BASE_MAX_HP": ["Constants", "v", "BASE_MAX_HP"],
@@ -170,6 +170,27 @@ const GLOBALS := {
 	"_smartCurrentKey": ["Mp3Audio", "v", "_smartCurrentKey"],
 	"musicPlaySmart": ["Mp3Audio", "f", "musicPlaySmart"],
 	"musicStopAll": ["Mp3Audio", "f", "musicStopAll"],
+	"_csaCtx": ["CutsceneAudio", "v", "_csaCtx"],
+	"_csaBufs": ["CutsceneAudio", "v", "_csaBufs"],
+	"_csaVoices": ["CutsceneAudio", "v", "_csaVoices"],
+	"_csaName": ["CutsceneAudio", "v", "_csaName"],
+	"_csaSec": ["CutsceneAudio", "v", "_csaSec"],
+	"_csaRun": ["CutsceneAudio", "v", "_csaRun"],
+	"_csaRaf": ["CutsceneAudio", "v", "_csaRaf"],
+	"_csaLast": ["CutsceneAudio", "v", "_csaLast"],
+	"_csaBack": ["CutsceneAudio", "v", "_csaBack"],
+	"_csaPath": ["CutsceneAudio", "f", "_csaPath"],
+	"_csaWake": ["CutsceneAudio", "f", "_csaWake"],
+	"_csaVisibility": ["CutsceneAudio", "f", "_csaVisibility"],
+	"_csaLoad": ["CutsceneAudio", "f", "_csaLoad"],
+	"_csaVoice": ["CutsceneAudio", "f", "_csaVoice"],
+	"_csaSeek": ["CutsceneAudio", "f", "_csaSeek"],
+	"_csaKill": ["CutsceneAudio", "f", "_csaKill"],
+	"_csaTick": ["CutsceneAudio", "f", "_csaTick"],
+	"csaOpen": ["CutsceneAudio", "f", "csaOpen"],
+	"csaScene": ["CutsceneAudio", "f", "csaScene"],
+	"csaSync": ["CutsceneAudio", "f", "csaSync"],
+	"csaClose": ["CutsceneAudio", "f", "csaClose"],
 	"csCtx": ["CutsceneKit", "v", "csCtx"],
 	"csW": ["CutsceneKit", "v", "csW"],
 	"csH": ["CutsceneKit", "v", "csH"],

@@ -20,6 +20,9 @@ func _init(src_ = null) -> void:
 	document.add_child(_player)
 	if src_ != null: src = src_
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_player): _player.queue_free()
+
 var _http: HTTPRequest = null
 var _want_play := false
 static var _remote_cache := {}    # src -> AudioStreamMP3 fetched over HTTP (web build)

@@ -22,6 +22,7 @@ func _boot():
 		{
 			"d": 11.5,
 			"draw": drawGates,
+			"snd": "throne_1",
 			"fadeIn": 1.2,
 			"caps": [
 				[
@@ -35,6 +36,7 @@ func _boot():
 		{
 			"d": 11,
 			"draw": drawHallScene,
+			"snd": "throne_2",
 			"caps": [
 				[0.06, 0.47, "Inside, the hall stretched into darkness.  Stone walls.  Cold torchlight.  Silence."],
 				[
@@ -47,6 +49,7 @@ func _boot():
 		{
 			"d": 13.5,
 			"draw": drawThroneScene,
+			"snd": "throne_3",
 			"caps": [
 				[0.05, 0.35, "At the far end, on a throne carved from shadow, sat the one who owned this world."],
 				[0.39, 0.62, "He had the look of a man who had never lost.  That was not luck."],
@@ -56,6 +59,7 @@ func _boot():
 		{
 			"d": 14,
 			"draw": drawGatekeepers,
+			"snd": "throne_4",
 			"caps": [
 				[0.05, 0.48, "Eight elements.  Eight gatekeepers.  Eight chances to prove you belonged here."],
 				[0.56, 0.95, "They were not obstacles.  They were the whole point."],
@@ -64,6 +68,7 @@ func _boot():
 		{
 			"d": 9.5,
 			"draw": drawDismissal,
+			"snd": "throne_5",
 			"caps": [
 				[0.05, 0.46, "The rules were announced once, without ceremony, without mercy."],
 				[0.52, 0.96, "Return with three badges.  Only then may you stand before the throne."],
@@ -72,6 +77,7 @@ func _boot():
 		{
 			"d": 10.5,
 			"draw": drawThrownOut,
+			"snd": "throne_6",
 			"fadeOut": 1,
 			"caps": [
 				[0.1, 0.48, "Our wizard had barely gotten a look at the place before he was removed."],

@@ -9,7 +9,7 @@
 //
 //   csPlay(scenes, onDone)   scenes: [{ d: seconds, caps: [[from, to, text]], draw(t, s) }]
 //                            t = 0..1 through the scene, s = seconds into the scene
-//                            optional: fadeIn, fadeOut (seconds), fadeCol, music (track to start)
+//                            optional: fadeIn, fadeOut (seconds), fadeCol, snd (its clip, see cutsceneAudio.js)
 //   Tap, click or any key: next scene.  Skip button or Escape: end the cutscene.
 
 let csCtx  = null;
@@ -567,6 +567,7 @@ function _csTick(now) {
   // Clamped so that switching away and back does not jump ahead
   const dt = csClamp((now - _csLast) / 1000, 0, 0.1);
   _csLast = now; _csT += dt; csSec += dt;
+  csaSync(_csT);
   if (_csT >= _csScenes[_csIdx].d) {
     if (_csIdx + 1 >= _csScenes.length) { csEnd(); return; }
     _csGoto(_csIdx + 1);
@@ -595,7 +596,7 @@ function _csTick(now) {
 
 function _csGoto(i) {
   _csIdx = i; _csT = 0; _csLayers = {};
-  if (_csScenes[i].music) musicPlaySmart(_csScenes[i].music);
+  csaScene(_csScenes[i].snd);
 }
 
 function _csNext() {
@@ -618,6 +619,7 @@ function csEnd() {
 
   const done = _csOnDone;
   _csOnDone = null;
+  csaClose(!done); // with a callback, whatever opens next starts its own music
   _csScreen.style.transition = 'opacity 0.6s';
   _csScreen.style.opacity = '0';
   setTimeout(() => {
@@ -650,6 +652,8 @@ function csPlay(scenes, onDone) {
   _csScreen.addEventListener('click', _csNext);
   document.addEventListener('keydown', _csKey);
   _csPlaying = true;
+  csaOpen(scenes.filter(sc => sc.snd).map(sc => sc.snd));
+  csaScene(scenes[0].snd);
   _csLast = performance.now();
   _csRaf = requestAnimationFrame(_csTick);
 }

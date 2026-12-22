@@ -87,11 +87,11 @@
   }
 
   const SCENES = [
-    { d: 3, draw: drawName, fadeIn: 0.3, fadeOut: 0.25, caps: [
+    { d: 3, draw: drawName, snd: 'dark_1', fadeIn: 0.3, fadeOut: 0.25, caps: [
       [0.42, 0.97, 'The architect of the time loop.'] ] },
-    { d: 3.4, draw: drawRising, fadeIn: 0.3, fadeOut: 0.2, caps: [
+    { d: 3.4, draw: drawRising, snd: 'dark_2', fadeIn: 0.3, fadeOut: 0.2, caps: [
       [0.36, 0.97, 'The source of all suffering.'] ] },
-    { d: 2.8, draw: drawEyes, fadeIn: 0.05, fadeOut: 0.35, caps: [
+    { d: 2.8, draw: drawEyes, snd: 'dark_3', fadeIn: 0.05, fadeOut: 0.35, caps: [
       [0.24, 0.86, 'He has been waiting.'] ] },
   ];
 

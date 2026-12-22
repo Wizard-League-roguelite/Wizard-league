@@ -12,7 +12,7 @@ extends Node
 # 
 # csPlay(scenes, onDone)   scenes: [{ d: seconds, caps: [[from, to, text]], draw(t, s) }]
 # t = 0..1 through the scene, s = seconds into the scene
-# optional: fadeIn, fadeOut (seconds), fadeCol, music (track to start)
+# optional: fadeIn, fadeOut (seconds), fadeCol, snd (its clip, see cutsceneAudio.js)
 # Tap, click or any key: next scene.  Skip button or Escape: end the cutscene.
 var csCtx = null
 var csW = 1280
@@ -815,6 +815,7 @@ func _csTick(now = null):
 	_csLast = now
 	_csT += dt
 	csSec += dt
+	CutsceneAudio.csaSync(_csT)
 	if _csT >= JS.idx(_csScenes, _csIdx).get("d"):
 		if (_csIdx + 1) >= len(_csScenes):
 			csEnd()
@@ -850,8 +851,7 @@ func _csGoto(i = null):
 	_csIdx = i
 	_csT = 0
 	_csLayers = {}
-	if JS.t(JS.idx(_csScenes, i).get("music")):
-		Mp3Audio.musicPlaySmart(JS.idx(_csScenes, i).get("music"))
+	CutsceneAudio.csaScene(JS.idx(_csScenes, i).get("snd"))
 
 func _csNext():
 	if (not JS.t(_csPlaying) or csSec < 0.35):
@@ -886,6 +886,8 @@ func csEnd():
 		_csSkipEl.removeEventListener("click", _csSkip)
 	var done = _csOnDone
 	_csOnDone = null
+	CutsceneAudio.csaClose((not JS.t(done)))
+	# with a callback, whatever opens next starts its own music
 	_csScreen.style.transition = "opacity 0.6s"
 	_csScreen.style.opacity = "0"
 	var _fn10 = func():
@@ -929,5 +931,7 @@ func csPlay(scenes = null, onDone = null):
 	_csScreen.addEventListener("click", _csNext)
 	document.addEventListener("keydown", _csKey)
 	_csPlaying = true
+	CutsceneAudio.csaOpen(JS.arr(JS.arr(scenes).filter(func(sc = null): return JS.t(sc.get("snd")))).map(func(sc = null): return sc.get("snd")))
+	CutsceneAudio.csaScene(JS.idx(scenes, 0).get("snd"))
 	_csLast = JS.now()
 	_csRaf = JS.requestAnimationFrame(_csTick)
