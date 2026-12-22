@@ -232,6 +232,13 @@ function csHall(gy, cold) {
     c.addColorStop(0, '#8a1630'); c.addColorStop(1, '#3c0a1c');
     g.fillStyle = '#b8863a'; g.beginPath(); g.moveTo(w / 2 - 62, 0); g.lineTo(w / 2 + 62, 0); g.lineTo(w / 2 + 226, h); g.lineTo(w / 2 - 226, h); g.closePath(); g.fill();
     g.fillStyle = c; g.beginPath(); g.moveTo(w / 2 - 56, 0); g.lineTo(w / 2 + 56, 0); g.lineTo(w / 2 + 206, h); g.lineTo(w / 2 - 206, h); g.closePath(); g.fill();
+    // Worn through down the middle: more feet than a first day should have seen
+    for (let i = 0; i < 260; i++) {
+      const v = Math.pow(csHash(i + 11), 1.3), y = v * h, half = 56 + v * 150, k = csHash(i + 71) + csHash(i + 131) - 1;
+      const pw = (8 + csHash(i + 31) * 20) * (0.5 + v * 1.6);
+      g.fillStyle = csRgb(i % 3 ? [104, 70, 70] : [158, 122, 104], 0.5);
+      g.fillRect(w / 2 + k * half * 0.55 - pw / 2, y, pw, 3 + v * 9);
+    }
   });
   csArt('dais', csW / 2 - 200, gy - 46, 400, 60, (g, w, h) => {
     [[70, 0, '#5d4a78'], [36, 18, '#4d3c66'], [0, 36, '#3e3054']].forEach(d => {

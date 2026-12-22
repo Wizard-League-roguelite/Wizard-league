@@ -20,21 +20,21 @@ func _boot():
 	DARK = {"id": "dark", "shade": [18, 4, 14], "k": 0.18, "rim": [255, 206, 130], "side": 1}
 	SCENES = [
 		{
-			"d": 11.5,
+			"d": 8.6,
 			"draw": drawGates,
 			"snd": "throne_1",
 			"caps": [
-				[0.065, 0.427, "They were all cheering.  You asked what for."],
-				[0.535, 0.813, "Nobody was quite sure."],
+				[0.052, 0.442, "You asked someone the way home."],
+				[0.448, 0.898, "They laughed.  Nobody had ever left."],
 			],
 		},
 		{
-			"d": 11,
+			"d": 10.2,
 			"draw": drawHallScene,
 			"snd": "throne_2",
 			"caps": [
-				[0.059, 0.533, "There were hundreds of them.  Some of them had the same face."],
-				[0.559, 0.88, "You decided not to stare."],
+				[0.044, 0.461, "The carpet had been worn thin by a great many feet."],
+				[0.466, 0.995, "Some of the wizards had the same face.  You decided not to stare."],
 			],
 		},
 		{
@@ -48,12 +48,12 @@ func _boot():
 			],
 		},
 		{
-			"d": 14,
+			"d": 10.6,
 			"draw": drawGatekeepers,
 			"snd": "throne_4",
 			"caps": [
-				[0.046, 0.376, "“Each leader holds a badge.  Go and win yours."],
-				[0.539, 0.876, "Then come and beat me, and all of this is yours.”"],
+				[0.042, 0.478, "“Each leader holds a badge.  Go and win yours."],
+				[0.505, 0.947, "Then come and beat me, and my throne is yours.”"],
 			],
 		},
 		{
@@ -66,7 +66,10 @@ func _boot():
 			"d": 10.5,
 			"draw": drawBegin,
 			"snd": "throne_6",
-			"caps": [[0.129, 0.477, "The bell rang.  Everyone ran."], [0.605, 0.896, "He was still looking at you."]],
+			"caps": [
+				[0.11, 0.576, "The bell rang before you could answer.  Everyone ran."],
+				[0.605, 0.896, "He was still looking at you."],
+			],
 		},
 	]
 
@@ -122,7 +125,7 @@ func drawGates(t = null, s = null):
 			"k": k,
 			"id": "crowd",
 		})
-	var hk = CutsceneKit.csRange(s, 1, 11)
+	var hk = CutsceneKit.csRange(s, 0, 8.6)
 	walkers.append({
 		"y": CutsceneKit.csLerp(CutsceneKit.csH * (0.72 if JS.t(CutsceneKit.csTall) else 0.88), gy + 34, hk),
 		"x": CutsceneKit.csW / 2.0,
@@ -287,7 +290,7 @@ func drawGatekeepers(t = null, s = null):
 	var gap = (430 if JS.t(CutsceneKit.csTall) else 440)
 	var gy = CutsceneKit.csH * (0.62 if JS.t(CutsceneKit.csTall) else 0.76)
 	var px = (7.6 if JS.t(CutsceneKit.csTall) else 6.6)
-	var pos = CutsceneKit.csLerp(-0.35, 7.35, CutsceneKit.csRange(s, 0.2, 13.4))
+	var pos = CutsceneKit.csLerp(-0.35, 7.35, CutsceneKit.csRange(s, 0.2, 10.1))
 	# The camera lingers on each one in turn
 	var base = floori(pos)
 	var eased = base + CutsceneKit.csInOut(CutsceneKit.csInOut(pos - base))

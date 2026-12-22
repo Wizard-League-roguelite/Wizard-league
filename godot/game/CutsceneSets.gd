@@ -429,6 +429,15 @@ func csHall(gy = null, cold = null):
 		g.lineTo((w / 2.0) - 206, h)
 		g.closePath()
 		g.fill()
+		# Worn through down the middle: more feet than a first day should have seen
+		for i in range(260):
+			var v = pow(CutsceneKit.csHash(i + 11), 1.3)
+			var y = v * h
+			var half = 56 + (v * 150)
+			var k = (CutsceneKit.csHash(i + 71) + CutsceneKit.csHash(i + 131)) - 1
+			var pw = (8 + (CutsceneKit.csHash(i + 31) * 20)) * (0.5 + (v * 1.6))
+			g.fillStyle = CutsceneKit.csRgb(([104, 70, 70] if JS.t(JS.mod(i, 3)) else [158, 122, 104]), 0.5)
+			g.fillRect(((w / 2.0) + ((k * half) * 0.55)) - (pw / 2.0), y, pw, 3 + (v * 9))
 	CutsceneKit.csArt("hallfloor", (-CutsceneKit.csW) * 0.2, gy - 4, CutsceneKit.csW * 1.4, CutsceneKit.csH * 0.6, _fn8)
 	var _fn9 = func(g = null, w = null, h = null):
 		for d in JS.iter([[70, 0, "#5d4a78"], [36, 18, "#4d3c66"], [0, 36, "#3e3054"]]):

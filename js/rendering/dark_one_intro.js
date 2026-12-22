@@ -77,11 +77,12 @@
 
   const SCENES = [
     { d: 4, draw: drawName, snd: 'dark_1', caps: [
-      [0.312, 0.988, 'He never carries a staff.'] ] },
+      [0.312, 0.988, 'He had never carried a staff.'] ] },
     { d: 3.4, draw: drawRising, snd: 'dark_2', caps: [
-      [0.309, 0.985, 'You know why now.'] ] },
-    { d: 6, draw: drawHood, snd: 'dark_3', caps: [
-      [0.092, 0.965, '“I threw that staff away so I would never have to meet you.”'] ] },
+      [0.279, 0.985, 'He was looking at yours.'] ] },
+    { d: 8, draw: drawHood, snd: 'dark_3', caps: [
+      [0.069, 0.513, '“Every morning, I threw that staff away.'],
+      [0.519, 0.940, 'And one morning, someone caught it.”'] ] },
   ];
 
   window.playDarkOneIntro = function (onComplete) {

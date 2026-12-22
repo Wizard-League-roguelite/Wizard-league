@@ -10,13 +10,16 @@ func _boot():
 	# Player, camera and drawing helpers are in cutsceneKit.js.
 	RISEN = {"id": "risen", "shade": [12, 8, 34], "k": 0.12, "rim": [255, 210, 140], "side": 1}
 	SCENES = [
-		{"d": 4, "draw": drawName, "snd": "dark_1", "caps": [[0.312, 0.988, "He never carries a staff."]]},
-		{"d": 3.4, "draw": drawRising, "snd": "dark_2", "caps": [[0.309, 0.985, "You know why now."]]},
+		{"d": 4, "draw": drawName, "snd": "dark_1", "caps": [[0.312, 0.988, "He had never carried a staff."]]},
+		{"d": 3.4, "draw": drawRising, "snd": "dark_2", "caps": [[0.279, 0.985, "He was looking at yours."]]},
 		{
-			"d": 6,
+			"d": 8,
 			"draw": drawHood,
 			"snd": "dark_3",
-			"caps": [[0.092, 0.965, "“I threw that staff away so I would never have to meet you.”"]],
+			"caps": [
+				[0.069, 0.513, "“Every morning, I threw that staff away."],
+				[0.519, 0.94, "And one morning, someone caught it.”"],
+			],
 		},
 	]
 

@@ -50,6 +50,7 @@ var _csRot = 0
 var _csShk = 0
 var CS_RUNES = null
 var CS_DARK_HALF = null
+var CS_HOST_HEAD = null
 var CS_DARK_COL = null
 var CS_ELEMENTS = null
 
@@ -98,7 +99,29 @@ func _boot():
 		"ddkkkkdkkkrdk",
 		"rrrrrrrrrrrrr",
 	]
+	# The same man with the hood down: white hair, a beard and an ordinary face
+	CS_HOST_HEAD = [
+		".............",
+		".............",
+		".............",
+		".............",
+		".........hhhh",
+		".......hhhhhh",
+		"......hhhhhhh",
+		"......hhsssss",
+		"......hsssess",
+		"......hsssess",
+		"......hssssss",
+		"......hhsshhh",
+		".....khhhhhhh",
+		"....kkhhhhhhh",
+		"...mm.dkhhhhh",
+		"..mmmmddkhhhh",
+		".mmmmmmdkkkhh",
+	]
 	CS_DARK_COL = {
+		"h": "#d9d4e4",
+		"e": "#1d1626",
 		"c": "#f0c870",
 		"k": "#33295c",
 		"d": "#1d1738",
@@ -346,8 +369,8 @@ func csDial(x = null, y = null, r = null, col = null, a = null, turn = null):
 	ctx.lineCap = "butt"
 
 func _csRows(id = null, el = null):
-	if JS.eq(id, "dark"):
-		return JS.arr(CS_DARK_HALF).map(func(r = null): return JS.s(r) + JS.join(JS.reverse(JS.split(r, "")), ""))
+	if (JS.eq(id, "dark") or JS.eq(id, "host")):
+		return JS.arr((CS_DARK_HALF if JS.eq(id, "dark") else JS.concat(CS_HOST_HEAD, [JS.slice(CS_DARK_HALF, 17)]))).map(func(r = null): return JS.s(r) + JS.join(JS.reverse(JS.split(r, "")), ""))
 	if JS.eq(id, "hero"):
 		return Sprites.getPlayerCharSprite()
 	if JS.eq(id, "young"):
@@ -360,7 +383,9 @@ func _csFigArt(id = null, el = null, look = null, step_ = null, bare = null):
 		return JS.idx(_csFigs, key)
 	var rows = _csRows(id, el)
 	var pal = Sprites.getElemPal(el)
-	var cols = (26 if JS.eq(id, "dark") else 24)
+	var robe = (JS.eq(id, "dark") or JS.eq(id, "host"))
+	# drawn in the Game Master's own colours
+	var cols = (26 if robe else 24)
 	var cell = 8
 	var n = len(rows)
 	# Faces have see-through gaps in the battle sprites. Close them so scene light does not shine
@@ -368,7 +393,7 @@ func _csFigArt(id = null, el = null, look = null, step_ = null, bare = null):
 	var _fn2 = func(row = null):
 		var s0 = JS.indexOf(row, "s")
 		var s1 = row.rfind("s")
-		if ((JS.eq(id, "dark") or s0 < 0) or JS.indexOf(row, "e") < 0):
+		if ((robe or s0 < 0) or JS.indexOf(row, "e") < 0):
 			return row
 		var wide = JS.indexOf(row, "..ee..") >= 0
 		var _fn1 = func(ch = null, c = null):
@@ -392,13 +417,13 @@ func _csFigArt(id = null, el = null, look = null, step_ = null, bare = null):
 	for r in range(ceili(n)):
 		for c in range(ceili(cols)):
 			var ch = at.call(r, c)
-			var hex = (JS.idx(CS_DARK_COL, ch) if JS.eq(id, "dark") else Sprites.charToColor(ch, pal))
+			var hex = (JS.idx(CS_DARK_COL, ch) if robe else Sprites.charToColor(ch, pal))
 			if not JS.t(hex):
 				continue
-			if (JS.eq(ch, "e") and not JS.eq(id, "dark")):
+			if (JS.eq(ch, "e") and not robe):
 				hex = (JS.idx(pal, 3) if JS.eq(id, "guard") else "#1d1626")
 			var col = csHex(hex)
-			if not (JS.eq(ch, "e") and (JS.eq(id, "dark") or JS.eq(id, "guard"))):
+			if not (JS.eq(ch, "e") and (robe or JS.eq(id, "guard"))):
 				col = csMix(col, look.get("shade"), look.get("k"))
 				if JS.eq(ch, "f"):
 					col = csMix(col, look.get("rim"), 0.15)

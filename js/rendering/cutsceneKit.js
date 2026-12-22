@@ -235,10 +235,16 @@ const CS_DARK_HALF = [
   'ddkkdkdkkkkrk', 'sskkdkkkkkkrk', 's.dkkdkkdkkrk', '..dkkkkkdkkrk', '.ddkkdkkkkrrk', '.dkkkdkkkkrdk',
   'ddkkkkdkkkrdk', 'rrrrrrrrrrrrr',
 ];
-const CS_DARK_COL = { c: '#f0c870', k: '#33295c', d: '#1d1738', x: '#040208', r: '#c2923e', m: '#4c3f80', s: '#d8b498' };
+// The same man with the hood down: white hair, a beard and an ordinary face
+const CS_HOST_HEAD = [
+  '.............', '.............', '.............', '.............', '.........hhhh', '.......hhhhhh',
+  '......hhhhhhh', '......hhsssss', '......hsssess', '......hsssess', '......hssssss', '......hhsshhh',
+  '.....khhhhhhh', '....kkhhhhhhh', '...mm.dkhhhhh', '..mmmmddkhhhh', '.mmmmmmdkkkhh',
+];
+const CS_DARK_COL = { h: '#d9d4e4', e: '#1d1626', c: '#f0c870', k: '#33295c', d: '#1d1738', x: '#040208', r: '#c2923e', m: '#4c3f80', s: '#d8b498' };
 
 function _csRows(id, el) {
-  if (id === 'dark') return CS_DARK_HALF.map(r => r + r.split('').reverse().join(''));
+  if (id === 'dark' || id === 'host') return (id === 'dark' ? CS_DARK_HALF : CS_HOST_HEAD.concat(CS_DARK_HALF.slice(17))).map(r => r + r.split('').reverse().join(''));
   if (id === 'hero') return getPlayerCharSprite();
   if (id === 'young') return SPRITE_CHAR_MAGE;
   return getEnemySprite({ element: el });
@@ -247,12 +253,13 @@ function _csFigArt(id, el, look, step, bare) {
   const key = `${id}|${el}|${look.id}|${step}|${bare ? 1 : 0}`;
   if (_csFigs[key]) return _csFigs[key];
   const rows = _csRows(id, el), pal = getElemPal(el);
-  const cols = id === 'dark' ? 26 : 24, cell = 8, n = rows.length;
+  const robe = id === 'dark' || id === 'host'; // drawn in the Game Master's own colours
+  const cols = robe ? 26 : 24, cell = 8, n = rows.length;
   // Faces have see-through gaps in the battle sprites. Close them so scene light does not shine
   // through, and give the Arcanist two eyes: up close the gaps read as eyes and the middle as one.
   const face = rows.map(row => {
     const s0 = row.indexOf('s'), s1 = row.lastIndexOf('s');
-    if (id === 'dark' || s0 < 0 || row.indexOf('e') < 0) return row;
+    if (robe || s0 < 0 || row.indexOf('e') < 0) return row;
     const wide = row.indexOf('..ee..') >= 0;
     return row.split('').map((ch, c) => {
       if (c < s0 || c > s1) return ch;
@@ -270,11 +277,11 @@ function _csFigArt(id, el, look, step, bare) {
   const g = cv.getContext('2d');
   for (let r = 0; r < n; r++) for (let c = 0; c < cols; c++) {
     const ch = at(r, c);
-    let hex = id === 'dark' ? CS_DARK_COL[ch] : charToColor(ch, pal);
+    let hex = robe ? CS_DARK_COL[ch] : charToColor(ch, pal);
     if (!hex) continue;
-    if (ch === 'e' && id !== 'dark') hex = id === 'guard' ? pal[3] : '#1d1626';
+    if (ch === 'e' && !robe) hex = id === 'guard' ? pal[3] : '#1d1626';
     let col = csHex(hex);
-    if (!(ch === 'e' && (id === 'dark' || id === 'guard'))) {
+    if (!(ch === 'e' && (robe || id === 'guard'))) {
       col = csMix(col, look.shade, look.k);
       if (ch === 'f') col = csMix(col, look.rim, 0.15);
       else if (at(r, c + look.side) === '.') col = csMix(col, look.rim, 0.72);

@@ -346,13 +346,13 @@
       [0.071, 0.463, 'You had walked this path a hundred times.'],
       [0.510, 0.826, 'There had never been a door.'] ] },
     { d: 7, draw: drawReflection, snd: 'opening_3', caps: [
-      [0.093, 0.478, 'It was perfect.'],
-      [0.521, 0.993, 'It looked like it had been waiting.'] ] },
+      [0.079, 0.586, 'Your reflection was holding a staff.'],
+      [0.593, 0.940, 'You were not.'] ] },
     { d: 4.2, draw: drawFall, snd: 'opening_4', caps: [
       [0.131, 0.767, 'You reached for it.'] ] },
     { d: 13, draw: drawArrival, snd: 'opening_5', caps: [
-      [0.258, 0.524, 'Somewhere, a bell was ringing.'],
-      [0.596, 0.922, 'The door was gone.  So was the forest.'] ] },
+      [0.242, 0.638, 'A bell was ringing for morning.  The sky did not seem to agree.'],
+      [0.642, 0.968, 'The door was gone.  So was the forest.'] ] },
     { d: 11, draw: drawStaff, snd: 'opening_6', keep: true, caps: [
       [0.050, 0.371, 'The staff had come through with you.'],
       [0.468, 0.918, 'It was warm, as if someone had only just let go.'] ] },

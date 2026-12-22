@@ -49,7 +49,7 @@
       const k = csFrac(i / 12 + s * 0.055), sd = i % 2 ? 1 : -1;
       walkers.push({ y: csLerp(csH * (csTall ? 0.72 : 0.84), gy + 14, k), x: csW / 2 + sd * csLerp(csW * 0.56, 12, Math.pow(k, 0.8)), px: csLerp(4.6, 1.9, k) * csK, el: CS_ELEMENTS[(i * 3) % 8].el, k: k, id: 'crowd' });
     }
-    const hk = csRange(s, 1, 11);
+    const hk = csRange(s, 0, 8.6);
     walkers.push({ y: csLerp(csH * (csTall ? 0.72 : 0.88), gy + 34, hk), x: csW / 2, px: csLerp(5.6, 2.6, hk) * csK, el: heroEl(), k: 0.5, id: 'hero' });
     walkers.sort((a, b) => a.y - b.y);
     walkers.forEach((w, i) => {
@@ -167,7 +167,7 @@
   }
   function drawGatekeepers(t, s) {
     const gap = csTall ? 430 : 440, gy = csH * (csTall ? 0.62 : 0.76), px = csTall ? 7.6 : 6.6;
-    const pos = csLerp(-0.35, 7.35, csRange(s, 0.2, 13.4));
+    const pos = csLerp(-0.35, 7.35, csRange(s, 0.2, 10.1));
     // The camera lingers on each one in turn
     const base = Math.floor(pos), eased = base + csInOut(csInOut(pos - base));
     const camX = csTall ? eased * gap : csLerp(0.9, 6.1, csRange(pos, 0, 7)) * gap;
@@ -283,24 +283,24 @@
   }
 
   const SCENES = [
-    { d: 11.5, draw: drawGates, snd: 'throne_1', caps: [
-      [0.065, 0.427, 'They were all cheering.  You asked what for.'],
-      [0.535, 0.813, 'Nobody was quite sure.'] ] },
-    { d: 11, draw: drawHallScene, snd: 'throne_2', caps: [
-      [0.059, 0.533, 'There were hundreds of them.  Some of them had the same face.'],
-      [0.559, 0.880, 'You decided not to stare.'] ] },
+    { d: 8.6, draw: drawGates, snd: 'throne_1', caps: [
+      [0.052, 0.442, 'You asked someone the way home.'],
+      [0.448, 0.898, 'They laughed.  Nobody had ever left.'] ] },
+    { d: 10.2, draw: drawHallScene, snd: 'throne_2', caps: [
+      [0.044, 0.461, 'The carpet had been worn thin by a great many feet.'],
+      [0.466, 0.995, 'Some of the wizards had the same face.  You decided not to stare.'] ] },
     { d: 13.5, draw: drawThroneScene, snd: 'throne_3', caps: [
       [0.026, 0.459, 'At the far end sat the Game Master.  Nobody had ever seen under the hood.'],
       [0.463, 0.666, '“Welcome, all of you...'],
       [0.678, 0.904, '...to the first day of the League!”'] ] },
-    { d: 14, draw: drawGatekeepers, snd: 'throne_4', caps: [
-      [0.046, 0.376, '“Each leader holds a badge.  Go and win yours.'],
-      [0.539, 0.876, 'Then come and beat me, and all of this is yours.”'] ] },
+    { d: 10.6, draw: drawGatekeepers, snd: 'throne_4', caps: [
+      [0.042, 0.478, '“Each leader holds a badge.  Go and win yours.'],
+      [0.505, 0.947, 'Then come and beat me, and my throne is yours.”'] ] },
     { d: 9.5, draw: drawPause, snd: 'throne_5', caps: [
       [0.016, 0.284, '“Now, let us...”'],
       [0.553, 0.841, '“Where did you get that?”'] ] },
     { d: 10.5, draw: drawBegin, snd: 'throne_6', caps: [
-      [0.129, 0.477, 'The bell rang.  Everyone ran.'],
+      [0.110, 0.576, 'The bell rang before you could answer.  Everyone ran.'],
       [0.605, 0.896, 'He was still looking at you.'] ] },
   ];
 

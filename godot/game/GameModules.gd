@@ -246,6 +246,7 @@ const GLOBALS := {
 	"CS_RUNES": ["CutsceneKit", "v", "CS_RUNES"],
 	"csDial": ["CutsceneKit", "f", "csDial"],
 	"CS_DARK_HALF": ["CutsceneKit", "v", "CS_DARK_HALF"],
+	"CS_HOST_HEAD": ["CutsceneKit", "v", "CS_HOST_HEAD"],
 	"CS_DARK_COL": ["CutsceneKit", "v", "CS_DARK_COL"],
 	"_csRows": ["CutsceneKit", "f", "_csRows"],
 	"_csFigArt": ["CutsceneKit", "f", "_csFigArt"],
