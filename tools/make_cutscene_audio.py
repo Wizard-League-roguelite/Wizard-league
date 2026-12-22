@@ -210,7 +210,7 @@ def opening1():      # the Mirewood
     c.add(0, wind(14.3), .32, 0, .1).add(0, crickets(14.3), .3)
     c.chord(0, 7.4, 'D2 A2 F3 E4', .2, a=2).chord(6.6, 7.6, 'Bb1 F2 D3 C4', .2, a=1.4)
     c.tune([(2.2, 'A4'), (3.1, 'D5'), (4.0, 'F5'), (4.9, 'E5'), (6.7, 'C5'), (7.6, 'D5'), (9.4, 'A4'), (10.3, 'D5'), (11.2, 'F5'), (12.1, 'G5')], .42)
-    c.steps(1.6, 13.9, 2.6, 'leaves', .34).add(12.75, sweep(1.4, [(0, 300, 0), (.7, 900, 1), (1.4, 300, 0)], .8), .3)
+    c.steps(1.6, 13.9, 2.6, 'leaves', .34)
     for s in (5.4, 5.85): c.add(s, whistle(.4, 400, 365), .28, -.7, 1)      # owl
     return c.render(.13)
 def opening2():      # the doorway wakes
@@ -405,7 +405,7 @@ def ending1():       # the empty throne
     c.add(0, wind(12.8, 120, 500), .2).add(0, crackle(12.8, 8), .16, -.5).add(0, crackle(12.8, 8), .16, .5)
     c.chord(0, 6.4, 'D2 A2 F3', .2, a=2).chord(5.8, 6.8, 'Bb1 F2 D3', .2, a=1.6).chord(.6, 5.6, 'D4 A4', .07, choir, 1, a=2)
     c.tune([(1.4, 'A4'), (2.6, 'D5'), (3.8, 'F5'), (6.2, 'E5'), (7.4, 'C5'), (8.6, 'A4')], .28, bell, d=3.4, bright=.4)
-    c.steps(9.5, 11.9, 2.6, 'stone', .4, .9).add(11.2, sweep(1.5, [(0, 300, 0), (.75, 900, 1), (1.5, 300, 0)], .8), .3)
+    c.steps(9.5, 11.9, 2.6, 'stone', .4, .9)
     return c.render(.11)
 def ending2():       # the planting, 4.6 s in
     c = Clip(10.5, 4)

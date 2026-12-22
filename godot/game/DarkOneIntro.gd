@@ -10,28 +10,12 @@ func _boot():
 	# Player, camera and drawing helpers are in cutsceneKit.js.
 	RISEN = {"id": "risen", "shade": [12, 8, 34], "k": 0.12, "rim": [255, 210, 140], "side": 1}
 	SCENES = [
-		{
-			"d": 4,
-			"draw": drawName,
-			"snd": "dark_1",
-			"fadeIn": 0.3,
-			"fadeOut": 0.25,
-			"caps": [[0.312, 0.988, "He never carries a staff."]],
-		},
-		{
-			"d": 3.4,
-			"draw": drawRising,
-			"snd": "dark_2",
-			"fadeIn": 0.3,
-			"fadeOut": 0.2,
-			"caps": [[0.309, 0.985, "You know why now."]],
-		},
+		{"d": 4, "draw": drawName, "snd": "dark_1", "caps": [[0.312, 0.988, "He never carries a staff."]]},
+		{"d": 3.4, "draw": drawRising, "snd": "dark_2", "caps": [[0.309, 0.985, "You know why now."]]},
 		{
 			"d": 6,
 			"draw": drawHood,
 			"snd": "dark_3",
-			"fadeIn": 0.05,
-			"fadeOut": 0.35,
 			"caps": [[0.092, 0.965, "“I threw that staff away so I would never have to meet you.”"]],
 		},
 	]
@@ -79,7 +63,7 @@ func drawName(t = null, s = null):
 func drawRising(t = null, s = null):
 	var cx = CutsceneKit.csW / 2.0
 	var foot = CutsceneKit.csH * (0.68 if JS.t(CutsceneKit.csTall) else 0.82)
-	var up = CutsceneKit.csInOut(CutsceneKit.csRange(s, 0.3, 2))
+	var up = CutsceneKit.csLerp(0.45, 1, CutsceneKit.csInOut(CutsceneKit.csRange(s, 0, 1.6)))
 	var px = (13 if JS.t(CutsceneKit.csTall) else 12.5)
 	CutsceneKit.csCam(0, 0, CutsceneKit.csLerp(1, 1.14, CutsceneKit.csInOut(t)), 0, 3 + (4 * up))
 	CutsceneKit.csFill([[0, "#0a0208"], [0.55, "#21134e"], [1, "#090106"]])
@@ -100,7 +84,7 @@ func drawRising(t = null, s = null):
 		CutsceneKit.csCtx.beginPath()
 		CutsceneKit.csCtx.arc(x, y, 9, 0, PI * 2)
 		CutsceneKit.csCtx.fill()
-	CutsceneKit.csFig("dark", "", RISEN, cx, foot + (((1 - up) * px) * 14), px, {"a": CutsceneKit.csRange(s, 0.2, 1.2)})
+	CutsceneKit.csFig("dark", "", RISEN, cx, foot + (((1 - up) * px) * 14), px, {})
 	# Darkness pooling at his feet hides the lower edge
 	var g = CutsceneKit.csCtx.createLinearGradient(0, foot - 60, 0, foot + 60)
 	g.addColorStop(0, "rgba(6,1,5,0)")

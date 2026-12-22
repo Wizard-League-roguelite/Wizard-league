@@ -9,8 +9,9 @@
 //
 //   csPlay(scenes, onDone)   scenes: [{ d: seconds, caps: [[from, to, text]], draw(t, s) }]
 //                            t = 0..1 through the scene, s = seconds into the scene
-//                            optional: fadeIn, fadeOut (seconds), fadeCol, snd (its clip, see cutsceneAudio.js),
+//                            optional: snd (its clip, see cutsceneAudio.js),
 //                            keep: true when it carries on in the same place as the scene before
+//   One scene cuts straight to the next. There are no fades, on purpose.
 //   Tap, click or any key: next scene.  Skip button or Escape: end the cutscene.
 
 let csCtx  = null;
@@ -22,6 +23,7 @@ let csSec  = 0;                // seconds since the cutscene started
 
 let _csCanvas = null, _csScreen = null, _csSkipEl = null;
 let _csScenes = [], _csIdx = 0, _csT = 0, _csLast = 0, _csRaf = 0;
+let _csOld = null;             // the scene before a cut, held for one frame while the next one's art is made
 let _csOnDone = null, _csPlaying = false, _csCalm = false;
 let _csLayers = {}, _csFigs = {}, _csFigLast = {};
 let _csCamX = 0, _csCamY = 0, _csZoom = 1, _csRot = 0, _csShk = 0;
@@ -589,28 +591,43 @@ function _csTick(now) {
     _csGoto(_csIdx + 1);
   }
   _csResize();
-  const sc = _csScenes[_csIdx], t = csClamp(_csT / sc.d, 0, 1);
+  _csPaint(_csScenes[_csIdx], _csT);
+  // In the Godot build new artwork is blank until the next frame. So on the frame of a cut the new
+  // scene is painted once to make its art, and the old one goes on top of it.
+  if (_csOld) {
+    const art = _csLayers, old = _csOld;
+    _csOld = null;
+    if (old.scene) {
+      _csLayers = old.art;
+      _csPaint(old.scene, old.sec);
+      _csLayers = art;
+    } else {
+      csCtx.fillStyle = '#000'; csCtx.fillRect(0, 0, csW, csH);
+    }
+  }
+  _csRaf = requestAnimationFrame(_csTick);
+}
+
+function _csPaint(sc, sec) {
+  const t = csClamp(sec / sc.d, 0, 1);
   csFlat();
   csCtx.globalAlpha = 1;
   csCtx.clearRect(0, 0, csW, csH);
   csCam(0, 0, 1, 0, 0);
-  sc.draw(t, _csT);
+  sc.draw(t, sec);
   csFlat();
   csCtx.globalAlpha = 1;
-  // Soft vignette, scene fades, thin film bars
+  // Soft vignette, thin film bars
   const v = csCtx.createRadialGradient(csW / 2, csH / 2, Math.min(csW, csH) * 0.35, csW / 2, csH / 2, Math.max(csW, csH) * 0.72);
   v.addColorStop(0, 'rgba(2,1,8,0)'); v.addColorStop(1, 'rgba(2,1,8,0.62)');
   csCtx.fillStyle = v; csCtx.fillRect(0, 0, csW, csH);
-  const fi = sc.fadeIn === undefined ? 0.7 : sc.fadeIn, fo = sc.fadeOut === undefined ? 0.6 : sc.fadeOut;
-  const fade = Math.max(fi > 0 ? 1 - csRange(_csT, 0, fi) : 0, fo > 0 ? csRange(_csT, sc.d - fo, sc.d) : 0);
-  if (fade > 0) { csCtx.fillStyle = csRgb(sc.fadeCol || [0, 0, 0], fade); csCtx.fillRect(0, 0, csW, csH); }
   csCtx.fillStyle = '#000';
   csCtx.fillRect(0, 0, csW, csH * 0.045); csCtx.fillRect(0, csH * 0.955, csW, csH * 0.045);
   _csCaption(sc.caps, t, sc.d);
-  _csRaf = requestAnimationFrame(_csTick);
 }
 
 function _csGoto(i) {
+  _csOld = { scene: _csScenes[_csIdx], sec: Math.min(_csT, _csScenes[_csIdx].d), art: _csLayers };
   _csIdx = i; _csT = 0;
   if (!_csScenes[i].keep) _csLayers = {};
   csaScene(_csScenes[i].snd);
@@ -637,12 +654,8 @@ function csEnd() {
   const done = _csOnDone;
   _csOnDone = null;
   csaClose(!done); // with a callback, whatever opens next starts its own music
-  _csScreen.style.transition = 'opacity 0.6s';
-  _csScreen.style.opacity = '0';
-  setTimeout(() => {
-    if (!_csPlaying) { _csScreen.style.display = 'none'; _csScreen.style.opacity = '1'; _csScreen.style.transition = ''; }
-    if (done) done();
-  }, 600);
+  _csScreen.style.display = 'none';
+  if (done) done();
 }
 
 function csPlay(scenes, onDone) {
@@ -651,11 +664,10 @@ function csPlay(scenes, onDone) {
   if (!_csScreen || !_csCanvas) { if (onDone) onDone(); return; }
   _csOnDone = onDone || null;
   _csScenes = scenes; _csIdx = 0; _csT = 0; csSec = 0;
+  _csOld = { scene: null, sec: 0, art: null };
   _csLayers = {}; _csFigs = {}; _csFigLast = {};
   _csCalm = !!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   _csScreen.style.display = 'block';
-  _csScreen.style.opacity = '1';
-  _csScreen.style.transition = '';
   csCtx = _csCanvas.getContext('2d');
   _csCanvas.width = 1; // forces _csResize to lay the picture out again
   _csResize();

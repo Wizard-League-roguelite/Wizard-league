@@ -36,7 +36,7 @@
   }
 
   function drawRising(t, s) {
-    const cx = csW / 2, foot = csH * (csTall ? 0.68 : 0.82), up = csInOut(csRange(s, 0.3, 2)), px = csTall ? 13 : 12.5;
+    const cx = csW / 2, foot = csH * (csTall ? 0.68 : 0.82), up = csLerp(0.45, 1, csInOut(csRange(s, 0, 1.6))), px = csTall ? 13 : 12.5;
     csCam(0, 0, csLerp(1, 1.14, csInOut(t)), 0, 3 + 4 * up);
     csFill([[0, '#0a0208'], [0.55, '#21134e'], [1, '#090106']]);
     csDepth(0.6);
@@ -51,7 +51,7 @@
       csCtx.fillStyle = csRgb(csMix(e.c, [255, 255, 255], 0.55), up);
       csCtx.beginPath(); csCtx.arc(x, y, 9, 0, Math.PI * 2); csCtx.fill();
     });
-    csFig('dark', '', RISEN, cx, foot + (1 - up) * px * 14, px, { a: csRange(s, 0.2, 1.2) });
+    csFig('dark', '', RISEN, cx, foot + (1 - up) * px * 14, px, {});
     // Darkness pooling at his feet hides the lower edge
     const g = csCtx.createLinearGradient(0, foot - 60, 0, foot + 60);
     g.addColorStop(0, 'rgba(6,1,5,0)'); g.addColorStop(1, 'rgba(6,1,5,1)');
@@ -76,11 +76,11 @@
   }
 
   const SCENES = [
-    { d: 4, draw: drawName, snd: 'dark_1', fadeIn: 0.3, fadeOut: 0.25, caps: [
+    { d: 4, draw: drawName, snd: 'dark_1', caps: [
       [0.312, 0.988, 'He never carries a staff.'] ] },
-    { d: 3.4, draw: drawRising, snd: 'dark_2', fadeIn: 0.3, fadeOut: 0.2, caps: [
+    { d: 3.4, draw: drawRising, snd: 'dark_2', caps: [
       [0.309, 0.985, 'You know why now.'] ] },
-    { d: 6, draw: drawHood, snd: 'dark_3', fadeIn: 0.05, fadeOut: 0.35, caps: [
+    { d: 6, draw: drawHood, snd: 'dark_3', caps: [
       [0.092, 0.965, '“I threw that staff away so I would never have to meet you.”'] ] },
   ];
 

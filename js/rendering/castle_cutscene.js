@@ -283,7 +283,7 @@
   }
 
   const SCENES = [
-    { d: 11.5, draw: drawGates, snd: 'throne_1', fadeIn: 1.2, caps: [
+    { d: 11.5, draw: drawGates, snd: 'throne_1', caps: [
       [0.065, 0.427, 'They were all cheering.  You asked what for.'],
       [0.535, 0.813, 'Nobody was quite sure.'] ] },
     { d: 11, draw: drawHallScene, snd: 'throne_2', caps: [
@@ -299,7 +299,7 @@
     { d: 9.5, draw: drawPause, snd: 'throne_5', caps: [
       [0.016, 0.284, '“Now, let us...”'],
       [0.553, 0.841, '“Where did you get that?”'] ] },
-    { d: 10.5, draw: drawBegin, snd: 'throne_6', fadeOut: 1, caps: [
+    { d: 10.5, draw: drawBegin, snd: 'throne_6', caps: [
       [0.129, 0.477, 'The bell rang.  Everyone ran.'],
       [0.605, 0.896, 'He was still looking at you.'] ] },
   ];

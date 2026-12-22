@@ -24,25 +24,20 @@ func _boot():
 	# ── The staffs on the tree. Number 3 is the player's. ────────────────────────
 	TAKERS = ["Fire", "Nature", "Lightning", "", "Water", "Air"]
 	TAKE = [3, 7.4, 5.2, 0, 4.1, 6.3]
-	# One shot from the meadow on, so there is no cut to black until the very end
 	SCENES = [
 		{
-			"d": 12,
+			"d": 11.4,
 			"draw": drawThroneLeft,
 			"snd": "ending_1",
-			"fadeIn": 1.4,
-			"fadeOut": 0,
 			"caps": [
-				[0.062, 0.492, "The throne was empty.  It was yours, if you wanted it."],
-				[0.496, 0.9, "You thought about it for longer than you would like to admit."],
+				[0.065, 0.518, "The throne was empty.  It was yours, if you wanted it."],
+				[0.522, 0.947, "You thought about it for longer than you would like to admit."],
 			],
 		},
 		{
 			"d": 10.5,
-			"draw": SCENES__1__draw,
+			"draw": drawPlanting,
 			"snd": "ending_2",
-			"fadeIn": 0,
-			"fadeOut": 0,
 			"caps": [
 				[0.071, 0.568, "Then you walked outside, and planted your staff in the ground."],
 				[0.7, 0.995, "The bell did not ring."],
@@ -53,8 +48,6 @@ func _boot():
 			"draw": drawGrowing,
 			"snd": "ending_3",
 			"keep": true,
-			"fadeIn": 0,
-			"fadeOut": 0,
 			"caps": [
 				[0.058, 0.403, "It had been a tree once.  It remembered how."],
 				[0.565, 0.935, "And in the morning, for the first time, it was tomorrow."],
@@ -65,8 +58,6 @@ func _boot():
 			"draw": drawTaking,
 			"snd": "ending_4",
 			"keep": true,
-			"fadeIn": 0,
-			"fadeOut": 0,
 			"caps": [
 				[0.058, 0.324, "They came from all over the Veil."],
 				[0.458, 0.757, "There was a staff for every one of them."],
@@ -77,8 +68,6 @@ func _boot():
 			"draw": drawLast,
 			"snd": "ending_5",
 			"keep": true,
-			"fadeIn": 0,
-			"fadeOut": 1.6,
 			"caps": [
 				[0.054, 0.387, "There was one left for you.  It was not like the last one."],
 				[0.511, 0.893, "Nobody knew what would happen next.  That was the best part."],
@@ -127,7 +116,6 @@ func drawThroneLeft(t = null, s = null):
 	CutsceneKit.csFlat()
 	CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb([8, 4, 26], 0.2)
 	CutsceneKit.csCtx.fillRect(0, 0, CutsceneKit.csW, CutsceneKit.csH)
-	CutsceneSets.csWipe(CutsceneKit.csRange(s, 11.5, 12), "pillar")
 
 # Scenes 2 to 5 are one long shot in the meadow. The dial and the tree stay where they are.
 func root():
@@ -139,6 +127,21 @@ func root():
 
 func handOff(px = null, flip = null):
 	return (9 if JS.t(flip) else -9) * px
+
+# Cracks of light in the ground around the staff
+func veins(r = null, after = null, show = null):
+	if show <= 0:
+		return
+	for i in range(9):
+		var a = (((i / 9.0) * PI) * 2) + 0.3
+		var l = CutsceneKit.csOut(after / 2.4) * (130 + (CutsceneKit.csHash(i) * 150))
+		CutsceneKit.csCtx.strokeStyle = CutsceneKit.csRgb([244, 214, 255], (0.75 - (0.3 * sin((CutsceneKit.csSec * 3) + i))) * show)
+		CutsceneKit.csCtx.lineWidth = 3
+		CutsceneKit.csCtx.beginPath()
+		CutsceneKit.csCtx.moveTo(r.get("x"), r.get("y") + 6)
+		for k in range(1, 5 + 1):
+			CutsceneKit.csCtx.lineTo(r.get("x") + (((cos(a + ((CutsceneKit.csHash((i * 7) + k) - 0.5) * 0.5)) * l) * k) / 5.0), (r.get("y") + 6) + ((((sin(a + ((CutsceneKit.csHash((i * 7) + k) - 0.5) * 0.5)) * l) * k) / 5.0) * 0.24))
+		CutsceneKit.csCtx.stroke()
 
 # ── 2. The planting ─────────────────────────────────────────────────────────
 func drawPlanting(t = null, s = null):
@@ -161,16 +164,7 @@ func drawPlanting(t = null, s = null):
 		CutsceneKit.csCtx.scale(1, 0.24)
 		CutsceneKit.csGlow(0, 0, 120 + (330 * CutsceneKit.csOut(after / 2.0)), [220, 160, 255], 0.7)
 		CutsceneKit.csCtx.restore()
-		for i in range(9):
-			var a = (((i / 9.0) * PI) * 2) + 0.3
-			var l = CutsceneKit.csOut(after / 2.4) * (130 + (CutsceneKit.csHash(i) * 150))
-			CutsceneKit.csCtx.strokeStyle = CutsceneKit.csRgb([244, 214, 255], 0.75 - (0.3 * sin((CutsceneKit.csSec * 3) + i)))
-			CutsceneKit.csCtx.lineWidth = 3
-			CutsceneKit.csCtx.beginPath()
-			CutsceneKit.csCtx.moveTo(r.get("x"), r.get("y") + 6)
-			for k in range(1, 5 + 1):
-				CutsceneKit.csCtx.lineTo(r.get("x") + (((cos(a + ((CutsceneKit.csHash((i * 7) + k) - 0.5) * 0.5)) * l) * k) / 5.0), (r.get("y") + 6) + ((((sin(a + ((CutsceneKit.csHash((i * 7) + k) - 0.5) * 0.5)) * l) * k) / 5.0) * 0.24))
-			CutsceneKit.csCtx.stroke()
+		veins(r, after, 1)
 		CutsceneKit.csRing(r.get("x"), r.get("y"), 20 + (CutsceneKit.csOut(after / 1.4) * 520), 0.24, [240, 206, 255], 0.9 * (1 - CutsceneKit.csRange(after, 0, 1.4)), 8)
 		CutsceneKit.csDust(r.get("x"), r.get("y"), after, 200, [170, 140, 210])
 		CutsceneKit.csBurst(r.get("x"), r.get("y") - 8, after, 36, 260, 520, 170, 1.5, [240, 206, 255], 6)
@@ -195,6 +189,7 @@ func drawGrowing(t = null, s = null):
 	CutsceneKit.csCtx.scale(1, 0.24)
 	CutsceneKit.csGlow(0, 0, 450, [220, 160, 255], 0.7 * (1 - day))
 	CutsceneKit.csCtx.restore()
+	veins(r, 9, 1 - CutsceneKit.csRange(s, 1, 4))
 	CutsceneKit.csShadow(r.get("x"), r.get("y") + 6, (h * 0.34) * CutsceneKit.csRange(g, 0.2, 0.9), 0.3)
 	CutsceneSets.csTree(r.get("x"), r.get("y") + 10, h, g, day)
 	# The staff goes up with the top of the tree until the leaves close over it
@@ -389,7 +384,3 @@ func drawLast(t = null, s = null):
 
 func playEndingCutscene(onComplete = null):
 	CutsceneKit.csPlay(SCENES, onComplete)
-
-func SCENES__1__draw(t = null, s = null):
-	drawPlanting(t, s)
-	CutsceneSets.csWipe(1 + CutsceneKit.csRange(s, 0, 0.5), "pillar")

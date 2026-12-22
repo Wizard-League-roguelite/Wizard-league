@@ -34,8 +34,8 @@ func _boot():
 	CS_HOOKS = [[-0.5, -0.36], [-0.36, -0.34], [-0.22, -0.31], [0.24, -0.33], [0.38, -0.35], [0.52, -0.37]]
 
 # ===== cutsceneSets.js =====
-# Places and props that more than one cutscene uses: The Veil, the great hall, the staff tree
-# and the wipes between scenes. Drawing helpers are in cutsceneKit.js.
+# Places and props that more than one cutscene uses: The Veil, the great hall and the
+# staff tree. Drawing helpers are in cutsceneKit.js.
 # ── The Veil: sky, dial, castle and meadow ───────────────────────────────────
 # turn: how far the dial has turned     o: { day: 0 = night, 1 = morning, brk: seconds since the dial broke }
 func csDialAt(gy = null):
@@ -355,48 +355,6 @@ func csTree(x = null, y = null, h = null, g = null, day = null):
 func csHook(i = null, x = null, y = null, h = null):
 	return {"x": x + (JS.un(JS.idx(JS.idx(CS_HOOKS, i), 0)) * h), "y": y + (JS.un(JS.idx(JS.idx(CS_HOOKS, i), 1)) * h)}
 
-# ── Wipes ─────────────────────────────────────────────────────────────────────
-# Something close to the camera passes by and the next scene is behind it.
-# k: 0 = not there yet, 1 = covers the picture, 2 = gone. kind: 'tree' or 'pillar'
-func csWipe(k = null, kind = null):
-	if (k <= 0 or k >= 2):
-		return
-	var w = CutsceneKit.csW * 1.16
-	var x = (CutsceneKit.csW * 1.1) - ((((CutsceneKit.csW * 1.1) + (w * 1.1)) * k) / 2.0)
-	CutsceneKit.csFlat()
-	var _fn7 = func(g = null, aw = null, ah = null):
-		if JS.eq(kind, "pillar"):
-			CutsceneKit.csBricks(g, 0, 0, aw, ah, 74, [74, 60, 100], 12)
-		else:
-			# Bark, lit by the moon from the front
-			g.fillStyle = "#1b1d3d"
-			g.fillRect(0, 0, aw, ah)
-			var n = ceili(aw / 26.0)
-			for c in range(ceili(n)):
-				var cx = (c / float(n)) * aw
-				var tone = CutsceneKit.csHash(c + 3)
-				g.fillStyle = CutsceneKit.csRgb(CutsceneKit.csMix([20, 22, 48], [58, 62, 112], tone), 1)
-				g.beginPath()
-				g.moveTo(cx, 0)
-				for r in range(1, 9 + 1):
-					g.lineTo(cx + ((CutsceneKit.csHash((c * 9) + r) - 0.5) * 16), (ah * r) / 9.0)
-				for r in range(9, 0 - 1, -1):
-					g.lineTo((cx + 18) + ((CutsceneKit.csHash(((c * 9) + 9) + r) - 0.5) * 12), (ah * r) / 9.0)
-				g.closePath()
-				g.fill()
-				g.fillStyle = "rgba(6,6,20,0.6)"
-				for r in range(5):
-					g.fillRect(cx + (CutsceneKit.csHash(c + (r * 7)) * 12), CutsceneKit.csHash((c * 3) + r) * ah, 14, 4)
-		var e = g.createLinearGradient(0, 0, aw, 0)
-		e.addColorStop(0, "rgba(4,3,14,0.95)")
-		e.addColorStop(0.12, "rgba(4,3,14,0.35)")
-		e.addColorStop(0.5, "rgba(4,3,14,0)")
-		e.addColorStop(0.88, "rgba(4,3,14,0.35)")
-		e.addColorStop(1, "rgba(4,3,14,0.95)")
-		g.fillStyle = e
-		g.fillRect(0, 0, aw, ah)
-	CutsceneKit.csArt("wipe" + JS.s(kind), x, 0, w, CutsceneKit.csH, _fn7)
-
 # ── The great hall ───────────────────────────────────────────────────────────
 # cold: 0 = warm torchlight, 1 = the torches have turned violet. The far wall is at depth 0.75.
 func csHall(gy = null, cold = null):
@@ -405,7 +363,7 @@ func csHall(gy = null, cold = null):
 	CutsceneKit.csDepth(0.75)
 	var ww = min(CutsceneKit.csW * 1.1, 980)
 	var top = gy - (CutsceneKit.csH * 0.78)
-	var _fn8 = func(g = null, w = null, h = null):
+	var _fn7 = func(g = null, w = null, h = null):
 		CutsceneKit.csBricks(g, 0, 0, w, h, 24, [52, 40, 74], 7)
 		var m = g.createLinearGradient(0, 0, 0, h)
 		m.addColorStop(0, "rgba(6,3,14,0.9)")
@@ -428,11 +386,11 @@ func csHall(gy = null, cold = null):
 			g.fillRect(((w / 2.0) + o) - 4, h * 0.14, 8, h * 0.64)
 		for o in JS.iter([0.34, 0.54]):
 			g.fillRect((w / 2.0) - 111, h * o, 222, 8)
-	CutsceneKit.csArt("hallback", (CutsceneKit.csW / 2.0) - (ww / 2.0), top, ww, gy - top, _fn8)
+	CutsceneKit.csArt("hallback", (CutsceneKit.csW / 2.0) - (ww / 2.0), top, ww, gy - top, _fn7)
 	CutsceneKit.csGlow(CutsceneKit.csW / 2.0, gy - 250, 300, CutsceneKit.csMix([190, 50, 110], [120, 80, 255], cold), 0.35)
 	CutsceneKit.csDepth(1)
 	# Floor, carpet and steps
-	var _fn9 = func(g = null, w = null, h = null):
+	var _fn8 = func(g = null, w = null, h = null):
 		var m = g.createLinearGradient(0, 0, 0, h)
 		m.addColorStop(0, "#3a2c50")
 		m.addColorStop(0.5, "#1c1430")
@@ -471,8 +429,8 @@ func csHall(gy = null, cold = null):
 		g.lineTo((w / 2.0) - 206, h)
 		g.closePath()
 		g.fill()
-	CutsceneKit.csArt("hallfloor", (-CutsceneKit.csW) * 0.2, gy - 4, CutsceneKit.csW * 1.4, CutsceneKit.csH * 0.6, _fn9)
-	var _fn10 = func(g = null, w = null, h = null):
+	CutsceneKit.csArt("hallfloor", (-CutsceneKit.csW) * 0.2, gy - 4, CutsceneKit.csW * 1.4, CutsceneKit.csH * 0.6, _fn8)
+	var _fn9 = func(g = null, w = null, h = null):
 		for d in JS.iter([[70, 0, "#5d4a78"], [36, 18, "#4d3c66"], [0, 36, "#3e3054"]]):
 			g.fillStyle = JS.idx(d, 2)
 			g.fillRect(JS.idx(d, 0), JS.idx(d, 1), 400 - (JS.un(JS.idx(d, 0)) * 2), 20)
@@ -483,17 +441,17 @@ func csHall(gy = null, cold = null):
 		g.fillStyle = "rgba(0,0,0,0.3)"
 		g.fillRect(146, 17, 108, 3)
 		g.fillRect(146, 35, 108, 3)
-	CutsceneKit.csArt("dais", (CutsceneKit.csW / 2.0) - 200, gy - 46, 400, 60, _fn10)
+	CutsceneKit.csArt("dais", (CutsceneKit.csW / 2.0) - 200, gy - 46, 400, 60, _fn9)
 	# Pillars, banners and torches, nearer pairs further out
-	var _arr11 = JS.iter([[190, 0.62], [300, 0.85], [450, 1.2], [650, 1.6]])
-	for i in range(len(_arr11)):
-		var p = _arr11[i]
+	var _arr10 = JS.iter([[190, 0.62], [300, 0.85], [450, 1.2], [650, 1.6]])
+	for i in range(len(_arr10)):
+		var p = _arr10[i]
 		var w = 54 * JS.un(JS.idx(p, 1))
 		var foot = gy + ((JS.un(JS.idx(p, 1)) - 0.62) * 150)
 		var h = CutsceneKit.csH * 1.2
 		if (JS.un(JS.idx(p, 0)) - w) > (CutsceneKit.csW * 0.62):
 			continue
-		var _fn12 = func(g = null, aw = null, ah = null):
+		var _fn11 = func(g = null, aw = null, ah = null):
 			CutsceneKit.csBricks(g, w * 0.5, 0, w, ah - (20 * JS.un(JS.idx(p, 1))), 26 * JS.un(JS.idx(p, 1)), [82, 66, 108], 50 + i)
 			var e = g.createLinearGradient(w * 0.5, 0, w * 1.5, 0)
 			e.addColorStop(0, "rgba(0,0,0,0.6)")
@@ -503,8 +461,8 @@ func csHall(gy = null, cold = null):
 			g.fillRect(w * 0.5, 0, w, ah)
 			g.fillStyle = "#4a3a62"
 			g.fillRect(w * 0.3, ah - (34 * JS.un(JS.idx(p, 1))), w * 1.4, 34 * JS.un(JS.idx(p, 1)))
-		CutsceneKit.csArt("pillar" + JS.s(i), ((CutsceneKit.csW / 2.0) - JS.un(JS.idx(p, 0))) - w, foot - h, w * 2, h + (20 * JS.un(JS.idx(p, 1))), _fn12)
-		var _fn13 = func(g = null, aw = null, ah = null):
+		CutsceneKit.csArt("pillar" + JS.s(i), ((CutsceneKit.csW / 2.0) - JS.un(JS.idx(p, 0))) - w, foot - h, w * 2, h + (20 * JS.un(JS.idx(p, 1))), _fn11)
+		var _fn12 = func(g = null, aw = null, ah = null):
 			CutsceneKit.csBricks(g, w * 0.5, 0, w, ah - (20 * JS.un(JS.idx(p, 1))), 26 * JS.un(JS.idx(p, 1)), [82, 66, 108], 60 + i)
 			var e = g.createLinearGradient(w * 0.5, 0, w * 1.5, 0)
 			e.addColorStop(0, "rgba(0,0,0,0.4)")
@@ -514,7 +472,7 @@ func csHall(gy = null, cold = null):
 			g.fillRect(w * 0.5, 0, w, ah)
 			g.fillStyle = "#4a3a62"
 			g.fillRect(w * 0.3, ah - (34 * JS.un(JS.idx(p, 1))), w * 1.4, 34 * JS.un(JS.idx(p, 1)))
-		CutsceneKit.csArt("pillarR" + JS.s(i), ((CutsceneKit.csW / 2.0) + JS.un(JS.idx(p, 0))) - w, foot - h, w * 2, h + (20 * JS.un(JS.idx(p, 1))), _fn13)
+		CutsceneKit.csArt("pillarR" + JS.s(i), ((CutsceneKit.csW / 2.0) + JS.un(JS.idx(p, 0))) - w, foot - h, w * 2, h + (20 * JS.un(JS.idx(p, 1))), _fn12)
 		for sd in JS.iter([-1, 1]):
 			var x = (CutsceneKit.csW / 2.0) + (sd * JS.un(JS.idx(p, 0)))
 			var e = JS.idx(CutsceneKit.CS_ELEMENTS, (i * 2) + (1 if sd > 0 else 0))
@@ -542,9 +500,9 @@ func csHall(gy = null, cold = null):
 			CutsceneKit.csCtx.fillStyle = "#2a1a16"
 			CutsceneKit.csCtx.fillRect(x - (5 * z), ty, 10 * z, 30 * z)
 			CutsceneKit.csCtx.fillRect(x - (11 * z), ty - (4 * z), 22 * z, 7 * z)
-			var _arr14 = JS.iter([[9, 34, flame], [6, 23, CutsceneKit.csMix(flame, [255, 230, 150], 0.6)], [3, 12, [255, 250, 226]]])
-			for n in range(len(_arr14)):
-				var q = _arr14[n]
+			var _arr13 = JS.iter([[9, 34, flame], [6, 23, CutsceneKit.csMix(flame, [255, 230, 150], 0.6)], [3, 12, [255, 250, 226]]])
+			for n in range(len(_arr13)):
+				var q = _arr13[n]
 				CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(JS.idx(q, 2), 0.95)
 				CutsceneKit.csCtx.beginPath()
 				CutsceneKit.csCtx.moveTo(x - (JS.un(JS.idx(q, 0)) * z), ty - (4 * z))
@@ -555,7 +513,7 @@ func csHall(gy = null, cold = null):
 			CutsceneKit.csDrift(5, (i * 9) + (sd * 3), x - (14 * z), ty - (130 * z), 28 * z, 120 * z, 0, -46, flame, 3 * z, 0.9)
 
 func csThrone(x = null, y = null, s = null):
-	var _fn15 = func(g = null, w = null, h = null):
+	var _fn14 = func(g = null, w = null, h = null):
 		g.scale(s, s)
 		g.fillStyle = "#170c1f"
 		for p in JS.iter([[-52, 0.3], [-28, 0.7], [0, 1], [28, 0.7], [52, 0.3]]):
@@ -576,4 +534,4 @@ func csThrone(x = null, y = null, s = null):
 		g.fillRect(4, 134, 34, 7)
 		g.fillRect(142, 134, 34, 7)
 		g.fillRect(24, 72, 132, 4)
-	CutsceneKit.csArt("throne" + JS.s(s), x - (90 * s), y - (214 * s), 180 * s, 216 * s, _fn15)
+	CutsceneKit.csArt("throne" + JS.s(s), x - (90 * s), y - (214 * s), 180 * s, 216 * s, _fn14)

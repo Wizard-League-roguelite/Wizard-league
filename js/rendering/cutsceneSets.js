@@ -1,6 +1,6 @@
 // ===== cutsceneSets.js =====
-// Places and props that more than one cutscene uses: The Veil, the great hall, the staff tree
-// and the wipes between scenes. Drawing helpers are in cutsceneKit.js.
+// Places and props that more than one cutscene uses: The Veil, the great hall and the
+// staff tree. Drawing helpers are in cutsceneKit.js.
 
 // ── The Veil: sky, dial, castle and meadow ───────────────────────────────────
 //   turn: how far the dial has turned     o: { day: 0 = night, 1 = morning, brk: seconds since the dial broke }
@@ -196,37 +196,6 @@ function csTree(x, y, h, g, day) {
 // Where staffs hang on the tree: the top end of each one, in units
 const CS_HOOKS = [[-0.5, -0.36], [-0.36, -0.34], [-0.22, -0.31], [0.24, -0.33], [0.38, -0.35], [0.52, -0.37]];
 function csHook(i, x, y, h) { return { x: x + CS_HOOKS[i][0] * h, y: y + CS_HOOKS[i][1] * h }; }
-
-// ── Wipes ─────────────────────────────────────────────────────────────────────
-// Something close to the camera passes by and the next scene is behind it.
-// k: 0 = not there yet, 1 = covers the picture, 2 = gone. kind: 'tree' or 'pillar'
-function csWipe(k, kind) {
-  if (k <= 0 || k >= 2) return;
-  const w = csW * 1.16, x = csW * 1.1 - (csW * 1.1 + w * 1.1) * k / 2;
-  csFlat();
-  csArt('wipe' + kind, x, 0, w, csH, (g, aw, ah) => {
-    if (kind === 'pillar') {
-      csBricks(g, 0, 0, aw, ah, 74, [74, 60, 100], 12);
-    } else {
-      // Bark, lit by the moon from the front
-      g.fillStyle = '#1b1d3d'; g.fillRect(0, 0, aw, ah);
-      const n = Math.ceil(aw / 26);
-      for (let c = 0; c < n; c++) {
-        const cx = c / n * aw, tone = csHash(c + 3);
-        g.fillStyle = csRgb(csMix([20, 22, 48], [58, 62, 112], tone), 1);
-        g.beginPath(); g.moveTo(cx, 0);
-        for (let r = 1; r <= 9; r++) g.lineTo(cx + (csHash(c * 9 + r) - 0.5) * 16, ah * r / 9);
-        for (let r = 9; r >= 0; r--) g.lineTo(cx + 18 + (csHash(c * 9 + 9 + r) - 0.5) * 12, ah * r / 9);
-        g.closePath(); g.fill();
-        g.fillStyle = 'rgba(6,6,20,0.6)';
-        for (let r = 0; r < 5; r++) g.fillRect(cx + csHash(c + r * 7) * 12, csHash(c * 3 + r) * ah, 14, 4);
-      }
-    }
-    const e = g.createLinearGradient(0, 0, aw, 0);
-    e.addColorStop(0, 'rgba(4,3,14,0.95)'); e.addColorStop(0.12, 'rgba(4,3,14,0.35)'); e.addColorStop(0.5, 'rgba(4,3,14,0)'); e.addColorStop(0.88, 'rgba(4,3,14,0.35)'); e.addColorStop(1, 'rgba(4,3,14,0.95)');
-    g.fillStyle = e; g.fillRect(0, 0, aw, ah);
-  });
-}
 
 // ── The great hall ───────────────────────────────────────────────────────────
 // cold: 0 = warm torchlight, 1 = the torches have turned violet. The far wall is at depth 0.75.

@@ -38,12 +38,23 @@
     csDrift(26, 61, 0, csH * 0.1, csW, csH * 0.7, 4, 9, [206, 190, 255], 3, 0.5);
     csFlat();
     csCtx.fillStyle = csRgb([8, 4, 26], 0.2); csCtx.fillRect(0, 0, csW, csH);
-    csWipe(csRange(s, 11.5, 12), 'pillar');
   }
 
   // Scenes 2 to 5 are one long shot in the meadow. The dial and the tree stay where they are.
   function root() { return { x: csW / 2, y: csVeilGy() + csH * (csTall ? 0.09 : 0.13), px: (csTall ? 4.6 : 4.4) }; }
   function handOff(px, flip) { return (flip ? 9 : -9) * px; }
+
+  // Cracks of light in the ground around the staff
+  function veins(r, after, show) {
+    if (show <= 0) return;
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2 + 0.3, l = csOut(after / 2.4) * (130 + csHash(i) * 150);
+      csCtx.strokeStyle = csRgb([244, 214, 255], (0.75 - 0.3 * Math.sin(csSec * 3 + i)) * show); csCtx.lineWidth = 3;
+      csCtx.beginPath(); csCtx.moveTo(r.x, r.y + 6);
+      for (let k = 1; k <= 5; k++) csCtx.lineTo(r.x + Math.cos(a + (csHash(i * 7 + k) - 0.5) * 0.5) * l * k / 5, r.y + 6 + Math.sin(a + (csHash(i * 7 + k) - 0.5) * 0.5) * l * k / 5 * 0.24);
+      csCtx.stroke();
+    }
+  }
 
   // ── 2. The planting ─────────────────────────────────────────────────────────
   function drawPlanting(t, s) {
@@ -58,13 +69,7 @@
       // Light runs out through the ground
       csCtx.save(); csCtx.translate(r.x, r.y + 6); csCtx.scale(1, 0.24);
       csGlow(0, 0, 120 + 330 * csOut(after / 2), [220, 160, 255], 0.7); csCtx.restore();
-      for (let i = 0; i < 9; i++) {
-        const a = i / 9 * Math.PI * 2 + 0.3, l = csOut(after / 2.4) * (130 + csHash(i) * 150);
-        csCtx.strokeStyle = csRgb([244, 214, 255], 0.75 - 0.3 * Math.sin(csSec * 3 + i)); csCtx.lineWidth = 3;
-        csCtx.beginPath(); csCtx.moveTo(r.x, r.y + 6);
-        for (let k = 1; k <= 5; k++) csCtx.lineTo(r.x + Math.cos(a + (csHash(i * 7 + k) - 0.5) * 0.5) * l * k / 5, r.y + 6 + Math.sin(a + (csHash(i * 7 + k) - 0.5) * 0.5) * l * k / 5 * 0.24);
-        csCtx.stroke();
-      }
+      veins(r, after, 1);
       csRing(r.x, r.y, 20 + csOut(after / 1.4) * 520, 0.24, [240, 206, 255], 0.9 * (1 - csRange(after, 0, 1.4)), 8);
       csDust(r.x, r.y, after, 200, [170, 140, 210]);
       csBurst(r.x, r.y - 8, after, 36, 260, 520, 170, 1.5, [240, 206, 255], 6);
@@ -83,6 +88,7 @@
     field(day, Math.max(0, s - 4));
     csCtx.save(); csCtx.translate(r.x, r.y + 6); csCtx.scale(1, 0.24);
     csGlow(0, 0, 450, [220, 160, 255], 0.7 * (1 - day)); csCtx.restore();
+    veins(r, 9, 1 - csRange(s, 1, 4));
     csShadow(r.x, r.y + 6, h * 0.34 * csRange(g, 0.2, 0.9), 0.3);
     csTree(r.x, r.y + 10, h, g, day);
     // The staff goes up with the top of the tree until the leaves close over it
@@ -194,21 +200,20 @@
     }
   }
 
-  // One shot from the meadow on, so there is no cut to black until the very end
   const SCENES = [
-    { d: 12, draw: drawThroneLeft, snd: 'ending_1', fadeIn: 1.4, fadeOut: 0, caps: [
-      [0.062, 0.492, 'The throne was empty.  It was yours, if you wanted it.'],
-      [0.496, 0.900, 'You thought about it for longer than you would like to admit.'] ] },
-    { d: 10.5, draw: function (t, s) { drawPlanting(t, s); csWipe(1 + csRange(s, 0, 0.5), 'pillar'); }, snd: 'ending_2', fadeIn: 0, fadeOut: 0, caps: [
+    { d: 11.4, draw: drawThroneLeft, snd: 'ending_1', caps: [
+      [0.065, 0.518, 'The throne was empty.  It was yours, if you wanted it.'],
+      [0.522, 0.947, 'You thought about it for longer than you would like to admit.'] ] },
+    { d: 10.5, draw: drawPlanting, snd: 'ending_2', caps: [
       [0.071, 0.568, 'Then you walked outside, and planted your staff in the ground.'],
       [0.700, 0.995, 'The bell did not ring.'] ] },
-    { d: 13, draw: drawGrowing, snd: 'ending_3', keep: true, fadeIn: 0, fadeOut: 0, caps: [
+    { d: 13, draw: drawGrowing, snd: 'ending_3', keep: true, caps: [
       [0.058, 0.403, 'It had been a tree once.  It remembered how.'],
       [0.565, 0.935, 'And in the morning, for the first time, it was tomorrow.'] ] },
-    { d: 13, draw: drawTaking, snd: 'ending_4', keep: true, fadeIn: 0, fadeOut: 0, caps: [
+    { d: 13, draw: drawTaking, snd: 'ending_4', keep: true, caps: [
       [0.058, 0.324, 'They came from all over the Veil.'],
       [0.458, 0.757, 'There was a staff for every one of them.'] ] },
-    { d: 14, draw: drawLast, snd: 'ending_5', keep: true, fadeIn: 0, fadeOut: 1.6, caps: [
+    { d: 14, draw: drawLast, snd: 'ending_5', keep: true, caps: [
       [0.054, 0.387, 'There was one left for you.  It was not like the last one.'],
       [0.511, 0.893, 'Nobody knew what would happen next.  That was the best part.'] ] },
   ];

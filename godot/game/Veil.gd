@@ -146,4 +146,4 @@ func _veilUnlockScene(t = null, s = null):
 	CutsceneKit.csTitle("Harder runs wait on the other side", y + (50 if JS.t(CutsceneKit.csTall) else 46), 26, 0.86, "#c8a4f0", "#50209a", CutsceneKit.csRange(s, 4.3, 5), 8)
 
 func playVeilUnlockAnimation(onDone = null):
-	CutsceneKit.csPlay([{"d": 8.5, "draw": _veilUnlockScene, "snd": "veil", "fadeOut": 0.8}], onDone)
+	CutsceneKit.csPlay([{"d": 8.5, "draw": _veilUnlockScene, "snd": "veil"}], onDone)

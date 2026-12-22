@@ -103,7 +103,6 @@
     csDrift(30, 5, camX - 40, gy - 230, csW + 80, 260, 9, -14, [255, 226, 140], 4, 0.9);
     csDepth(1.5);
     nearTrunks('near', 4, csTall ? 3 : 4);
-    csWipe(csRange(s, 13, 13.5), 'tree');
   }
 
   // ── 2. The doorway ──────────────────────────────────────────────────────────
@@ -147,7 +146,6 @@
     csFig('young', HERO, PORTAL, x, y + csBob(2.6, px, moving), px, { bare: true, step: csStep(5.2, moving) });
     csHaze(gy - 20, 120, [120, 70, 210], 0.24 + power * 0.14);
     csDepth(1.45); nearTrunks('dnear', 13, 2, csTall ? [-0.02, 1.12] : [0.05, 1.06]);
-    csWipe(1 + csRange(s, 0, 0.5), 'tree');
   }
 
   // ── 3. The reflection ───────────────────────────────────────────────────────
@@ -216,9 +214,6 @@
     csFig('young', HERO, FALL, cx + Math.sin(s * 2.1) * 34, cy + px * 14 + Math.cos(s * 1.7) * 20, px, { bare: true, rot: s * 2.3 });
     // The new staff tumbles just out of reach
     csStaff(cx + Math.cos(s * 1.4) * px * 24, cy + px * 14 + Math.sin(s * 1.4) * px * 12, px * 29, s * 2.9, 0.8);
-    csFlat();
-    csCtx.fillStyle = csRgb([246, 226, 255], Math.pow(csRange(t, 0.82, 1), 2));
-    csCtx.fillRect(0, 0, csW, csH);
   }
 
   // Scenes 5 to 8 are one long shot in the same meadow: he lands, takes the staff, the camera looks
@@ -342,31 +337,27 @@
     meadowAir();
   }
 
-  // The scenes run into each other without a black cut: trees pass the camera, the light of the door
-  // fills the picture, and the last four are one shot. Only the very end fades to black.
-  const LIGHT = [246, 226, 255];
-
   const SCENES = [
-    { d: 13.5, draw: drawWoods, snd: 'opening_1', fadeIn: 1.4, fadeOut: 0, caps: [
+    { d: 13.5, draw: drawWoods, snd: 'opening_1', caps: [
       [0.070, 0.341, 'Your staff had snapped that morning.'],
       [0.374, 0.674, 'You had tried glue.  You had tried string.'],
       [0.678, 0.996, 'A wizard without a staff is just someone in a hat.'] ] },
-    { d: 10.5, draw: drawDoorway, snd: 'opening_2', fadeIn: 0, fadeOut: 0.6, fadeCol: LIGHT, caps: [
+    { d: 10.5, draw: drawDoorway, snd: 'opening_2', caps: [
       [0.071, 0.463, 'You had walked this path a hundred times.'],
       [0.510, 0.826, 'There had never been a door.'] ] },
-    { d: 7, draw: drawReflection, snd: 'opening_3', fadeIn: 0.8, fadeOut: 0.35, fadeCol: LIGHT, caps: [
+    { d: 7, draw: drawReflection, snd: 'opening_3', caps: [
       [0.093, 0.478, 'It was perfect.'],
       [0.521, 0.993, 'It looked like it had been waiting.'] ] },
-    { d: 4.2, draw: drawFall, snd: 'opening_4', fadeIn: 0.4, fadeOut: 0.05, fadeCol: LIGHT, caps: [
+    { d: 4.2, draw: drawFall, snd: 'opening_4', caps: [
       [0.131, 0.767, 'You reached for it.'] ] },
-    { d: 13, draw: drawArrival, snd: 'opening_5', fadeIn: 0.9, fadeOut: 0, fadeCol: LIGHT, caps: [
+    { d: 13, draw: drawArrival, snd: 'opening_5', caps: [
       [0.258, 0.524, 'Somewhere, a bell was ringing.'],
       [0.596, 0.922, 'The door was gone.  So was the forest.'] ] },
-    { d: 11, draw: drawStaff, snd: 'opening_6', keep: true, fadeIn: 0, fadeOut: 0, caps: [
+    { d: 11, draw: drawStaff, snd: 'opening_6', keep: true, caps: [
       [0.050, 0.371, 'The staff had come through with you.'],
       [0.468, 0.918, 'It was warm, as if someone had only just let go.'] ] },
-    { d: 5.5, draw: drawTitle, snd: 'opening_7', keep: true, fadeIn: 0, fadeOut: 0, caps: [] },
-    { d: 10.5, draw: drawRoad, snd: 'opening_8', keep: true, fadeIn: 0, fadeOut: 1, caps: [
+    { d: 5.5, draw: drawTitle, snd: 'opening_7', keep: true, caps: [] },
+    { d: 10.5, draw: drawRoad, snd: 'opening_8', keep: true, caps: [
       [0.138, 0.514, 'Everyone was walking to the castle.'],
       [0.548, 0.995, 'No one could tell you how long they had been walking.'] ] },
   ];

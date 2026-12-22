@@ -23,7 +23,6 @@ func _boot():
 			"d": 11.5,
 			"draw": drawGates,
 			"snd": "throne_1",
-			"fadeIn": 1.2,
 			"caps": [
 				[0.065, 0.427, "They were all cheering.  You asked what for."],
 				[0.535, 0.813, "Nobody was quite sure."],
@@ -67,7 +66,6 @@ func _boot():
 			"d": 10.5,
 			"draw": drawBegin,
 			"snd": "throne_6",
-			"fadeOut": 1,
 			"caps": [[0.129, 0.477, "The bell rang.  Everyone ran."], [0.605, 0.896, "He was still looking at you."]],
 		},
 	]

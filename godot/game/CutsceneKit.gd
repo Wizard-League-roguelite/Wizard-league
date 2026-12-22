@@ -12,8 +12,9 @@ extends Node
 # 
 # csPlay(scenes, onDone)   scenes: [{ d: seconds, caps: [[from, to, text]], draw(t, s) }]
 # t = 0..1 through the scene, s = seconds into the scene
-# optional: fadeIn, fadeOut (seconds), fadeCol, snd (its clip, see cutsceneAudio.js),
+# optional: snd (its clip, see cutsceneAudio.js),
 # keep: true when it carries on in the same place as the scene before
+# One scene cuts straight to the next. There are no fades, on purpose.
 # Tap, click or any key: next scene.  Skip button or Escape: end the cutscene.
 var csCtx = null
 var csW = 1280
@@ -34,6 +35,8 @@ var _csIdx = 0
 var _csT = 0
 var _csLast = 0
 var _csRaf = 0
+var _csOld = null
+# the scene before a cut, held for one frame while the next one's art is made
 var _csOnDone = null
 var _csPlaying = false
 var _csCalm = false
@@ -844,34 +847,44 @@ func _csTick(now = null):
 			return
 		_csGoto(_csIdx + 1)
 	_csResize()
-	var sc = JS.idx(_csScenes, _csIdx)
-	var t = csClamp(_csT / float(sc.get("d")), 0, 1)
+	_csPaint(JS.idx(_csScenes, _csIdx), _csT)
+	# In the Godot build new artwork is blank until the next frame. So on the frame of a cut the new
+	# scene is painted once to make its art, and the old one goes on top of it.
+	if JS.t(_csOld):
+		var art = _csLayers
+		var old = _csOld
+		_csOld = null
+		if JS.t(old.get("scene")):
+			_csLayers = old.get("art")
+			_csPaint(old.get("scene"), old.get("sec"))
+			_csLayers = art
+		else:
+			csCtx.fillStyle = "#000"
+			csCtx.fillRect(0, 0, csW, csH)
+	_csRaf = JS.requestAnimationFrame(_csTick)
+
+func _csPaint(sc = null, sec = null):
+	var t = csClamp(sec / float(sc.get("d")), 0, 1)
 	csFlat()
 	csCtx.globalAlpha = 1
 	csCtx.clearRect(0, 0, csW, csH)
 	csCam(0, 0, 1, 0, 0)
-	JS.callm(sc, "draw", [t, _csT])
+	JS.callm(sc, "draw", [t, sec])
 	csFlat()
 	csCtx.globalAlpha = 1
-	# Soft vignette, scene fades, thin film bars
+	# Soft vignette, thin film bars
 	var v = csCtx.createRadialGradient(csW / 2.0, csH / 2.0, min(csW, csH) * 0.35, csW / 2.0, csH / 2.0, max(csW, csH) * 0.72)
 	v.addColorStop(0, "rgba(2,1,8,0)")
 	v.addColorStop(1, "rgba(2,1,8,0.62)")
 	csCtx.fillStyle = v
 	csCtx.fillRect(0, 0, csW, csH)
-	var fi = (0.7 if sc.get("fadeIn") == null else sc.get("fadeIn"))
-	var fo = (0.6 if sc.get("fadeOut") == null else sc.get("fadeOut"))
-	var fade = max((1 - csRange(_csT, 0, fi) if fi > 0 else 0), (csRange(_csT, sc.get("d") - fo, sc.get("d")) if fo > 0 else 0))
-	if fade > 0:
-		csCtx.fillStyle = csRgb((sc.get("fadeCol") if JS.t(sc.get("fadeCol")) else [0, 0, 0]), fade)
-		csCtx.fillRect(0, 0, csW, csH)
 	csCtx.fillStyle = "#000"
 	csCtx.fillRect(0, 0, csW, csH * 0.045)
 	csCtx.fillRect(0, csH * 0.955, csW, csH * 0.045)
 	_csCaption(sc.get("caps"), t, sc.get("d"))
-	_csRaf = JS.requestAnimationFrame(_csTick)
 
 func _csGoto(i = null):
+	_csOld = {"scene": JS.idx(_csScenes, _csIdx), "sec": min(_csT, JS.idx(_csScenes, _csIdx).get("d")), "art": _csLayers}
 	_csIdx = i
 	_csT = 0
 	if not JS.t(JS.idx(_csScenes, i).get("keep")):
@@ -913,16 +926,9 @@ func csEnd():
 	_csOnDone = null
 	CutsceneAudio.csaClose((not JS.t(done)))
 	# with a callback, whatever opens next starts its own music
-	_csScreen.style.transition = "opacity 0.6s"
-	_csScreen.style.opacity = "0"
-	var _fn10 = func():
-		if not JS.t(_csPlaying):
-			_csScreen.style.display = "none"
-			_csScreen.style.opacity = "1"
-			_csScreen.style.transition = ""
-		if JS.t(done):
-			done.call()
-	JS.setTimeout(_fn10, 600)
+	_csScreen.style.display = "none"
+	if JS.t(done):
+		done.call()
 
 func csPlay(scenes = null, onDone = null):
 	_csScreen = document.getElementById("cutscene-screen")
@@ -936,13 +942,12 @@ func csPlay(scenes = null, onDone = null):
 	_csIdx = 0
 	_csT = 0
 	csSec = 0
+	_csOld = {"scene": null, "sec": 0, "art": null}
 	_csLayers = {}
 	_csFigs = {}
 	_csFigLast = {}
 	_csCalm = (not (not JS.t(window.matchMedia("(prefers-reduced-motion: reduce)").get("matches"))))
 	_csScreen.style.display = "block"
-	_csScreen.style.opacity = "1"
-	_csScreen.style.transition = ""
 	csCtx = _csCanvas.getContext("2d")
 	_csCanvas.width = 1
 	# forces _csResize to lay the picture out again

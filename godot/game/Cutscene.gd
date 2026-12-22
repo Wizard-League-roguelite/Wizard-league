@@ -6,7 +6,6 @@ var NIGHT = null
 var PORTAL = null
 var FALL = null
 var VEIL = null
-var LIGHT = null
 var SCENES = null
 
 func _boot():
@@ -20,16 +19,11 @@ func _boot():
 	PORTAL = {"id": "portal", "shade": [26, 10, 58], "k": 0.5, "rim": [220, 150, 255], "side": 1}
 	FALL = {"id": "fall", "shade": [60, 20, 120], "k": 0.35, "rim": [255, 224, 255], "side": 1}
 	VEIL = {"id": "veil", "shade": [24, 12, 58], "k": 0.34, "rim": [226, 160, 255], "side": -1}
-	# The scenes run into each other without a black cut: trees pass the camera, the light of the door
-	# fills the picture, and the last four are one shot. Only the very end fades to black.
-	LIGHT = [246, 226, 255]
 	SCENES = [
 		{
 			"d": 13.5,
 			"draw": drawWoods,
 			"snd": "opening_1",
-			"fadeIn": 1.4,
-			"fadeOut": 0,
 			"caps": [
 				[0.07, 0.341, "Your staff had snapped that morning."],
 				[0.374, 0.674, "You had tried glue.  You had tried string."],
@@ -40,9 +34,6 @@ func _boot():
 			"d": 10.5,
 			"draw": drawDoorway,
 			"snd": "opening_2",
-			"fadeIn": 0,
-			"fadeOut": 0.6,
-			"fadeCol": LIGHT,
 			"caps": [
 				[0.071, 0.463, "You had walked this path a hundred times."],
 				[0.51, 0.826, "There had never been a door."],
@@ -52,27 +43,13 @@ func _boot():
 			"d": 7,
 			"draw": drawReflection,
 			"snd": "opening_3",
-			"fadeIn": 0.8,
-			"fadeOut": 0.35,
-			"fadeCol": LIGHT,
 			"caps": [[0.093, 0.478, "It was perfect."], [0.521, 0.993, "It looked like it had been waiting."]],
 		},
-		{
-			"d": 4.2,
-			"draw": drawFall,
-			"snd": "opening_4",
-			"fadeIn": 0.4,
-			"fadeOut": 0.05,
-			"fadeCol": LIGHT,
-			"caps": [[0.131, 0.767, "You reached for it."]],
-		},
+		{"d": 4.2, "draw": drawFall, "snd": "opening_4", "caps": [[0.131, 0.767, "You reached for it."]]},
 		{
 			"d": 13,
 			"draw": drawArrival,
 			"snd": "opening_5",
-			"fadeIn": 0.9,
-			"fadeOut": 0,
-			"fadeCol": LIGHT,
 			"caps": [
 				[0.258, 0.524, "Somewhere, a bell was ringing."],
 				[0.596, 0.922, "The door was gone.  So was the forest."],
@@ -83,21 +60,17 @@ func _boot():
 			"draw": drawStaff,
 			"snd": "opening_6",
 			"keep": true,
-			"fadeIn": 0,
-			"fadeOut": 0,
 			"caps": [
 				[0.05, 0.371, "The staff had come through with you."],
 				[0.468, 0.918, "It was warm, as if someone had only just let go."],
 			],
 		},
-		{"d": 5.5, "draw": drawTitle, "snd": "opening_7", "keep": true, "fadeIn": 0, "fadeOut": 0, "caps": []},
+		{"d": 5.5, "draw": drawTitle, "snd": "opening_7", "keep": true, "caps": []},
 		{
 			"d": 10.5,
 			"draw": drawRoad,
 			"snd": "opening_8",
 			"keep": true,
-			"fadeIn": 0,
-			"fadeOut": 1,
 			"caps": [
 				[0.138, 0.514, "Everyone was walking to the castle."],
 				[0.548, 0.995, "No one could tell you how long they had been walking."],
@@ -233,7 +206,6 @@ func drawWoods(t = null, s = null):
 	CutsceneKit.csDrift(30, 5, camX - 40, gy - 230, CutsceneKit.csW + 80, 260, 9, -14, [255, 226, 140], 4, 0.9)
 	CutsceneKit.csDepth(1.5)
 	nearTrunks("near", 4, (3 if JS.t(CutsceneKit.csTall) else 4))
-	CutsceneSets.csWipe(CutsceneKit.csRange(s, 13, 13.5), "tree")
 
 # ── 2. The doorway ──────────────────────────────────────────────────────────
 func clearing(gy = null):
@@ -289,7 +261,6 @@ func drawDoorway(t = null, s = null):
 	CutsceneKit.csHaze(gy - 20, 120, [120, 70, 210], 0.24 + (power * 0.14))
 	CutsceneKit.csDepth(1.45)
 	nearTrunks("dnear", 13, 2, ([-0.02, 1.12] if JS.t(CutsceneKit.csTall) else [0.05, 1.06]))
-	CutsceneSets.csWipe(1 + CutsceneKit.csRange(s, 0, 0.5), "tree")
 
 # ── 3. The reflection ───────────────────────────────────────────────────────
 func drawReflection(t = null, s = null):
@@ -369,9 +340,6 @@ func drawFall(t = null, s = null):
 	CutsceneKit.csFig("young", HERO, FALL, cx + (sin(s * 2.1) * 34), (cy + (px * 14)) + (cos(s * 1.7) * 20), px, {"bare": true, "rot": s * 2.3})
 	# The new staff tumbles just out of reach
 	CutsceneKit.csStaff(cx + ((cos(s * 1.4) * px) * 24), (cy + (px * 14)) + ((sin(s * 1.4) * px) * 12), px * 29, s * 2.9, 0.8)
-	CutsceneKit.csFlat()
-	CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb([246, 226, 255], pow(CutsceneKit.csRange(t, 0.82, 1), 2))
-	CutsceneKit.csCtx.fillRect(0, 0, CutsceneKit.csW, CutsceneKit.csH)
 
 # Scenes 5 to 8 are one long shot in the same meadow: he lands, takes the staff, the camera looks
 # up at the dial for the title and comes back down to the road.
