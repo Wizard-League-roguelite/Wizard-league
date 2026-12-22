@@ -581,16 +581,6 @@ function _drawZonePanel(ctx, px, py, pw, ph, el, t, idx) {
       }
       ctx.globalAlpha = 1;
 
-      // Crescent moon (upper right)
-      {
-        const mx = px + pw * 0.80, my = py + ph * 0.09;
-        const mr = Math.max(4, Math.round(pw * 0.038));
-        ctx.globalAlpha = 0.55; ctx.fillStyle = '#e8e0c0';
-        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1; ctx.fillStyle = '#02030a';
-        ctx.beginPath(); ctx.arc(mx + Math.round(mr * 0.55), my - Math.round(mr * 0.2), Math.round(mr * 0.88), 0, Math.PI * 2); ctx.fill();
-      }
-
       // Background distant dark hill
       ctx.fillStyle = '#04090a';
       _drawPanelHillShape(ctx, px, py, pw, ph, 0.8 + idx * 0.6, 0.40);
@@ -866,19 +856,17 @@ function _lobbyDraw() {
   _drawLobbyMap(ctx, W, H);
 }
 
+// Size of one sky pixel, so the lobby sky has the same blocky look as the title screen
+function _lobbySkyPx(W, H) { return Math.max(2, Math.round(Math.min(W, H) / 240)); }
+
+// Pixel shooting stars, the same shape and timing as the title screen's (see initBgCanvas in map.js)
 function _drawShootingStars(ctx, W, H) {
-  // Spawn a new shooting star occasionally
-  if (Math.random() < 0.012 && _lobbyShootingStars.length < 5) {
-    const angle = (Math.PI / 6) + Math.random() * (Math.PI / 6); // 30–60° downward diagonal
-    const spd   = W * (0.006 + Math.random() * 0.008);
+  const px = _lobbySkyPx(W, H);
+  if (_lobbyShootingStars.length < 2 && Math.random() < 0.004) {
     _lobbyShootingStars.push({
-      x:      Math.random() * W,
-      y:      Math.random() * H * 0.30,
-      vx:     Math.cos(angle) * spd,
-      vy:     Math.sin(angle) * spd,
-      life:   0,
-      maxLife: 35 + Math.floor(Math.random() * 30),
-      len:    W * (0.06 + Math.random() * 0.08),
+      x: Math.random() * W * 0.7, y: Math.random() * H * 0.25,
+      vx: (1.2 + Math.random() * 1.6) * px, vy: (0.4 + Math.random() * 0.8) * px,
+      life: 0, maxLife: 28 + Math.random() * 20,
     });
   }
 
@@ -887,35 +875,36 @@ function _drawShootingStars(ctx, W, H) {
     s.x += s.vx;
     s.y += s.vy;
     s.life++;
-
-    const progress = s.life / s.maxLife;
-    // Fade in then fade out
-    const alpha = progress < 0.2 ? progress / 0.2 : 1 - (progress - 0.2) / 0.8;
-
-    // Tail — gradient from bright head to transparent tail
-    const tailX = s.x - s.vx * (s.len / Math.hypot(s.vx, s.vy));
-    const tailY = s.y - s.vy * (s.len / Math.hypot(s.vx, s.vy));
-    const grad = ctx.createLinearGradient(tailX, tailY, s.x, s.y);
-    grad.addColorStop(0, 'transparent');
-    grad.addColorStop(0.6, `rgba(200,200,255,${alpha * 0.3})`);
-    grad.addColorStop(1,   `rgba(255,255,255,${alpha})`);
-
-    ctx.beginPath();
-    ctx.moveTo(tailX, tailY);
-    ctx.lineTo(s.x, s.y);
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Bright head dot
-    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-
+    const t = s.life / s.maxLife;
+    const alpha = Math.max(0, t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7);
+    ctx.globalAlpha = alpha * 0.85;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(Math.round(s.x), Math.round(s.y), px * 2, px);
+    ctx.globalAlpha = alpha * 0.4;
+    ctx.fillStyle = '#c8c0f0';
+    ctx.fillRect(Math.round(s.x - s.vx * 3), Math.round(s.y - s.vy * 3), px * 3, px);
     return s.life < s.maxLife && s.y < H * 0.42;
   });
   ctx.restore();
+}
+
+// Twinkling square stars in the title screen's colours, and the zone map's moon
+function _drawLobbyStarsAndMoon(ctx, W, H) {
+  const px = _lobbySkyPx(W, H);
+  const skyH = _lobbyMY(0.55, W, H) * H;
+  ctx.save();
+  for (let i = 0; i < 80; i++) {
+    const near  = i % 3 === 0;
+    const big   = i % 13 === 0;
+    const speed = near ? 0.06 : 0.04;
+    const base  = near ? 0.55 + (i % 7) * 0.07 : 0.25 + (i % 7) * 0.05;
+    ctx.globalAlpha = base * (0.6 + 0.35 * Math.sin(_lobbyTick * speed + i * 1.3));
+    ctx.fillStyle = big ? '#ffffff' : '#c8c0f0';
+    const size = big ? px * 2 : near ? px : Math.max(1, px - 1);
+    ctx.fillRect((i * 137 + 17) % W, Math.round((i * 97 + 31) % skyH), size, size);
+  }
+  ctx.restore();
+  _drawMoon(ctx, Math.round(W * 0.80), Math.max(28, Math.round(H * 0.07)), _lobbyTick);
 }
 
 function _drawLobbyMap(ctx, W, H) {
@@ -961,46 +950,7 @@ function _drawLobbyMap(ctx, W, H) {
   // Shooting stars
   _drawShootingStars(sc, W, H);
 
-  // Stars — varied sizes, flicker at different rates
-  sc.save();
-  for (let i = 0; i < 80; i++) {
-    const sx = ((i * 137 + 17) % W);
-    const sy = ((i * 97 + 31) % (_lobbyMY(0.55, W, H) * H));
-    const flicker = 0.25 + 0.65 * Math.abs(Math.sin(_lobbyTick * (0.012 + (i % 7) * 0.004) + i * 1.3));
-    sc.globalAlpha = flicker;
-    if (i % 9 === 0) {
-      const sz = 1.5 + (i % 3) * 0.5;
-      sc.fillStyle = '#ffffff';
-      sc.fillRect(sx - sz, sy, sz * 2 + 1, 1);
-      sc.fillRect(sx, sy - sz, 1, sz * 2 + 1);
-    } else {
-      const sz = i % 5 === 0 ? 2 : 1;
-      sc.fillStyle = i % 4 === 0 ? '#d0c8ff' : '#fffbe0';
-      sc.fillRect(sx, sy, sz, sz);
-    }
-  }
-  sc.restore();
-
-  // Moon
-  {
-    const mx = Math.round(W * 0.80), my = Math.round(H * 0.07);
-    const mr = Math.max(8, Math.round(W * 0.022));
-    sc.save();
-    const halo = sc.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 3.0);
-    halo.addColorStop(0, 'rgba(220,200,140,0.14)');
-    halo.addColorStop(1, 'transparent');
-    sc.fillStyle = halo;
-    sc.beginPath(); sc.arc(mx, my, mr * 3.0, 0, Math.PI * 2); sc.fill();
-    sc.globalAlpha = 0.82;
-    sc.fillStyle = '#e8e0c0';
-    sc.beginPath(); sc.arc(mx, my, mr, 0, Math.PI * 2); sc.fill();
-    sc.globalAlpha = 1;
-    sc.fillStyle = '#08051a';
-    sc.beginPath();
-    sc.arc(mx + Math.round(mr * 0.55), my - Math.round(mr * 0.15), Math.round(mr * 0.86), 0, Math.PI * 2);
-    sc.fill();
-    sc.restore();
-  }
+  _drawLobbyStarsAndMoon(sc, W, H);
 
   _drawLobbycastle(sc, W, H);
   _drawLobbyFountain(sc, W, H);

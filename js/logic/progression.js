@@ -542,18 +542,22 @@ function _drawMoon(ctx, mx, my, tick) {
   ctx.fillStyle = g2;
   ctx.fillRect(mx-22, my-22, 44, 44);
 
-  // Pixel moon disc (12 wide, 8 tall, scale 3)
+  // Pixel crescent moon (12 x 12, scale 3): 1 lit, 2 highlight, 3 dark side
   const moonRows = [
-    '....1111....',
+    '...111333...',
+    '..11133333..',
+    '.1111333333.',
+    '111133333333',
+    '111133333333',
+    '122233333333',
+    '122233333333',
+    '122223333333',
+    '122211333333',
+    '.1111113333.',
     '..11111111..',
-    '.1112211111.',
-    '111221111111',
-    '112221111111',
-    '.1122211111.',
-    '..11111111..',
-    '....1111....',
+    '...111111...',
   ];
-  const moonPal = { '1':'#ccd8f0', '2':'#e4eeff' };
+  const moonPal = { '1':'#ccd8f0', '2':'#e4eeff', '3':'#0c0e20' };
   const ps = 3;
   const ox = mx - (12*ps)/2, oy = my - (moonRows.length*ps)/2;
   moonRows.forEach((row, ry) =>
@@ -563,15 +567,6 @@ function _drawMoon(ctx, mx, my, tick) {
       ctx.fillRect(Math.round(ox + rx*ps), Math.round(oy + ry*ps), ps, ps);
     })
   );
-
-  // Crescent shadow — dark overlay slightly offset right
-  ctx.save();
-  ctx.globalAlpha = 0.58;
-  ctx.fillStyle = '#030112';
-  ctx.beginPath();
-  ctx.ellipse(mx+6, my, 11, 14, 0, 0, Math.PI*2);
-  ctx.fill();
-  ctx.restore();
 }
 
 function _drawNebulae(ctx, W, horizY, tick) {
