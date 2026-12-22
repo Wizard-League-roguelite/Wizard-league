@@ -436,8 +436,8 @@ function showRunBookSelectionScreen(onDone) {
     const lvl = bookUpgradeLevels[id] || 0;
     const rarityColor = cat.rarity === 'generic' ? '#80c8ff' : '#c8a060';
     const rarityLabel = cat.rarity === 'generic'
-      ? (isDeck ? '⚡ Generic Deck' : '⚡ Generic')
-      : (cat.element || '') + (isDeck ? ' Deck' : ' Book');
+      ? '⚡ Generic Deck'
+      : (cat.element || '') + ' Deck';
     const btn = document.createElement('button');
     btn.className = 'prog-choice-btn';
     btn.innerHTML = `<div class="pc-tag">${rarityLabel} · Lv ${lvl}</div>
@@ -512,9 +512,9 @@ function _offerRunBookThenBattle() {
       if (cat) {
         const newBook = makeBookInstance(chosenId);
         if (newBook) {
-          // Transfer spells/passives from default book
+          // Transfer spells from default book (passives are global, on player.passives)
           const oldBook = player.spellbooks[0];
-          if (oldBook) { newBook.spells = [...oldBook.spells]; newBook.passives = [...oldBook.passives]; }
+          if (oldBook) newBook.spells = [...oldBook.spells];
           player.spellbooks[0] = newBook;
           player.activeBookIdx = 0;
           syncActiveBook();
