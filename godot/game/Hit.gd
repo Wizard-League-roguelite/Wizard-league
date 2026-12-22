@@ -93,14 +93,10 @@ func applyOutgoingDamageMods(attackerSide = null, defenderSide = null, baseDamag
 			dmg = JS.round(dmg * mult)
 			if (JS.t(meta) and JS.t(meta.get("consumeLightningAmp"))):
 				JS.idx(State.status, attackerSide).lightningMult = max(overloadFloor, JS.idx(State.status, attackerSide).get("lightningMult") - 0.25)
-	# Shock: baseline (3 + casterEFX/10)%/stack outgoing damage. Conduction passive adds +2%.
+	# Shock on the attacker reduces its outgoing damage
 	var sStacks = JS.or_(JS.idx(State.status, attackerSide).get("shockStacks"), 0)
 	if (sStacks > 0 and dmg > 0):
-		var hasConduction = ((JS.eq(attackerSide, "player") and Main.hasPassive("lightning_conduction")) or (JS.eq(attackerSide, "enemy") and Main.enemyHasPassive("lightning_conduction")))
-		var casterEFX = Helpers.effectPowerFor(defenderSide)
-		var pctPerStack = ((3 + (casterEFX / 10.0)) / 100.0) + (0.02 if hasConduction else 0)
-		var reduction = Helpers.clamp_(sStacks * pctPerStack, 0, 0.75)
-		dmg = max(0, JS.round(dmg * (1 - reduction)))
+		dmg = max(0, JS.round(dmg * (1 - Helpers.shockReductionFor(attackerSide, sStacks))))
 	# Air Backdraft: bonus multiplier when enemy actions resolved before this spell
 	if (((JS.eq(attackerSide, "player") and JS.eq(Helpers.elementOfSide("player"), "Air")) and Main.hasPassive("air_backdraft")) and dmg > 0):
 		var eab = min(2, JS.or_(State.combat.get("currentQueuePosition"), 0))

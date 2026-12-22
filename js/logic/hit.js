@@ -86,15 +86,10 @@ function applyOutgoingDamageMods(attackerSide, defenderSide, baseDamage, meta){
     }
   }
 
-  // Shock: baseline (3 + casterEFX/10)%/stack outgoing damage. Conduction passive adds +2%.
+  // Shock on the attacker reduces its outgoing damage
   const sStacks = status[attackerSide].shockStacks || 0;
   if(sStacks > 0 && dmg > 0){
-    const hasConduction = (attackerSide==='player' && hasPassive('lightning_conduction')) ||
-                          (attackerSide==='enemy'  && enemyHasPassive('lightning_conduction'));
-    const casterEFX = effectPowerFor(defenderSide);
-    const pctPerStack = (3 + casterEFX / 10) / 100 + (hasConduction ? 0.02 : 0);
-    const reduction = clamp(sStacks * pctPerStack, 0, 0.75);
-    dmg = Math.max(0, Math.round(dmg * (1 - reduction)));
+    dmg = Math.max(0, Math.round(dmg * (1 - shockReductionFor(attackerSide, sStacks))));
   }
 
   // Air Backdraft: bonus multiplier when enemy actions resolved before this spell

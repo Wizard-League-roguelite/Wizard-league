@@ -386,7 +386,11 @@ function startRound(){
       e.status.nextTurnActionPenalty = 0;
       log(`🧊 ${e.name} frozen! −${penalty} action${penalty>1?'s':''} this turn.`, 'status');
     }
-    return buildEnemyQueueFor(i, actions);
+    const queue = buildEnemyQueueFor(i, actions);
+    // This turn is now planned without abilities, so it uses up one turn of Silence
+    e._silencedNow = (e._silenced || 0) > 0;
+    if (e._silencedNow) e._silenced--;
+    return queue;
   });
   renderEnemyCards();
   renderQueue();
@@ -423,6 +427,8 @@ function queueAction(label, fn, opts){
   // Immediate effect at queue time (e.g. Storm Rush +3 actions)
   if(opts && opts.onQueue) opts.onQueue();
   const snapTarget = combat.targetIdx;
+  const laterShift = (opts && opts.laterShift) || 0;
+  combat._queueSeq = (combat._queueSeq || 0) + 1;
   combat.actionQueue.push({label, fn, targetIdx:snapTarget, isPlasma:false, isFree:!!isFree,
     stormRushAction:    !!(opts && opts.stormRushAction),
     stormRushDependent: !!(opts && opts.stormRushDependent),
@@ -432,7 +438,11 @@ function queueAction(label, fn, opts){
     spellObj:           (opts && opts.spellObj) || null,
     hintFn:             (opts && opts.hintFn) || null,
     priority:           ((opts && opts.priority) || 0) + (combat._aoPriorityShift || 0) + _airQueuePriorityBonus(),
+    laterShift,
+    queueSeq:           combat._queueSeq,
   });
+  // Wind Surge: the shift starts with the next action queued, not this one
+  combat._aoPriorityShift = (combat._aoPriorityShift || 0) + laterShift;
   renderQueue();
   updateActionUI();
   renderSpellButtons();
@@ -451,11 +461,26 @@ function queuePlasmaAction(label, fn, chargeToReserve, spellId){
   renderSpellButtons();
 }
 
+// Total shift from queued spells that change the priority of what follows (Wind Surge)
+function _queuedLaterShift(){
+  return (combat.actionQueue||[]).reduce((sum, a) => sum + (a.laterShift||0), 0);
+}
+
+// Unqueueing such a spell takes its shift back from everything queued after it
+function _undoLaterShift(removed){
+  if(!removed || !removed.laterShift) return;
+  combat._aoPriorityShift = (combat._aoPriorityShift||0) - removed.laterShift;
+  combat.actionQueue.forEach(a => {
+    if((a.queueSeq||0) > removed.queueSeq) a.priority = (a.priority||0) - removed.laterShift;
+  });
+}
+
 function removeFromQueue(idx){
   if(!combat.playerTurn||combat.over) return;
   const a = combat.actionQueue[idx];
   if(a && a.undoCD) a.undoCD();
   if(a && a.undoOnQueue) a.undoOnQueue();
+  _undoLaterShift(a);
   // Refund reserved Plasma charge
   if(a && a.isPlasma && a.chargeReserved > 0){
     combat.plasmaChargeReserved = Math.max(0, (combat.plasmaChargeReserved||0) - a.chargeReserved);
@@ -465,7 +490,10 @@ function removeFromQueue(idx){
   // Storm Rush removed — cascade-remove any spells that were only queueable due to its CD preview
   if(a && a.stormRushAction){
     for(let i = combat.actionQueue.length-1; i >= 0; i--){
-      if(combat.actionQueue[i].stormRushDependent) combat.actionQueue.splice(i,1);
+      if(combat.actionQueue[i].stormRushDependent){
+        _undoLaterShift(combat.actionQueue[i]);
+        combat.actionQueue.splice(i,1);
+      }
     }
   }
   renderQueue();
@@ -917,8 +945,7 @@ function _liveAttackHint(idx, baseDmg, el){
   // Enemy shock reduces their outgoing damage
   const shockStacks = es.shockStacks || 0;
   if(shockStacks > 0 && dmg > 0){
-    const reduction = Math.min(0.75, shockStacks * 0.03);
-    dmg = Math.max(0, Math.round(dmg * (1 - reduction)));
+    dmg = Math.max(0, Math.round(dmg * (1 - shockReductionFor('enemy', shockStacks))));
   }
   // Player block absorbs
   const block = ps.block || 0;

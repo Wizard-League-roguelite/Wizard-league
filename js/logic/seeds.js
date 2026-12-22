@@ -102,27 +102,15 @@ function _bloomSeed(targetSide, seed, enemyIdx, opts) {
       break;
     }
     case 'silence': {
-      // Silences N random player spells, prioritizing the active book
-      const baseCount = 4 + Math.floor(_incantationBonus(il, 1, 1.00));
-      const count = Math.max(1, Math.floor(baseCount * powerMult));
-      const books = player.spellbooks || [];
-      const activeIdx = player.activeBookIdx || 0;
-      const activeSpells = (books[activeIdx] || {}).spells || [];
-      const otherSpells = [];
-      books.forEach((b, i) => { if (i !== activeIdx) (b.spells || []).forEach(sp => otherSpells.push(sp)); });
-      const shuffActive = [...activeSpells].sort(() => Math.random() - 0.5);
-      const shuffOther  = [...otherSpells].sort(() => Math.random() - 0.5);
-      const targets = [];
-      while (targets.length < count && shuffActive.length > 0) targets.push(shuffActive.shift());
-      while (targets.length < count && shuffOther.length  > 0) targets.push(shuffOther.shift());
-      targets.forEach(sp => { sp.currentCD = Math.max(sp.currentCD || 0, 2); });
-      const names = targets.map(sp => sp.name || sp.id).join(', ');
-      log(`🤫 ${label} — ${count} spell${count !== 1 ? 's' : ''} silenced: ${names || 'none'}!`, 'player');
-      // Patient Bloom: spill 2 extra silences into inactive books
-      if (patientMult > 1 && shuffOther.length > 0) {
-        const extra = shuffOther.slice(0, 2);
-        extra.forEach(sp => { sp.currentCD = Math.max(sp.currentCD || 0, 2); });
-        log(`🌾🤫 Patient Bloom spill: ${extra.map(sp => sp.name || sp.id).join(', ')} also silenced!`, 'status');
+      // Silences the enemy: no abilities, basic attacks only. Used up in startRound
+      // once the enemy's turn has been planned, so every turn counts in full.
+      const e = combat.enemies[combat.activeEnemyIdx];
+      if (e && e.alive) {
+        const baseTurns = 1 + Math.floor(_incantationBonus(il, 1, 1.00));
+        let turns = Math.max(1, Math.floor(baseTurns * powerMult));
+        if (hasPassive('nature_patient_bloom')) turns += 1;
+        e._silenced = (e._silenced || 0) + turns;
+        log(`${label} — ${e.name} silenced for ${turns} turn${turns > 1 ? 's' : ''}!`, 'player');
       }
       break;
     }
@@ -225,11 +213,6 @@ function _tickSeeds() {
     status.player.seeds = status.player.seeds.filter(s => s.timer > 0);
     toBloom.forEach(seed => { if (!combat.over) _bloomSeed('player', seed); });
   }
-
-  // Decay enemy silence counter
-  combat.enemies.forEach(e => {
-    if ((e._silenced || 0) > 0) e._silenced--;
-  });
 }
 
 // ─── ACCELERATE ──────────────────────────────────────────────────────────────

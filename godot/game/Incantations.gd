@@ -74,7 +74,7 @@ func _boot():
 		"vine_strike": {"scaledStat": "hits", "baseScale": 1, "decay": 1.0},
 		"damage_seed": {"scaledStat": "dmgPerStack", "baseScale": 5, "decay": 0.9},
 		"root_seed": {"scaledStat": "rootPerStack", "baseScale": 1, "decay": 1.0},
-		"silence_seed": {"scaledStat": "silenceCount", "baseScale": 1, "decay": 1.0},
+		"silence_seed": {"scaledStat": "silenceTurns", "baseScale": 1, "decay": 1.0},
 		"armor_seed": {"scaledStat": "armorPerStack", "baseScale": 8, "decay": 0.95},
 		"deep_soil": {"scaledStat": "bonusStacks", "baseScale": 1, "decay": 1.0},
 		"world_tree": {"scaledStat": "stacksPerType", "baseScale": 1, "decay": 1.0},
@@ -139,7 +139,7 @@ func _boot():
 		"natures_call": 25,
 		"bramble_burst": 15,
 		"nourish": 15,
-		"silence_seed": 4,
+		"silence_seed": 1,
 		"armor_seed": 30,
 		"deep_soil": 1,
 		"plasma_lance": 5,
@@ -205,7 +205,7 @@ func _boot():
 		"dmgPerEnemy": "Dmg/Enemy",
 		"dmgPerFoam": "Dmg/Foam",
 		"dmgPerCharge": "Dmg/Charge",
-		"silenceCount": "Spells Silenced",
+		"silenceTurns": "Silence Turns",
 		"armorPerStack": "Armor/Stack",
 		"baseAmount": "Amount",
 		"momentumGained": "Momentum",
@@ -270,7 +270,7 @@ func _boot():
 		"shock": {
 			"icon": "⚡",
 			"name": "Shock",
-			"text": "The target deals 3% less damage per stack, up to 75% less. A quarter of the stacks fade each turn.",
+			"text": "The target deals 3% less damage per stack, more with higher Effect, up to 75% less. A quarter of the stacks fade each turn.",
 		},
 		"surge": {
 			"icon": "🌩️",
@@ -316,6 +316,11 @@ func _boot():
 			"icon": "💫",
 			"name": "Stun",
 			"text": "A stunned enemy skips its next action. If you are stunned, you skip your next turn.",
+		},
+		"silence": {
+			"icon": "🤫",
+			"name": "Silence",
+			"text": "A silenced enemy cannot use abilities. It can still use basic attacks and items. Gym Bosses can still charge and enrage.",
 		},
 		"cleanse": {"icon": "✨", "name": "Cleanse", "text": "Removes Burn, Frost, Stun, Root, Shock and Foam from you."},
 		"protect": {"icon": "🌀", "name": "Protection", "text": ""},
@@ -963,8 +968,8 @@ func SPELL_EFFECT_LINES__silence_seed(L = null):
 	return [
 		["seed", "Plants a Silence Seed that blooms in 3 turns. Each one is separate and does not stack."],
 		[
-			"cooldown",
-			"On bloom: puts " + JS.s(_fxNum(L, 4, 1, 1.0)) + " of your own spells on a cooldown of at least 2, starting with your active deck.",
+			"silence",
+			"On bloom: silences the target for " + JS.s(_fxNum(L, 1, 1, 1.0)) + " turn" + ("s" if _fxNum(L, 1, 1, 1.0) > 1 else "") + ".",
 		],
 	]
 

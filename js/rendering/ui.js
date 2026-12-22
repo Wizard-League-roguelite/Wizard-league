@@ -165,10 +165,12 @@ function renderEnemyCards(){
     const s = e.status;
     if(s.burnStacks>0)       { const v=Math.round(s.burnStacks); row.appendChild(tag(`🔥${v}`,'tag-burn',`Burn ×${v} — deals ${v} dmg/turn`)); }
     if(s.stunned>0)          row.appendChild(tag(`❄${s.stunned}t`,'tag-stun',`Stunned — skips ${s.stunned} turn(s)`));
+    const silencedTurns = (e._silenced||0) + (e._silencedNow ? 1 : 0); // counts the turn in progress
+    if(silencedTurns>0)      row.appendChild(tag(`🤫${silencedTurns}t`,'tag-stun',`Silenced — no abilities for ${silencedTurns} turn(s)`));
     if(s.rootStacks>0)       { const v=Math.round(s.rootStacks); row.appendChild(tag(`🌿${v}`,'tag-root',`Root ×${v} — takes +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.overgrowthStacks>0) { const v=Math.round(s.overgrowthStacks); row.appendChild(tag(`🌿G${v}`,'tag-root',`Overgrowth ×${v} — +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.foamStacks>0)       { const v=Math.floor(s.foamStacks); row.appendChild(tag(`🫧${v}`,'tag-block',`Foam ×${v} — -${Math.floor(v*1.5)} Defense (less Armor gained; at negative Defense, enemy hits deal bonus damage)`)); }
-    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); row.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces outgoing damage by ${v*5}%`)); }
+    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); row.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces outgoing damage by ${Math.round(shockReductionFor('enemy', s.shockStacks)*100)}%`)); }
     if(s.block>0)            { const v=Math.round(s.block); row.appendChild(tag(`🛡${v}`,'tag-block',`Armor ${v} — absorbs ${v} damage`)); }
     if(s.phaseTurns>0)       row.appendChild(tag(`🔮`,'tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); row.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/Armor`)); }
@@ -238,7 +240,7 @@ function renderStatusTags(){
     if(s.rootStacks>0)       { const v=Math.round(s.rootStacks); pr.appendChild(tag(`🌿${v}`,'tag-root',`Root ×${v} — you take +${v*ROOT_POWER_PER_STACK} bonus damage from attacks`)); }
     if(s.overgrowthStacks>0) { const v=Math.round(s.overgrowthStacks); pr.appendChild(tag(`🌿G${v}`,'tag-root',`Overgrowth ×${v} — enhanced root, +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.foamStacks>0)       { const v=Math.floor(s.foamStacks); pr.appendChild(tag(`🫧${v}`,'tag-block',`Foam ×${v} — -${Math.floor(v*1.5)} Defense (less Armor gained; at negative Defense, enemy hits deal bonus damage)`)); }
-    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); pr.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces your outgoing damage by ${v*5}%`)); }
+    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); pr.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces your outgoing damage by ${Math.round(shockReductionFor('player', s.shockStacks)*100)}%`)); }
     if(s.block>0)            { const v=Math.round(s.block); pr.appendChild(tag(`🛡${v}`,'tag-block',`Armor ${v} — absorbs ${v} incoming damage`)); }
     if(s.phaseTurns>0)       pr.appendChild(tag('🔮','tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); pr.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/EFX/Armor; at 10 stacks: Frozen (stunned)`)); }
@@ -556,7 +558,7 @@ let _showingItemHand = false;
 // Reset on new battle so first draw animates all cards
 function resetDeckHandTracking() { _prevHandSpellIds = new Set(); _showingItemHand = false; }
 
-function _showAirPriorityPopup(choices, onChoose){
+function _showAirPriorityPopup(choices, onChoose, titleText){
   let overlay = document.getElementById('air-priority-popup');
   if(overlay) overlay.remove();
   overlay = document.createElement('div');
@@ -565,7 +567,7 @@ function _showAirPriorityPopup(choices, onChoose){
   const box = document.createElement('div');
   box.style.cssText = 'background:#1a1a2e;border:1px solid #4a4a6a;border-radius:8px;padding:18px 22px;display:flex;flex-direction:column;gap:10px;min-width:180px;';
   const title = document.createElement('div');
-  title.textContent = 'Choose priority shift';
+  title.textContent = titleText || 'Choose priority shift';
   title.style.cssText = 'color:#aaa;font-size:.85rem;text-align:center;margin-bottom:2px;';
   box.appendChild(title);
   choices.forEach(ch => {
@@ -994,27 +996,26 @@ function renderSpellButtons(){
         _showAirPriorityPopup(spell.pickPriority, (chosen)=>{
           if(spell.instantUse){
             // Instant-use: don't queue, just set the shift and consume PP
-            combat._aoPriorityShift = chosen;
+            combat._aoPriorityShift = chosen + _queuedLaterShift();
             if((spell.currentPP||0) > 0) spell.currentPP--;
             log(`${spell.emoji} ${spell.name}! Subsequent spells: ${chosen>0?'+':''}${chosen} priority.`, 'player');
             renderSpellButtons(); updateActionUI();
             return;
           }
-          // Normal queued spell — set shift then queue
-          combat._aoPriorityShift = chosen;
-          _doQueueSpell();
-        });
+          // Normal queued spell — the shift applies to whatever is queued after it
+          _doQueueSpell(null, chosen);
+        }, 'Priority for spells after this one');
         return;
       }
       _doQueueSpell();
 
-      function _doQueueSpell(extraPriority){
+      function _doQueueSpell(extraPriority, laterShift){
         // Pressure Launch: show +1/-1 choice when 10+ Momentum (runs popup then re-calls with chosen value)
         if(extraPriority == null && hasPassive('air_pressure_launch') && playerElement==='Air' &&
            (status.player.momentumStacks||0) >= 10){
           _showAirPriorityPopup([{label:'+1 (fast)', value:1},{label:'−1 (slow)', value:-1}], (chosen)=>{
-            _doQueueSpell(chosen);
-          });
+            _doQueueSpell(chosen, laterShift);
+          }, 'Priority for this spell');
           return;
         }
         const snapTgt=combat.targetIdx;
@@ -1028,6 +1029,7 @@ function renderSpellButtons(){
           bookCatalogueId: (activeBook() && activeBook().catalogueId) ? activeBook().catalogueId : null,
           spellObj: spell,
           priority: (spell.priority || 0) + (extraPriority || 0),
+          laterShift: laterShift || 0,
           hintFn: ()=>{
             if(player._mistBlindDamage) return '';
             const preview = _spellDmgPreview(_sSpellRef);
@@ -1374,30 +1376,35 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
         if(spell.pickPriority){
           _showAirPriorityPopup(spell.pickPriority, (chosen)=>{
             if(spell.instantUse){
-              combat._aoPriorityShift = chosen;
+              combat._aoPriorityShift = chosen + _queuedLaterShift();
               if((spell.currentPP||0) > 0) spell.currentPP--;
               log(`${spell.emoji} ${spell.name}! Subsequent spells: ${chosen>0?'+':''}${chosen} priority.`, 'player');
               renderSpellButtons(); updateActionUI();
               return;
             }
-            _doCardQueueSpell(chosen);
-          });
+            _askOwnPriority(chosen);
+          }, 'Priority for spells after this one');
           return;
         }
-        if(hasPassive('air_pressure_launch') && playerElement==='Air' &&
-           (status.player.momentumStacks||0) >= 10){
-          _showAirPriorityPopup([{label:'+1 (fast)', value:1},{label:'−1 (slow)', value:-1}], (chosen)=>{
-            _doCardQueueSpell(chosen);
-          });
-          return;
+        _askOwnPriority(0);
+        // Pressure Launch: at 10+ Momentum, choose this spell's own priority too
+        function _askOwnPriority(laterShift){
+          if(hasPassive('air_pressure_launch') && playerElement==='Air' &&
+             (status.player.momentumStacks||0) >= 10){
+            _showAirPriorityPopup([{label:'+1 (fast)', value:1},{label:'−1 (slow)', value:-1}], (chosen)=>{
+              _doCardQueueSpell(chosen, laterShift);
+            }, 'Priority for this spell');
+            return;
+          }
+          _doCardQueueSpell(0, laterShift);
         }
-        _doCardQueueSpell(0);
-        function _doCardQueueSpell(extraPri){
+        function _doCardQueueSpell(extraPri, laterShift){
         const opts = {isFree, stormRushDependent: isStormRushDependent,
           isSpellAction: true,
           bookCatalogueId: (activeBook() && activeBook().catalogueId) ? activeBook().catalogueId : null,
           spellObj: spell,
           priority: (spell.priority || 0) + (extraPri || 0),
+          laterShift: laterShift || 0,
         };
         if(spell.onQueue) opts.onQueue = () => spell.onQueue();
         if(spell.undoOnQueue) opts.undoOnQueue = () => spell.undoOnQueue();
