@@ -63,7 +63,7 @@
     _ctx.fillStyle = '#c8a0ff';
     _ctx.shadowColor = 'rgba(100,0,180,0.7)';
     _ctx.shadowBlur = 12;
-    _ctx.fillText(text, W()*.5, H()*.90);
+    drawCaptionLines(_ctx, text, W(), H()*.90, clamp(H()*.028, 11, 22));
     _ctx.restore();
   }
 

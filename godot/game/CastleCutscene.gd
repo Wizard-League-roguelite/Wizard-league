@@ -140,7 +140,7 @@ func drawNarration(lines = null, t = null):
 			_ctx.shadowColor = "rgba(0,0,0,0.9)"
 			_ctx.shadowBlur = 8
 			_ctx.fillStyle = "#c8b890"
-			_ctx.fillText(l.get("text"), W() * 0.5, H() * 0.96)
+			Cutscene.drawCaptionLines(_ctx, l.get("text"), W(), H() * 0.96, clamp_(H() * 0.027, 11, 22))
 			_ctx.restore()
 			break
 

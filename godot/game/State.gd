@@ -366,7 +366,7 @@ func showPassiveOverflowScreen(passiveId = null):
 		list.appendChild(btn)
 	var declineBtn = document.createElement("button")
 	declineBtn.className = "boo-spell-btn"
-	declineBtn.style.cssText = "margin-top:.5rem;border-color:#1a1a25;color:#666;"
+	declineBtn.style.cssText = "margin-top:.5rem;border-color:#1a1a25;color:#878787;"
 	declineBtn.innerHTML = "<span>↩ Decline new passive</span>"
 	declineBtn.onclick = func(): return declinePassiveOverflow()
 	list.appendChild(declineBtn)
@@ -427,7 +427,7 @@ func showBookOverflowScreen(newSpell = null, book = null):
 	var otherBooks = JS.arr(JS.map(player.get("spellbooks"), func(b = null, bi = null): return {"b": b, "bi": bi})).filter(_fn4)
 	if len(otherBooks) > 0:
 		var sep = document.createElement("div")
-		sep.style.cssText = "font-size:.6rem;color:#4a6a9a;letter-spacing:.08em;text-transform:uppercase;margin-top:.5rem;margin-bottom:.2rem;"
+		sep.style.cssText = "font-size:.66rem;color:#6a89b7;letter-spacing:.08em;text-transform:uppercase;margin-top:.5rem;margin-bottom:.2rem;"
 		sep.textContent = "— or move to another book —"
 		list.appendChild(sep)
 		for _e5 in JS.iter(otherBooks):
@@ -436,7 +436,7 @@ func showBookOverflowScreen(newSpell = null, book = null):
 			var btn = document.createElement("button")
 			btn.className = "boo-spell-btn"
 			btn.style.borderColor = "#1a2a4a"
-			btn.innerHTML = "<span>📖 " + JS.s(ob.get("name")) + "</span><span class=\"boo-remove-hint\" style=\"color:#4a6a9a\">Move</span>"
+			btn.innerHTML = "<span>📖 " + JS.s(ob.get("name")) + "</span><span class=\"boo-remove-hint\" style=\"color:#6a89b7\">Move</span>"
 			var _fn6 = func():
 				var spell = _pendingOverflowSpell
 				_pendingOverflowSpell = null
@@ -449,7 +449,7 @@ func showBookOverflowScreen(newSpell = null, book = null):
 	# Discard option
 	var discardBtn = document.createElement("button")
 	discardBtn.className = "boo-spell-btn"
-	discardBtn.style.cssText = "margin-top:.5rem;border-color:#1a1a25;color:#666;"
+	discardBtn.style.cssText = "margin-top:.5rem;border-color:#1a1a25;color:#878787;"
 	discardBtn.innerHTML = "<span>↩ Discard new spell</span>"
 	discardBtn.onclick = func(): return discardOverflowSpell()
 	list.appendChild(discardBtn)

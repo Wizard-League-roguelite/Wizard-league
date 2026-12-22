@@ -203,7 +203,7 @@ func toggleRewardLog(btn = null):
 		btn.textContent = "📋 Battle Log ▾"
 	else:
 		var src = document.getElementById("battle-log")
-		panel.innerHTML = (src.innerHTML if JS.t(src) else "<span style=\"color:#333\">No log.</span>")
+		panel.innerHTML = (src.innerHTML if JS.t(src) else "<span style=\"color:#7d7d7d\">No log.</span>")
 		panel.style.display = "block"
 		panel.scrollTop = panel.scrollHeight
 		btn.textContent = "📋 Battle Log ▴"
@@ -325,7 +325,7 @@ func togglePblLog(btn = null):
 		btn.textContent = "📋 Battle Log ▾"
 	else:
 		var src = document.getElementById("battle-log")
-		panel.innerHTML = (src.innerHTML if JS.t(src) else "<span style=\"color:#333\">No log.</span>")
+		panel.innerHTML = (src.innerHTML if JS.t(src) else "<span style=\"color:#7d7d7d\">No log.</span>")
 		panel.style.display = "block"
 		panel.scrollTop = panel.scrollHeight
 		btn.textContent = "📋 Battle Log ▴"
@@ -632,10 +632,10 @@ func _showPickupBookChoice():
 		var lvl = JS.or_(JS.idx(JS.or_(meta.get("bookUpgradeLevels"), {}), id), 0)
 		var rarityColor = ("#d4a0ff" if cat.get("rarity") == "legendary" else ("#80c8ff" if cat.get("rarity") == "generic" else "#c8a060"))
 		var rarityLabel = ("✦ Legendary" if cat.get("rarity") == "legendary" else ("⚡ Generic" if cat.get("rarity") == "generic" else (JS.or_(cat.get("element"), "Element")) + " Book"))
-		var newBadge = ("" if isOwned else "<span style=\"font-size:.55rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;\">NEW</span>")
+		var newBadge = ("" if isOwned else "<span style=\"font-size:.65rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;\">NEW</span>")
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn"
-		btn.innerHTML = "\n      <div class=\"pc-tag\">" + rarityLabel + "</div>\n      <div class=\"pc-name\" style=\"color:" + rarityColor + ";\">" + JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + newBadge + "</div>\n      <div class=\"pc-desc\">" + JS.s((JS.idx(cat.get("levelDescs"), lvl) if JS.t(cat.get("levelDescs")) else cat.get("desc"))) + "</div>\n      <div class=\"pc-desc\" style=\"color:#7a4a30;margin-top:2px;\">⚠ " + JS.s(cat.get("negative")) + "</div>"
+		btn.innerHTML = "\n      <div class=\"pc-tag\">" + rarityLabel + "</div>\n      <div class=\"pc-name\" style=\"color:" + rarityColor + ";\">" + JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + newBadge + "</div>\n      <div class=\"pc-desc\">" + JS.s((JS.idx(cat.get("levelDescs"), lvl) if JS.t(cat.get("levelDescs")) else cat.get("desc"))) + "</div>\n      <div class=\"pc-desc\" style=\"color:#b8724b;margin-top:2px;\">⚠ " + JS.s(cat.get("negative")) + "</div>"
 		var _fn31 = func():
 			if not isOwned:
 				if not JS.t(meta.get("ownedBookIds")):
@@ -736,10 +736,10 @@ func showBookDiscoveryScreen():
 		var lvl = JS.or_(JS.idx(JS.or_(meta.get("bookUpgradeLevels"), {}), id), 0)
 		var rarityColor = ("#d4a0ff" if cat.get("rarity") == "legendary" else ("#80c8ff" if cat.get("rarity") == "generic" else "#c8a060"))
 		var rarityLabel = ("✦ Legendary" if cat.get("rarity") == "legendary" else ("⚡ Generic" if cat.get("rarity") == "generic" else (JS.or_(cat.get("element"), "Element")) + " Book"))
-		var newBadge = ("" if isOwned else "<span style=\"font-size:.55rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;\">NEW</span>")
+		var newBadge = ("" if isOwned else "<span style=\"font-size:.65rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;\">NEW</span>")
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn"
-		btn.innerHTML = "<div class=\"pc-tag\">" + rarityLabel + "</div>\n      <div class=\"pc-name\" style=\"color:" + rarityColor + ";\">" + JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + newBadge + "</div>\n      <div class=\"pc-desc\">" + JS.s((JS.idx(cat.get("levelDescs"), lvl) if JS.t(cat.get("levelDescs")) else cat.get("desc"))) + "</div>\n      <div style=\"font-size:.58rem;color:#6a4a3a;margin-top:.2rem;\">⚠ " + JS.s(cat.get("negative")) + "</div>"
+		btn.innerHTML = "<div class=\"pc-tag\">" + rarityLabel + "</div>\n      <div class=\"pc-name\" style=\"color:" + rarityColor + ";\">" + JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + newBadge + "</div>\n      <div class=\"pc-desc\">" + JS.s((JS.idx(cat.get("levelDescs"), lvl) if JS.t(cat.get("levelDescs")) else cat.get("desc"))) + "</div>\n      <div style=\"font-size:.66rem;color:#a7775f;margin-top:.2rem;\">⚠ " + JS.s(cat.get("negative")) + "</div>"
 		var _fn33 = func():
 			# Add to permanent collection if not already owned
 			if not isOwned:
@@ -1017,7 +1017,7 @@ func showSpellChoiceScreen(level = null, tier = null, forElement = null):
 			var descColor = ("rgba(255,255,255,.75)" if JS.t(cfg.get("leftTextColor")) else "rgba(220,200,180,.75)")
 			var wrapperAnim = ("animation:incBorderPulse 1.8s ease-in-out infinite;" if isFire else "")
 			btn.style.cssText = "padding:0;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;overflow:hidden;gap:0;border:none;border-radius:5px;width:100%;position:relative;"
-			btn.innerHTML = "\n        " + fire + shimmer + "\n        <div style=\"flex:1;min-width:0;padding:.55rem .65rem;text-align:left;position:relative;z-index:3;\">\n          <div class=\"pc-tag\">" + tierLabel + " · " + el + (" · AOE" if JS.t(isAOE) else "") + "</div>\n          <div class=\"pc-name\" style=\"color:" + JS.s(nameColor) + ";\">" + JS.s(opt.get("emoji")) + " " + JS.s(opt.get("name")) + "</div>\n          <div class=\"pc-desc\" style=\"white-space:normal;color:" + descColor + ";\">" + JS.s(opt.get("desc")) + " · CD:" + JS.s(opt.get("baseCooldown")) + "</div>\n        </div>\n        <div style=\"display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;\">\n          <div style=\"display:flex;gap:1px;\">" + JS.join(JS.arrayFrom({"length": cfg.get("stars")}, func(_u = null, i = null): return "<span style=\"font-size:.45rem;color:" + JS.s(cfg.get("tagColor")) + ";display:inline-block;animation:incStarPulse " + JS.s(5.5 + (i * 0.7)) + "s ease-in-out " + JS.s(i * 1.0) + "s infinite;\">✦</span>"), "") + "</div>\n          <div style=\"font-size:.62rem;color:" + JS.s(cfg.get("textColor")) + ";font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;\">" + JS.s(cfg.get("label")) + "</div>\n        </div>"
+			btn.innerHTML = "\n        " + fire + shimmer + "\n        <div style=\"flex:1;min-width:0;padding:.55rem .65rem;text-align:left;position:relative;z-index:3;\">\n          <div class=\"pc-tag\">" + tierLabel + " · " + el + (" · AOE" if JS.t(isAOE) else "") + "</div>\n          <div class=\"pc-name\" style=\"color:" + JS.s(nameColor) + ";\">" + JS.s(opt.get("emoji")) + " " + JS.s(opt.get("name")) + "</div>\n          <div class=\"pc-desc\" style=\"white-space:normal;color:" + descColor + ";\">" + JS.s(opt.get("desc")) + " · CD:" + JS.s(opt.get("baseCooldown")) + "</div>\n        </div>\n        <div style=\"display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;\">\n          <div style=\"display:flex;gap:1px;\">" + JS.join(JS.arrayFrom({"length": cfg.get("stars")}, func(_u = null, i = null): return "<span style=\"font-size:.63rem;color:" + JS.s(cfg.get("tagColor")) + ";display:inline-block;animation:incStarPulse " + JS.s(5.5 + (i * 0.7)) + "s ease-in-out " + JS.s(i * 1.0) + "s infinite;\">✦</span>"), "") + "</div>\n          <div style=\"font-size:.67rem;color:" + JS.s(cfg.get("textColor")) + ";font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;\">" + JS.s(cfg.get("label")) + "</div>\n        </div>"
 			# Wrapper provides the gradient border (padding trick)
 			var wrapper = document.createElement("div")
 			wrapper.style.cssText = "padding:3px;background:" + JS.s(cfg.get("borderGrad")) + ";border-radius:7px;" + wrapperAnim
@@ -1042,7 +1042,7 @@ func showSpellChoiceScreen(level = null, tier = null, forElement = null):
 			var doAdd = _fn45
 			BookEditor._pickBookDest("spell", duoSpell[0], doAdd)
 		btn.onclick = _fn46
-		btn.innerHTML = shimmer + "\n      <div style=\"flex:1;min-width:0;padding:.55rem .65rem;text-align:left;position:relative;z-index:3;\">\n        <div class=\"pc-tag\" style=\"color:" + JS.s(cfg.get("tagColor")) + ";\">Merged · " + el + "</div>\n        <div class=\"pc-name\" style=\"color:" + JS.s(cfg.get("leftTextColor")) + ";\">" + JS.s(duoSpell[0].get("emoji")) + " " + JS.s(duoSpell[0].get("name")) + "</div>\n        <div class=\"pc-desc\" style=\"white-space:normal;color:rgba(255,255,255,.75);\">" + JS.s(duoSpell[0].get("desc")) + " · CD:" + JS.s(duoSpell[0].get("baseCooldown")) + "</div>\n      </div>\n      <div style=\"display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;\">\n        <div style=\"display:flex;gap:1px;\">" + JS.join(JS.arrayFrom({"length": 5}, func(_u = null, i = null): return "<span style=\"font-size:.45rem;color:" + JS.s(cfg.get("tagColor")) + ";display:inline-block;animation:incStarPulse " + JS.s(5.5 + (i * 0.7)) + "s ease-in-out " + JS.s(i * 1.0) + "s infinite;\">✦</span>"), "") + "</div>\n        <div style=\"font-size:.62rem;color:" + JS.s(cfg.get("textColor")) + ";font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;\">" + JS.s(cfg.get("label")) + "</div>\n      </div>"
+		btn.innerHTML = shimmer + "\n      <div style=\"flex:1;min-width:0;padding:.55rem .65rem;text-align:left;position:relative;z-index:3;\">\n        <div class=\"pc-tag\" style=\"color:" + JS.s(cfg.get("tagColor")) + ";\">Merged · " + el + "</div>\n        <div class=\"pc-name\" style=\"color:" + JS.s(cfg.get("leftTextColor")) + ";\">" + JS.s(duoSpell[0].get("emoji")) + " " + JS.s(duoSpell[0].get("name")) + "</div>\n        <div class=\"pc-desc\" style=\"white-space:normal;color:rgba(255,255,255,.75);\">" + JS.s(duoSpell[0].get("desc")) + " · CD:" + JS.s(duoSpell[0].get("baseCooldown")) + "</div>\n      </div>\n      <div style=\"display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;\">\n        <div style=\"display:flex;gap:1px;\">" + JS.join(JS.arrayFrom({"length": 5}, func(_u = null, i = null): return "<span style=\"font-size:.63rem;color:" + JS.s(cfg.get("tagColor")) + ";display:inline-block;animation:incStarPulse " + JS.s(5.5 + (i * 0.7)) + "s ease-in-out " + JS.s(i * 1.0) + "s infinite;\">✦</span>"), "") + "</div>\n        <div style=\"font-size:.67rem;color:" + JS.s(cfg.get("textColor")) + ";font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;\">" + JS.s(cfg.get("label")) + "</div>\n      </div>"
 		wrapper.appendChild(btn)
 		cont.appendChild(wrapper)
 	var totalShown = len(chosen) + (1 if JS.t(duoSpell[0]) else 0)

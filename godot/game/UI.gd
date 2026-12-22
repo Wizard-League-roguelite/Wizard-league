@@ -158,7 +158,7 @@ func renderEnemyCards():
 		if ((JS.t(e.get("alive")) and JS.t(e.get("intentQueue"))) and len(e.get("intentQueue")) > 0):
 			var _fn3 = func(intent = null, ii = null):
 				if JS.t(intent.get("hidden")):
-					return "<span style=\"font-size:" + JS.s(fs.call(0.46)) + ";color:#554466;font-family:'Cinzel',serif;\n            background:#110022;border:1px solid #2a1040;border-radius:3px;padding:1px 4px;\n            " + ("font-weight:bold;" if JS.eq(ii, 0) else "opacity:.6;") + "\">???</span>"
+					return "<span style=\"font-size:" + JS.s(fs.call(0.46)) + ";color:#8e78a5;font-family:'Cinzel',serif;\n            background:#110022;border:1px solid #2a1040;border-radius:3px;padding:1px 4px;\n            " + ("font-weight:bold;" if JS.eq(ii, 0) else "opacity:.6;") + "\">???</span>"
 				var isCurrent = JS.eq(ii, 0)
 				var isCharge = JS.includes(intent.get("label"), "⚡")
 				var color = ("#ffcc44" if isCharge else ("#e0c0ff" if isCurrent else "#886aa0"))
@@ -748,7 +748,7 @@ func _showAirPriorityPopup(choices = null, onChoose = null):
 		box.appendChild(btn)
 	var cancel = document.createElement("button")
 	cancel.textContent = "Cancel"
-	cancel.style.cssText = "padding:5px;background:transparent;border:1px solid #444;color:#666;border-radius:4px;cursor:pointer;font-size:.8rem;"
+	cancel.style.cssText = "padding:5px;background:transparent;border:1px solid #444;color:#878787;border-radius:4px;cursor:pointer;font-size:.8rem;"
 	cancel.onclick = func(): return overlay[0].remove()
 	box.appendChild(cancel)
 	overlay[0].appendChild(box)
@@ -792,7 +792,7 @@ func renderSpellButtons():
 				bookTabBar.appendChild(btn)
 		elif (JS.t(State.player.get("spellbooks")) and len(State.player.get("spellbooks")) == 1):
 			var lbl = document.createElement("span")
-			lbl.style.cssText = "font-family:Cinzel,serif;font-size:.6rem;color:#6a4a20;letter-spacing:.06em;cursor:help;"
+			lbl.style.cssText = "font-family:Cinzel,serif;font-size:.66rem;color:#ac7834;letter-spacing:.06em;cursor:help;"
 			lbl.textContent = JS.idx(State.player.get("spellbooks"), 0).get("name")
 			var _b0 = JS.idx(State.player.get("spellbooks"), 0)
 			if JS.t(_b0.get("catalogueId")):
@@ -927,7 +927,7 @@ func renderSpellButtons():
 				stepper.style.cssText = "display:flex;gap:2px;justify-content:center;margin-top:2px;"
 				var minus = document.createElement("button")
 				minus.textContent = "-"
-				minus.style.cssText = "background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.6rem;cursor:pointer;border-radius:2px;padding:0;"
+				minus.style.cssText = "background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.66rem;cursor:pointer;border-radius:2px;padding:0;"
 				var _fn10 = func(e = null):
 					e.stopPropagation()
 					State.combat.get("plasmaSpendAmounts")[spell.id] = max(1, (JS.or_(JS.idx(State.combat.get("plasmaSpendAmounts"), spell.id), 1)) - 1)
@@ -935,7 +935,7 @@ func renderSpellButtons():
 				minus.onclick = _fn10
 				var plus = document.createElement("button")
 				plus.textContent = "+"
-				plus.style.cssText = "background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.6rem;cursor:pointer;border-radius:2px;padding:0;"
+				plus.style.cssText = "background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.66rem;cursor:pointer;border-radius:2px;padding:0;"
 				var _fn11 = func(e = null):
 					e.stopPropagation()
 					State.combat.get("plasmaSpendAmounts")[spell.id] = min(availCharge, (JS.or_(JS.idx(State.combat.get("plasmaSpendAmounts"), spell.id), 1)) + 1)
@@ -943,7 +943,7 @@ func renderSpellButtons():
 				plus.onclick = _fn11
 				var castBtn = document.createElement("button")
 				castBtn.textContent = "Cast"
-				castBtn.style.cssText = "background:#2a1a3a;border:1px solid #6a2a8a;color:#da70d6;font-size:.54rem;padding:0 4px;border-radius:2px;cursor:pointer;font-family:Cinzel,serif;"
+				castBtn.style.cssText = "background:#2a1a3a;border:1px solid #6a2a8a;color:#da70d6;font-size:.65rem;padding:0 4px;border-radius:2px;cursor:pointer;font-family:Cinzel,serif;"
 				castBtn.disabled = (((not JS.t(isMyTurn) or onCD) or not canAfford) or alreadyQueued)
 				var _fn13 = func(e = null):
 					e.stopPropagation()
@@ -1061,7 +1061,7 @@ func renderSpellButtons():
 			cell.disabled = ((((not JS.t(isMyTurn) or queueFull) or basicOnCD) or basicQueued) or basicOutOfPP)
 			var _elemDmgBonus = (10 + Incantations._incantationBonus(basicLevel, 3, 0.95) if hasElemBasic else 0)
 			var basicDmgEst = max(1, JS.round(((((Constants.BASE_DMG + (JS.or_(State.combat.get("tempDmgBonus"), 0))) + (JS.or_(State.player.get("basicDmgFlat"), 0))) + _elemDmgBonus) * (JS.or_(State.player.get("basicDmgMult"), 1.0))) + Helpers.attackPowerFor("player")))
-			var _basicRarityBadge = ("<div style=\"font-size:.5rem;color:" + JS.s(_basicRarityColor) + ";letter-spacing:.04em;\">✦" + JS.s(_basicRarityInfo.get("label")) + (" II" if basicLevel >= 5 else "") + "</div>" if JS.t(_basicRarityColor) else "")
+			var _basicRarityBadge = ("<div style=\"font-size:.64rem;color:" + JS.s(_basicRarityColor) + ";letter-spacing:.04em;\">✦" + JS.s(_basicRarityInfo.get("label")) + (" II" if basicLevel >= 5 else "") + "</div>" if JS.t(_basicRarityColor) else "")
 			# Build elemental effect description line for the button
 			var _elemEffectDescs = {
 				"Fire": func(lvl = null): return "🔥 +" + JS.s(JS.round(2 + Incantations._incantationBonus(lvl, 1, 0.9))) + " Burn",
@@ -1074,7 +1074,7 @@ func renderSpellButtons():
 				"Air": func(lvl = null): return "💨 +" + JS.s(JS.round(1 + Incantations._incantationBonus(lvl, 1, 1.0))) + " Momentum",
 			}
 			var _elemEffectFn = (JS.idx(_elemEffectDescs, State.playerElement) if JS.t(hasElemBasic) else hasElemBasic)
-			var _elemEffectLine = ("<div style=\"font-size:.48rem;color:#a0c8a0;letter-spacing:.03em;margin-top:1px;\">" + JS.s(_elemEffectFn.call(basicLevel)) + "</div>" if JS.t(_elemEffectFn) else "")
+			var _elemEffectLine = ("<div style=\"font-size:.63rem;color:#a0c8a0;letter-spacing:.03em;margin-top:1px;\">" + JS.s(_elemEffectFn.call(basicLevel)) + "</div>" if JS.t(_elemEffectFn) else "")
 			var basicPPLabel = ("<div class=\"sb-spell-pp\">" + JS.s(JS.or_(spell.get("currentPP"), 0)) + "/" + JS.s(spell.get("maxPP")) + " PP</div>" if spell.get("maxPP") != null else "")
 			cell.innerHTML = ("<div class=\"sb-spell-icon\">" + basicIcon + "</div>") + ("<div class=\"sb-spell-name\">" + basicName + "</div>") + "<div class=\"sb-spell-cd " + ("on-cd" if basicOnCD else "ready") + "\">" + ("No PP" if basicOutOfPP else ("CD:" + JS.s(State.combat.get("basicCD")) if basicOnCD else "~" + JS.s(basicDmgEst) + " dmg")) + "</div>" + _basicRarityBadge + _elemEffectLine + basicPPLabel + ("<div class=\"sb-spell-queued-badge\">✓</div>" if basicQueued else "")
 			var _elemEffectTooltip = ("\n" + JS.s(_elemEffectFn.call(basicLevel)) + " on hit" if JS.t(_elemEffectFn) else "")
@@ -1168,9 +1168,9 @@ func renderSpellButtons():
 		var incLevel = JS.or_(spell.get("incantationLevel"), 1)
 		var rarityInfo = (JS.idx(Incantations.SPELL_RARITY, spell.get("rarity")) if (true and JS.t(spell.get("rarity"))) else null)
 		var rarityColor = (rarityInfo.get("color") if (JS.t(rarityInfo) and JS.t(rarityInfo.get("color"))) else null)
-		var incLabel = ("<div style=\"font-size:.52rem;color:" + JS.s(rarityColor) + ";letter-spacing:.04em;\">✦" + JS.s(rarityInfo.get("label")) + "</div>" if ((JS.t(rarityInfo) and JS.t(spell.get("rarity"))) and spell.get("rarity") != "dim") else "")
+		var incLabel = ("<div style=\"font-size:.64rem;color:" + JS.s(rarityColor) + ";letter-spacing:.04em;\">✦" + JS.s(rarityInfo.get("label")) + "</div>" if ((JS.t(rarityInfo) and JS.t(spell.get("rarity"))) and spell.get("rarity") != "dim") else "")
 		var _incStat = Incantations.incantationStatDisplay(spell)
-		var incStatLabel = ("<div style=\"font-size:.5rem;color:#88aacc;letter-spacing:.03em;\">" + JS.s(_incStat) + "</div>" if JS.t(_incStat) else "")
+		var incStatLabel = ("<div style=\"font-size:.64rem;color:#88aacc;letter-spacing:.03em;\">" + JS.s(_incStat) + "</div>" if JS.t(_incStat) else "")
 		cell.innerHTML = "<div class=\"sb-spell-icon\">" + SpellIcons.spellIconSVG(spell, 22) + "</div>" + "<div class=\"sb-spell-name\">" + JS.s(spell.get("name")) + rankStr + freeLabel + "</div>" + "<div class=\"sb-spell-cd " + ("on-cd" if (onCD or outOfPP) else "ready") + "\">" + cdLabel + "</div>" + incLabel + incStatLabel + ppLabel + ("<div class=\"sb-spell-queued-badge\">✓</div>" if alreadyQueued else "")
 		if true:
 			var cdInfo = ("CD: " + JS.s(spell.get("baseCooldown")) + " turn" + ("s" if not JS.eq(spell.get("baseCooldown"), 1) else "") if spell.get("baseCooldown") > 0 else "No cooldown")
@@ -1325,7 +1325,7 @@ func _showSpellTooltip(spell = null, hintText = null, cardEl = null):
 	if not JS.t(tip):
 		return
 	var rarityInfo = (JS.idx(Incantations.SPELL_RARITY, spell.get("rarity")) if (true and JS.t(spell.get("rarity"))) else null)
-	var rarityColor = (rarityInfo.get("color") if JS.t(rarityInfo) else "#8a6a30")
+	var rarityColor = (rarityInfo.get("color") if JS.t(rarityInfo) else "#aa823b")
 	var rarityLabel = (rarityInfo.get("label") if JS.t(rarityInfo) else "")
 	var elemColor = JS.or_(JS.idx(_ELEM_CARD_COLORS, spell.get("element")), "#a09080")
 	var iconHTML = SpellIcons.spellIconSVG(spell, 52)
@@ -1373,7 +1373,7 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 		var items = JS.or_(State.player.get("inventory"), [])
 		if len(items) == 0:
 			var empty = document.createElement("div")
-			empty.style.cssText = "font-size:.72rem;color:#444;padding:1.5rem;font-family:'Cinzel',serif;"
+			empty.style.cssText = "font-size:.72rem;color:#7f7f7f;padding:1.5rem;font-family:'Cinzel',serif;"
 			empty.textContent = "No items."
 			handEl.appendChild(empty)
 		else:
@@ -1807,7 +1807,7 @@ func _renderArenaEndTurn(isMyTurn = null):
 	var dspActions = document.getElementById("dsp-actions")
 	if JS.t(dspActions):
 		dspActions.textContent = JS.s(queued) + " / " + JS.s(total)
-		dspActions.style.color = ("#f0c060" if (queued >= total and total > 0) else "#8a6a40")
+		dspActions.style.color = ("#f0c060" if (queued >= total and total > 0) else "#aa834f")
 
 # Below player HUD: passive pips
 func _renderArenaPassives():
@@ -1863,7 +1863,7 @@ func _showPassivePanel():
 			nameRow.appendChild(nameEl)
 			if (JS.t(pdef[0]) and JS.t(pdef[0].get("legendary"))):
 				var badge = document.createElement("span")
-				badge.style.cssText = "font-size:.55rem;color:#e8a020;border:1px solid #8a5010;border-radius:3px;padding:.1rem .3rem;margin-left:auto;letter-spacing:.05em;"
+				badge.style.cssText = "font-size:.65rem;color:#e8a020;border:1px solid #8a5010;border-radius:3px;padding:.1rem .3rem;margin-left:auto;letter-spacing:.05em;"
 				badge.textContent = "LEGENDARY"
 				nameRow.appendChild(badge)
 			card.appendChild(nameRow)
@@ -1874,7 +1874,7 @@ func _showPassivePanel():
 				card.appendChild(descEl)
 			if (JS.t(pdef[0]) and JS.t(pdef[0].get("detail"))):
 				var detEl = document.createElement("div")
-				detEl.style.cssText = "font-size:.63rem;color:#5a6a5a;margin-top:.3rem;line-height:1.35;border-top:1px solid #1a1a12;padding-top:.3rem;"
+				detEl.style.cssText = "font-size:.67rem;color:#778c77;margin-top:.3rem;line-height:1.35;border-top:1px solid #1a1a12;padding-top:.3rem;"
 				detEl.textContent = pdef[0].detail
 				card.appendChild(detEl)
 			list.appendChild(card)

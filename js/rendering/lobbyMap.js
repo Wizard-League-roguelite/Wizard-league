@@ -1486,11 +1486,11 @@ function _drawLobbyFountain(ctx, W, H) {
   ctx.fill();
 
   // Label
-  ctx.font = `${Math.round(W * 0.014)}px 'Cinzel', serif`;
+  ctx.font = `${Math.max(10, Math.round(W * 0.014))}px 'Cinzel', serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#7060a0';
-  ctx.globalAlpha = 0.65;
+  ctx.fillStyle = '#b0a0e0';
+  ctx.globalAlpha = 0.9;
   ctx.fillText('✦ Town Square ✦', cx, cy + r * 0.5 + W * 0.022);
   ctx.globalAlpha = 1;
 
@@ -1848,12 +1848,17 @@ function _drawLobbyBuilding(ctx, loc, W, H) {
     case 'veil':    _drawBuildingVeil(ctx, bx, by, bs, hovered, t);     break;
   }
   // Label below
-  const fs = Math.max(8, Math.round(W * 0.011));
+  const fs = Math.max(11, Math.round(W * 0.011));
   ctx.font = `${fs}px 'Cinzel', serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   const _veilLocked = loc.id === 'veil' && !(typeof _veilIsUnlocked === 'function' && _veilIsUnlocked());
-  ctx.fillStyle = _veilLocked ? (hovered ? '#9a8a90' : '#4a3a45') : (hovered ? '#c8a060' : '#6a5030');
-  ctx.fillText(_veilLocked ? 'Ruined Portal' : loc.label, bx, by + Math.max(4, bs * 0.15));
+  ctx.fillStyle = _veilLocked ? (hovered ? '#c8b8c0' : '#a8989f') : (hovered ? '#ffe0a0' : '#d8b878');
+  const labelText = _veilLocked ? 'Ruined Portal' : loc.label;
+  // Keep labels of buildings near the edge inside the screen
+  const labelHalf = ctx.measureText(labelText).width / 2 + 4;
+  const labelX = Math.min(W - labelHalf, Math.max(labelHalf, bx));
+  ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+  ctx.fillText(labelText, labelX, by + Math.max(4, bs * 0.15));
   ctx.restore();
 
   // Notification dot — drawn after restore so it's always on top
@@ -2438,7 +2443,7 @@ function _drawLobbyPlayer(ctx, W, H) {
   // Name label
   ctx.restore();
   ctx.save();
-  ctx.font = `bold ${Math.round(W * 0.018)}px 'Cinzel', serif`;
+  ctx.font = `bold ${Math.max(11, Math.round(W * 0.018))}px 'Cinzel', serif`;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#c8a060';
   ctx.globalAlpha = 0.85;
@@ -2470,12 +2475,12 @@ function _lobbyBuildColorMap() {
     '2': outClr   ? outClr.p1    : '#cc8833',
     '3': outClr   ? outClr.p2    : '#eebb55',
     '4': outClr   ? outClr.p3    : '#ffdd88',
-    'h': hatClr   ? hatClr.color : '#2244aa',
+    'h': hatClr   ? hatClr.color : '#5f7dd7',
     's': (typeof SKIN_C !== 'undefined') ? SKIN_C : '#e8b888',
     'e': eyeClr   ? eyeClr.color : '#ff2222',
     'b': (typeof BOOT_C !== 'undefined') ? BOOT_C : '#3a2010',
     'w': (showBeard && beardClr) ? beardClr.color : null,
-    'f': staffClr ? staffClr.color : '#8b5a2b',
+    'f': staffClr ? staffClr.color : '#b87739',
     'g': glowClr  ? glowClr.color  : null,
   };
 }
@@ -2671,13 +2676,13 @@ function _openLobbyLocation(id) {
     } else {
       html += history.map(r => `
         <div class="brun-hist-row">
-          <div class="brun-hist-el">${r.emoji||'⚔'} ${r.element||'?'} <span style="color:#4a6a8a;font-size:.6rem;margin-left:.3rem;">${r.zone && r.zone !== r.element ? '→ '+r.zone+' Zone' : ''}</span></div>
+          <div class="brun-hist-el">${r.emoji||'⚔'} ${r.element||'?'} <span style="color:#688bae;font-size:.66rem;margin-left:.3rem;">${r.zone && r.zone !== r.element ? '→ '+r.zone+' Zone' : ''}</span></div>
           <div class="brun-hist-stats">
             <span>${r.battles||0} battles</span>
             <span style="color:#c8a830">${r.gold||0}g</span>
             <span style="color:#a080ff">${r.phos||0}✦</span>
           </div>
-          <div style="display:flex;gap:.8rem;font-size:.6rem;color:#555;margin-top:.2rem;">
+          <div style="display:flex;gap:.8rem;font-size:.66rem;color:#838383;margin-top:.2rem;">
             <span>⚔ ${r.dmgDealt||0} dealt</span><span>🛡 ${r.dmgTaken||0} taken</span>
           </div>
           <div class="brun-hist-date">${r.date||''}</div>

@@ -539,10 +539,10 @@ function renderQueue(){
             : `<span>${(action.label||'').split(' ')[0]||'✦'}</span>`;
           const _pcPri = action.priority || 0;
           const _priBadge = _pcPri !== 0
-            ? `<div class="pc-priority" style="font-size:.65rem;color:${_pcPri>0?'#7af':'#f97'};line-height:1;">${_pcPri>0?'↑':'↓'}${Math.abs(_pcPri)}</div>`
+            ? `<div class="pc-priority" style="font-size:.67rem;color:${_pcPri>0?'#7af':'#f97'};line-height:1;">${_pcPri>0?'↑':'↓'}${Math.abs(_pcPri)}</div>`
             : '';
           const _eabBadge = eab > 0
-            ? `<div style="font-size:.52rem;color:#f97;line-height:1;margin-top:1px;" title="Enemy acts ${eab}x before this spell">⚔${eab}</div>`
+            ? `<div style="font-size:.64rem;color:#f97;line-height:1;margin-top:1px;" title="Enemy acts ${eab}x before this spell">⚔${eab}</div>`
             : '';
           pc.innerHTML = `<div class="pc-emoji">${_pcIcon}</div><div class="pc-name">${(action.label||'').replace(/^[^\s]+\s*/,'')}</div>${_priBadge}${_eabBadge}`;
           pc.title = 'Drag to reorder · Click to unqueue';
@@ -569,7 +569,7 @@ function renderQueue(){
           const _eName  = _eEnemy ? _eEnemy.name : 'Enemy';
           const _pcPri  = (action.priority) || 0;
           const _priBadge = _pcPri !== 0
-            ? `<div class="pc-priority" style="font-size:.65rem;color:${_pcPri>0?'#f97':'#7af'};line-height:1;">${_pcPri>0?'↑':'↓'}${Math.abs(_pcPri)}</div>`
+            ? `<div class="pc-priority" style="font-size:.67rem;color:${_pcPri>0?'#f97':'#7af'};line-height:1;">${_pcPri>0?'↑':'↓'}${Math.abs(_pcPri)}</div>`
             : '';
           const _ie   = action._intentEntry;
           const _hint = _ie ? (_ie.hintFn ? _ie.hintFn() : (_ie.hint || '')) : '';
@@ -620,7 +620,7 @@ function renderQueue(){
       const s=document.createElement("div"); s.className="queue-slot";
       const tname = combat.enemies[a.targetIdx]?` → ${combat.enemies[a.targetIdx].name}`:'';
       const dmgHint = a.hintFn ? a.hintFn() : '';
-      s.innerHTML=`${a.label}${tname}${dmgHint?`<div style="font-size:.48rem;color:#8aaa88;opacity:.85;margin-top:1px;">${dmgHint}</div>`:''} <span class="qs-x">✕</span>`;
+      s.innerHTML=`${a.label}${tname}${dmgHint?`<div style="font-size:.63rem;color:#8aaa88;opacity:.85;margin-top:1px;">${dmgHint}</div>`:''} <span class="qs-x">✕</span>`;
       s.onclick=()=>removeFromQueue(i);
       slots.appendChild(s);
     });
@@ -1146,7 +1146,7 @@ function renderCombatInventory(){
   else {
     player.inventory.forEach((item,idx)=>{
       const b=document.createElement("button"); b.className="inv-item-btn";
-      b.innerHTML=`<span>${item.emoji} ${item.name} <span style="color:#666;font-size:.63rem;">— ${item.desc}</span></span><span style="color:#555;font-size:.63rem;">USE (1)</span>`;
+      b.innerHTML=`<span>${item.emoji} ${item.name} <span style="color:#878787;font-size:.67rem;">— ${item.desc}</span></span><span style="color:#838383;font-size:.67rem;">USE (1)</span>`;
       b.onclick=()=>useItemInCombat(idx);
       panel.appendChild(b);
     });

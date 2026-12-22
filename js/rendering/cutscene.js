@@ -1,6 +1,21 @@
 // ===== cutscene.js =====
 // Opening cinematic — plays on first run only. Click or any key to skip.
 
+// Draws a centred caption, wrapped to fit narrow screens. bottomY is the last line's position.
+// The caller sets the font, colour and alignment. Shared by all three cutscenes.
+function drawCaptionLines(ctx, text, width, bottomY, fontSize) {
+  const lines = [];
+  let line = '';
+  text.split(' ').forEach(word => {
+    const longer = line ? line + ' ' + word : word;
+    if (line && ctx.measureText(longer).width > width * 0.9) { lines.push(line); line = word; }
+    else line = longer;
+  });
+  lines.push(line);
+  if (lines.length > 1) bottomY -= fontSize * 2; // stay clear of the skip hint
+  lines.forEach((l, i) => ctx.fillText(l, width * 0.5, bottomY - (lines.length - 1 - i) * fontSize * 1.4));
+}
+
 (function () {
   'use strict';
 
@@ -94,7 +109,7 @@
         _ctx.textAlign = 'center'; _ctx.textBaseline = 'alphabetic';
         _ctx.shadowColor = 'rgba(0,0,0,0.9)'; _ctx.shadowBlur = 8;
         _ctx.fillStyle = '#c8b890';
-        _ctx.fillText(text, W()*.5, H()*.96);
+        drawCaptionLines(_ctx, text, W(), H()*.96, clamp(H()*.027,11,22));
         _ctx.restore();
         break;
       }
@@ -578,8 +593,11 @@
     grd.addColorStop(0,'rgba(80,28,150,.45)'); grd.addColorStop(1,'rgba(0,0,0,0)');
     _ctx.fillStyle=grd; _ctx.fillRect(0,0,W(),H());
     _ctx.textAlign='center'; _ctx.textBaseline='middle';
-    const fs=clamp(H()*.115,28,92);
+    let fs=clamp(H()*.115,28,92);
     _ctx.font=`bold ${fs}px 'Cinzel',serif`;
+    // Shrink the title to fit narrow screens
+    const titleW=_ctx.measureText("WIZARD'S LEAGUE").width;
+    if(titleW>W()*.92){ fs=fs*W()*.92/titleW; _ctx.font=`bold ${fs}px 'Cinzel',serif`; }
     _ctx.shadowColor='#c8a050'; _ctx.shadowBlur=42; _ctx.fillStyle='#e8c870';
     _ctx.fillText("WIZARD'S LEAGUE",W()*.5,H()*.43);
     _ctx.shadowBlur=0;

@@ -137,7 +137,7 @@ function toggleRewardLog(btn) {
     btn.textContent = '📋 Battle Log ▾';
   } else {
     const src = document.getElementById('battle-log');
-    panel.innerHTML = src ? src.innerHTML : '<span style="color:#333">No log.</span>';
+    panel.innerHTML = src ? src.innerHTML : '<span style="color:#7d7d7d">No log.</span>';
     panel.style.display = 'block';
     panel.scrollTop = panel.scrollHeight;
     btn.textContent = '📋 Battle Log ▴';
@@ -264,7 +264,7 @@ function togglePblLog(btn) {
     btn.textContent = '📋 Battle Log ▾';
   } else {
     const src = document.getElementById('battle-log');
-    panel.innerHTML = src ? src.innerHTML : '<span style="color:#333">No log.</span>';
+    panel.innerHTML = src ? src.innerHTML : '<span style="color:#7d7d7d">No log.</span>';
     panel.style.display = 'block';
     panel.scrollTop = panel.scrollHeight;
     btn.textContent = '📋 Battle Log ▴';
@@ -466,7 +466,7 @@ function _showPickupBookChoice() {
     const lvl        = (meta.bookUpgradeLevels || {})[id] || 0;
     const rarityColor = cat.rarity === 'legendary' ? '#d4a0ff' : cat.rarity === 'generic' ? '#80c8ff' : '#c8a060';
     const rarityLabel = cat.rarity === 'legendary' ? '✦ Legendary' : cat.rarity === 'generic' ? '⚡ Generic' : (cat.element || 'Element') + ' Book';
-    const newBadge    = isOwned ? '' : '<span style="font-size:.55rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;">NEW</span>';
+    const newBadge    = isOwned ? '' : '<span style="font-size:.65rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;">NEW</span>';
 
     const btn = document.createElement('button');
     btn.className = 'prog-choice-btn';
@@ -474,7 +474,7 @@ function _showPickupBookChoice() {
       <div class="pc-tag">${rarityLabel}</div>
       <div class="pc-name" style="color:${rarityColor};">${cat.emoji} ${cat.name}${newBadge}</div>
       <div class="pc-desc">${cat.levelDescs ? cat.levelDescs[lvl] : cat.desc}</div>
-      <div class="pc-desc" style="color:#7a4a30;margin-top:2px;">⚠ ${cat.negative}</div>`;
+      <div class="pc-desc" style="color:#b8724b;margin-top:2px;">⚠ ${cat.negative}</div>`;
     btn.onclick = () => {
       if (!isOwned) {
         if (!meta.ownedBookIds)  meta.ownedBookIds  = [];
@@ -572,14 +572,14 @@ function showBookDiscoveryScreen() {
     const lvl = (meta.bookUpgradeLevels || {})[id] || 0;
     const rarityColor = cat.rarity === 'legendary' ? '#d4a0ff' : cat.rarity === 'generic' ? '#80c8ff' : '#c8a060';
     const rarityLabel = cat.rarity === 'legendary' ? '✦ Legendary' : cat.rarity === 'generic' ? '⚡ Generic' : (cat.element || 'Element') + ' Book';
-    const newBadge = isOwned ? '' : '<span style="font-size:.55rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;">NEW</span>';
+    const newBadge = isOwned ? '' : '<span style="font-size:.65rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;">NEW</span>';
 
     const btn = document.createElement('button');
     btn.className = 'prog-choice-btn';
     btn.innerHTML = `<div class="pc-tag">${rarityLabel}</div>
       <div class="pc-name" style="color:${rarityColor};">${cat.emoji} ${cat.name}${newBadge}</div>
       <div class="pc-desc">${cat.levelDescs ? cat.levelDescs[lvl] : cat.desc}</div>
-      <div style="font-size:.58rem;color:#6a4a3a;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
+      <div style="font-size:.66rem;color:#a7775f;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
     btn.onclick = () => {
       // Add to permanent collection if not already owned
       if (!isOwned) {
@@ -853,8 +853,8 @@ function showSpellChoiceScreen(level, tier='secondary', forElement=null){
           <div class="pc-desc" style="white-space:normal;color:${descColor};">${opt.desc} · CD:${opt.baseCooldown}</div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;">
-          <div style="display:flex;gap:1px;">${Array.from({length:cfg.stars},(_,i)=>`<span style="font-size:.45rem;color:${cfg.tagColor};display:inline-block;animation:incStarPulse ${5.5+i*0.7}s ease-in-out ${i*1.0}s infinite;">✦</span>`).join('')}</div>
-          <div style="font-size:.62rem;color:${cfg.textColor};font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;">${cfg.label}</div>
+          <div style="display:flex;gap:1px;">${Array.from({length:cfg.stars},(_,i)=>`<span style="font-size:.63rem;color:${cfg.tagColor};display:inline-block;animation:incStarPulse ${5.5+i*0.7}s ease-in-out ${i*1.0}s infinite;">✦</span>`).join('')}</div>
+          <div style="font-size:.67rem;color:${cfg.textColor};font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;">${cfg.label}</div>
         </div>`;
       // Wrapper provides the gradient border (padding trick)
       const wrapper=document.createElement('div');
@@ -889,8 +889,8 @@ function showSpellChoiceScreen(level, tier='secondary', forElement=null){
         <div class="pc-desc" style="white-space:normal;color:rgba(255,255,255,.75);">${duoSpell.desc} · CD:${duoSpell.baseCooldown}</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;">
-        <div style="display:flex;gap:1px;">${Array.from({length:5},(_,i)=>`<span style="font-size:.45rem;color:${cfg.tagColor};display:inline-block;animation:incStarPulse ${5.5+i*0.7}s ease-in-out ${i*1.0}s infinite;">✦</span>`).join('')}</div>
-        <div style="font-size:.62rem;color:${cfg.textColor};font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;">${cfg.label}</div>
+        <div style="display:flex;gap:1px;">${Array.from({length:5},(_,i)=>`<span style="font-size:.63rem;color:${cfg.tagColor};display:inline-block;animation:incStarPulse ${5.5+i*0.7}s ease-in-out ${i*1.0}s infinite;">✦</span>`).join('')}</div>
+        <div style="font-size:.67rem;color:${cfg.textColor};font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;">${cfg.label}</div>
       </div>`;
     wrapper.appendChild(btn);
     cont.appendChild(wrapper);

@@ -605,12 +605,12 @@ function renderRunInfo(target){
       if(!p) return;
       html += `<div style="padding:.25rem 0; border-bottom:1px solid #111; font-size:.72rem;">
         <div style="color:#c8a060;font-family:'Cinzel',serif;font-size:.7rem;display:flex;align-items:center;gap:.3rem;">${passiveIconSVG(p, 14)} ${p.title}</div>
-        <div style="color:#6a5a40;font-size:.62rem;margin-top:.1rem;line-height:1.4;">${p.desc}</div>
+        <div style="color:#98815c;font-size:.67rem;margin-top:.1rem;line-height:1.4;">${p.desc||""}</div>
       </div>`;
     });
-    section('Passives', html || '<div style="color:#333;font-size:.68rem;">None yet</div>');
+    section('Passives', html || '<div style="color:#7d7d7d;font-size:.68rem;">None yet</div>');
   } else {
-    section('Passives', '<div style="color:#333;font-size:.68rem;">None yet</div>');
+    section('Passives', '<div style="color:#7d7d7d;font-size:.68rem;">None yet</div>');
   }
 
   // ── Spells
@@ -623,14 +623,14 @@ function renderRunInfo(target){
       html += `<div style="padding:.28rem 0;border-bottom:1px solid #111;font-size:.72rem;display:flex;flex-direction:column;gap:.1rem;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span style="color:#c8a060;font-family:'Cinzel',serif;font-size:.7rem;">${s.emoji} ${s.name} ${rankStr}</span>
-          <span style="color:#4a4030;font-size:.6rem;">${cdStr} · ${s.element||'Neutral'}</span>
+          <span style="color:#917d5e;font-size:.66rem;">${cdStr} · ${s.element||'Neutral'}</span>
         </div>
-        <div style="color:#6a5a40;font-size:.62rem;line-height:1.4;">${s.desc}</div>
+        <div style="color:#98815c;font-size:.67rem;line-height:1.4;">${s.desc||""}</div>
       </div>`;
     });
     section('Spellbook', html);
   } else {
-    section('Spellbook', '<div style="color:#333;font-size:.68rem;">No spells learned yet</div>');
+    section('Spellbook', '<div style="color:#7d7d7d;font-size:.68rem;">No spells learned yet</div>');
   }
 
   // ── Items

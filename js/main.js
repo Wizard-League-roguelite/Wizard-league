@@ -63,13 +63,13 @@ function showSaveSelect() {
           <div class="save-slot-delete" onclick="event.stopPropagation();confirmDeleteSlot(${i})" title="Delete save">✕</div>
         </div>
         <div style="margin-top:.5rem;border-top:1px solid #1a1208;padding-top:.45rem;display:flex;gap:.4rem;">
-          <button onclick="event.stopPropagation();selectSaveSlot(${i})" style="flex:1;background:#0e0c06;border:1px solid #2a1e0e;color:#c8a060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">⚔ Play</button>
-          <button onclick="event.stopPropagation();selectSaveSlotSandbox(${i})" style="flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">🔬 Sandbox</button>
+          <button onclick="event.stopPropagation();selectSaveSlot(${i})" style="flex:1;background:#0e0c06;border:1px solid #2a1e0e;color:#c8a060;font-family:Cinzel,serif;font-size:.64rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">⚔ Play</button>
+          <button onclick="event.stopPropagation();selectSaveSlotSandbox(${i})" style="flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.64rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">🔬 Sandbox</button>
         </div>`;
     } else {
       card.innerHTML = `
         <div class="save-slot-left">
-          <div class="save-slot-name" style="color:#3a2a10;">Empty Slot</div>
+          <div class="save-slot-name" style="color:#a0742c;">Empty Slot</div>
           <div class="save-slot-stats">— no data —</div>
         </div>
         <div class="save-slot-right">SLOT ${i+1}</div>`;
@@ -86,14 +86,14 @@ function showSaveSelect() {
   masterCard.innerHTML = `
     <div class="save-slot-left">
       <div class="save-slot-name" style="color:#e8c060;">✦ Full Unlock</div>
-      <div class="save-slot-stats" style="color:#6a5020;">All spells · All books · All talents · All artifacts</div>
+      <div class="save-slot-stats" style="color:#a47c32;">All spells · All books · All talents · All artifacts</div>
     </div>
     <div style="display:flex;align-items:center;gap:.5rem;">
       <div class="save-slot-right has-data" style="color:#c8a060;border-color:#5a4010;">MASTER</div>
     </div>
     <div style="margin-top:.5rem;border-top:1px solid #2a1a08;padding-top:.45rem;display:flex;gap:.4rem;">
-      <button onclick="event.stopPropagation();selectFullUnlockSlot(false)" style="flex:1;background:#1a1005;border:1px solid #5a3a0a;color:#e8c060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">⚔ Play</button>
-      <button onclick="event.stopPropagation();selectFullUnlockSlot(true)" style="flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">🔬 Sandbox</button>
+      <button onclick="event.stopPropagation();selectFullUnlockSlot(false)" style="flex:1;background:#1a1005;border:1px solid #5a3a0a;color:#e8c060;font-family:Cinzel,serif;font-size:.64rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">⚔ Play</button>
+      <button onclick="event.stopPropagation();selectFullUnlockSlot(true)" style="flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.64rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">🔬 Sandbox</button>
     </div>`;
   masterCard.onclick = () => selectFullUnlockSlot(false);
   container.appendChild(masterCard);
@@ -231,7 +231,7 @@ function showHub() {
   if (meta.totalRuns > 0) {
     statsRow.innerHTML = `Runs: <span>${meta.totalRuns}</span> &nbsp;·&nbsp; Best Level: <span>${meta.bestLevel||0}</span> &nbsp;·&nbsp; Gyms: <span>${meta.gymsBeaten||0}</span>`;
   } else {
-    statsRow.innerHTML = hasSave ? `<span style="color:#3a2a10;">No runs yet — go fight!</span>` : `<span style="color:#3a2a10;">No runs yet</span>`;
+    statsRow.innerHTML = hasSave ? `<span style="color:#a0742c;">No runs yet — go fight!</span>` : `<span style="color:#a0742c;">No runs yet</span>`;
   }
 
   showScreen('hub-screen');
@@ -443,7 +443,7 @@ function showRunBookSelectionScreen(onDone) {
     btn.innerHTML = `<div class="pc-tag">${rarityLabel} · Lv ${lvl}</div>
       <div class="pc-name" style="color:${rarityColor};">${cat.emoji} ${cat.name}</div>
       <div class="pc-desc">${cat.levelDescs ? cat.levelDescs[lvl] : cat.desc}</div>
-      <div style="font-size:.58rem;color:#6a4a3a;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
+      <div style="font-size:.66rem;color:#a7775f;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
     btn.onclick = () => onDone(id);
     cont.appendChild(btn);
   });

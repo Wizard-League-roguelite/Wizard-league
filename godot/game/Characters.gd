@@ -333,7 +333,7 @@ func _wizOpt(selected = null, onclick = null, swatchStyle = null, label = null, 
 func _buildColorOpts(list = null, key = null, styleFn = null, noneOpt = null):
 	var _fn1 = func(c = null):
 		var selected = JS.eq(JS.idx(_wizBuild, key), c.id)
-		var noneX = ("<div style=\"position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3a2a10;font-size:11px;\">✕</div>" if c.get("id") == "none" else "")
+		var noneX = ("<div style=\"position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a0742c;font-size:11px;\">✕</div>" if c.get("id") == "none" else "")
 		return _wizOpt(selected, "_applyWizBuild({" + JS.s(key) + ":'" + JS.s(c.id) + "'})", styleFn.call(c), c.get("name"), noneX)
 	return JS.join(JS.arr(list).map(_fn1), "")
 
@@ -349,7 +349,7 @@ func _buildBeardOpts():
 	var _fn3 = func(s = null):
 		var selected = JS.eq(_wizBuild.get("beardStyle"), s.id)
 		var swatchStyle = ("background:#0a0806;" if s.get("id") == "none" else "background:#e8e0d0;")
-		var extra = ("<div style=\"position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3a2a10;font-size:11px;\">✕</div>" if s.get("id") == "none" else "<div style=\"position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:14px;height:10px;background:#e8e0d0;border-radius:3px 3px 5px 5px;\"></div>")
+		var extra = ("<div style=\"position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a0742c;font-size:11px;\">✕</div>" if s.get("id") == "none" else "<div style=\"position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:14px;height:10px;background:#e8e0d0;border-radius:3px 3px 5px 5px;\"></div>")
 		return _wizOpt(selected, "_applyWizBuild({beardStyle:'" + JS.s(s.id) + "'})", swatchStyle, s.get("name"), extra)
 	var styleOpts = JS.join(JS.arr(WIZ_BEARD_STYLES).map(_fn3), "")
 	var divider = "<div style=\"width:100%;height:1px;background:#1a1208;margin:4px 0;\"></div>"
@@ -372,8 +372,8 @@ func _renderWizBoon():
 		return
 	var row = document.createElement("div")
 	row.className = "wiz-boon-row"
-	row.style.cssText = "margin-top:.45rem;padding:.35rem .5rem;background:#0e0c06;border:1px solid #1e1808;border-radius:5px;font-size:.56rem;line-height:1.5;"
-	row.innerHTML = ("<div style=\"color:#7a5828;font-size:.47rem;font-family:Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.15rem;\">" + JS.s(arch.get("desc")) + "</div>") + ("<div style=\"color:#5a4020;font-size:.46rem;font-family:Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.1rem;\">Starting Boon (re-rolled each run)</div><div style=\"color:#c8a060;\">" + JS.s(buff.get("emoji")) + " " + JS.s(buff.get("name")) + " — <span style=\"color:#7a6040;\">" + JS.s(buff.get("desc")) + "</span></div>" if JS.t(buff) else "")
+	row.style.cssText = "margin-top:.45rem;padding:.35rem .5rem;background:#0e0c06;border:1px solid #1e1808;border-radius:5px;font-size:.65rem;line-height:1.5;"
+	row.innerHTML = ("<div style=\"color:#ab7b38;font-size:.63rem;font-family:Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.15rem;\">" + JS.s(arch.get("desc")) + "</div>") + ("<div style=\"color:#a7773b;font-size:.63rem;font-family:Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.1rem;\">Starting Boon (re-rolled each run)</div><div style=\"color:#c8a060;\">" + JS.s(buff.get("emoji")) + " " + JS.s(buff.get("name")) + " — <span style=\"color:#a38156;\">" + JS.s(buff.get("desc")) + "</span></div>" if JS.t(buff) else "")
 	secEl.appendChild(row)
 
 # ── Draw wizard preview on canvas using the real sprite system ────────────────

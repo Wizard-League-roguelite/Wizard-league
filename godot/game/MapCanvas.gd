@@ -79,13 +79,13 @@ func showMap():
 	if JS.t(sandboxBar):
 		if JS.t(Constants.sandboxMode):
 			sandboxBar.style.display = "flex"
-			sandboxBar.innerHTML = "<span style=\"color:#888;font-size:.6rem;align-self:center;margin-right:4px;\">ZONE:</span>"
+			sandboxBar.innerHTML = "<span style=\"color:#888;font-size:.66rem;align-self:center;margin-right:4px;\">ZONE:</span>"
 			var _arr1 = JS.iter(JS.or_(Encounters.GYM_ROSTER, []))
 			for i in range(len(_arr1)):
 				var gym = _arr1[i]
 				var btn = document.createElement("button")
 				btn.textContent = JS.s(gym.get("emoji")) + " " + JS.s(gym.get("element"))
-				btn.style.cssText = "background:" + (JS.s(gym.get("color")) + "33" if JS.eq(i, State.currentGymIdx) else "#111") + ";border:1px solid " + JS.s((gym.get("color") if JS.eq(i, State.currentGymIdx) else "#333")) + ";color:" + JS.s((gym.get("color") if JS.eq(i, State.currentGymIdx) else "#888")) + ";border-radius:4px;padding:2px 7px;font-size:.58rem;font-family:'Cinzel',serif;cursor:pointer;"
+				btn.style.cssText = "background:" + (JS.s(gym.get("color")) + "33" if JS.eq(i, State.currentGymIdx) else "#111") + ";border:1px solid " + JS.s((gym.get("color") if JS.eq(i, State.currentGymIdx) else "#7d7d7d")) + ";color:" + JS.s((gym.get("color") if JS.eq(i, State.currentGymIdx) else "#888")) + ";border-radius:4px;padding:2px 7px;font-size:.66rem;font-family:'Cinzel',serif;cursor:pointer;"
 				var _fn2 = func():
 					State.currentGymIdx = i
 					State.gymDefeated = false
@@ -129,7 +129,7 @@ func showMap():
 			chips.append("<span class=\"map-stat-chip\" style=\"color:#8080e0;\">✦ <b>" + ("+" if efx > 0 else "") + JS.s(efx) + "</b> EFX</span>")
 		if def != 0:
 			chips.append("<span class=\"map-stat-chip\" style=\"color:#50a0e0;\">🛡 <b>" + ("+" if def > 0 else "") + JS.s(def) + "</b> DEF</span>")
-		statsStrip.innerHTML = (JS.join(chips, "<span style=\"color:#2a2040;font-size:.55rem;\"> · </span>") if JS.t(len(chips)) else "")
+		statsStrip.innerHTML = (JS.join(chips, "<span style=\"color:#8770b8;font-size:.65rem;\"> · </span>") if JS.t(len(chips)) else "")
 		statsStrip.style.display = ("flex" if JS.t(len(chips)) else "none")
 	# ── Zone pill ──
 	var gym = Encounters.currentGymDef()
@@ -149,18 +149,18 @@ func showMap():
 		var remaining = Constants.GYM_ZONE_FORCE - State.zoneBattleCount
 		if Helpers.gymIsForced():
 			banner.innerHTML = "⚠ " + JS.s(gym.get("name")) + " — FORCED FIGHT"
-			banner.style.cssText = "display:block;background:#1a0a0a;border-color:#6a1a1a;color:#aa4444;border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;"
+			banner.style.cssText = "display:block;background:#1a0a0a;border-color:#6a1a1a;color:#c56e6e;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;"
 		elif (Helpers.gymShouldAppear() and remaining <= 3):
 			banner.innerHTML = "⚠ " + JS.s(gym.get("name")) + " — " + JS.s(remaining) + " battle" + ("" if remaining == 1 else "s") + " until forced"
-			banner.style.cssText = "display:block;background:#1a0a0a;border-color:#6a1a1a;color:#aa4444;border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;"
+			banner.style.cssText = "display:block;background:#1a0a0a;border-color:#6a1a1a;color:#c56e6e;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;"
 		elif Helpers.gymShouldAppear():
 			banner.innerHTML = "🏛 " + JS.s(gym.get("name")) + " is ready"
-			banner.style.cssText = "display:block;background:" + JS.s(gym.get("color")) + "11;border-color:" + JS.s(gym.get("color")) + "44;color:" + JS.s(gym.get("color")) + ";border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;"
+			banner.style.cssText = "display:block;background:" + JS.s(gym.get("color")) + "11;border-color:" + JS.s(gym.get("color")) + "44;color:" + JS.s(gym.get("color")) + ";border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;"
 		else:
 			banner.style.display = "none"
 	elif JS.t(State.gymDefeated):
 		banner.innerHTML = "✦ All 8 Gym Leaders defeated."
-		banner.style.cssText = "display:block;background:#0a0820;border-color:#4a3a8a;color:#9a7aff;border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;"
+		banner.style.cssText = "display:block;background:#0a0820;border-color:#4a3a8a;color:#9a7aff;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;"
 	else:
 		banner.style.display = "none"
 	UI.showScreen("map-screen")
@@ -365,7 +365,7 @@ func makeCombatCard(enc = null):
 	var rewardType = BattleReward.getZoneRewardType(nextSlot, State.currentGymIdx)
 	var cfg = JS.or_(JS.idx(_MAP_REWARD_CFG, rewardType), _MAP_REWARD_CFG.get("minor"))
 	var gold = (enc.get("gold") if JS.t(enc.get("isPack")) else JS.or_(enc.get("gold"), 0))
-	card.innerHTML = "\n    <div style=\"line-height:1;animation:" + JS.s(cfg.get("anim")) + ";\">" + _nodeIcon(cfg.get("iconType"), cfg.get("color"), 48) + "</div>\n    <div style=\"font-family:'Cinzel',serif;font-size:.78rem;color:" + JS.s(cfg.get("color")) + ";letter-spacing:.08em;margin-top:.1rem;\">" + JS.s(cfg.get("label")) + "</div>\n    <div style=\"font-size:.58rem;color:#444;margin-top:.1rem;\">⚔ Battle · " + JS.s(gold) + "g</div>\n  "
+	card.innerHTML = "\n    <div style=\"line-height:1;animation:" + JS.s(cfg.get("anim")) + ";\">" + _nodeIcon(cfg.get("iconType"), cfg.get("color"), 48) + "</div>\n    <div style=\"font-family:'Cinzel',serif;font-size:.78rem;color:" + JS.s(cfg.get("color")) + ";letter-spacing:.08em;margin-top:.1rem;\">" + JS.s(cfg.get("label")) + "</div>\n    <div style=\"font-size:.66rem;color:#7f7f7f;margin-top:.1rem;\">⚔ Battle · " + JS.s(gold) + "g</div>\n  "
 	card.onclick = func(): return BattleLoad.loadBattle(enc)
 	return card
 
@@ -378,7 +378,7 @@ func makeGymCard(forced = null):
 	var bHP = Helpers.gymBossDisplayHP()
 	var battlesLeft = Constants.GYM_ZONE_FORCE - State.zoneBattleCount
 	var skipNote = (" (+" + JS.s(State.gymSkips * Constants.GYM_SKIP_BONUS) + " skip HP)" if State.gymSkips > 0 else "")
-	card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:" + JS.s(("#cc4444" if JS.t(forced) else gym.get("color"))) + "\">🏛 Gym " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(gym.get("name")) + "</div><div class=\"enc-desc\" style=\"color:" + ("#7a2a2a" if JS.t(forced) else "#888") + "\">" + JS.s(gym.get("element")) + " · HP:" + JS.s(bHP) + skipNote + " · Dmg:" + JS.s(Helpers.gymBossDisplayDmg()) + " · " + ("MUST FIGHT NOW" if JS.t(forced) else "zone battle " + JS.s(State.zoneBattleCount) + "/" + JS.s(Constants.GYM_ZONE_FORCE)) + "</div><div style=\"font-size:.57rem;color:#555;margin-top:2px;\">" + JS.s(gym.get("signature")) + "</div></div><div class=\"enc-right\" style=\"color:" + JS.s(("#cc4444" if JS.t(forced) else gym.get("color"))) + ";font-family:'Cinzel',serif;font-size:.62rem;\">" + ("FORCED" if JS.t(forced) else "BOSS") + "</div>"
+	card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:" + JS.s(("#d66969" if JS.t(forced) else gym.get("color"))) + "\">🏛 Gym " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(gym.get("name")) + "</div><div class=\"enc-desc\" style=\"color:" + ("#c86060" if JS.t(forced) else "#888") + "\">" + JS.s(gym.get("element")) + " · HP:" + JS.s(bHP) + skipNote + " · Dmg:" + JS.s(Helpers.gymBossDisplayDmg()) + " · " + ("MUST FIGHT NOW" if JS.t(forced) else "zone battle " + JS.s(State.zoneBattleCount) + "/" + JS.s(Constants.GYM_ZONE_FORCE)) + "</div><div style=\"font-size:.65rem;color:#838383;margin-top:2px;\">" + JS.s(gym.get("signature")) + "</div></div><div class=\"enc-right\" style=\"color:" + JS.s(("#d66969" if JS.t(forced) else gym.get("color"))) + ";font-family:'Cinzel',serif;font-size:.67rem;\">" + ("FORCED" if JS.t(forced) else "BOSS") + "</div>"
 	card.onclick = func(): return GymRival.showGymIntro(forced)
 	return card
 
@@ -387,17 +387,17 @@ func makeSpecialCard(type_ = null):
 	card.className = "special-card"
 	if JS.eq(type_, "campfire"):
 		card.classList.add("card-campfire")
-		card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:#d4822a\">🔥 Campfire</div><div class=\"enc-desc\" style=\"color:#7a5a2a\">Recover 50% HP</div></div><div class=\"enc-right\" style=\"color:#7a5a2a\">REST</div>"
+		card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:#d4822a\">🔥 Campfire</div><div class=\"enc-desc\" style=\"color:#a97d3a\">Recover 50% HP</div></div><div class=\"enc-right\" style=\"color:#a97d3a\">REST</div>"
 		card.onclick = func(): return ShopCampfire.enterCampfire()
 	elif JS.eq(type_, "rival"):
 		var rHP = GymRival.rivalHP()
 		var rDmg = GymRival.rivalDmg()
 		card.style.borderColor = "#3a1a6a"
-		card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:#9a6aee\">🧢 Rival " + JS.s(Encounters.RIVAL.get("name")) + "</div><div class=\"enc-desc\" style=\"color:#6a4a90\">" + JS.s(State.playerElement) + " · HP:" + JS.s(rHP) + " · Dmg:" + JS.s(rDmg) + "/turn</div><div style=\"font-size:.57rem;color:#4a3a60;margin-top:2px;\">Reward: ✦ Passive Ability</div></div><div class=\"enc-right\" style=\"color:#9a6aee;font-family:'Cinzel',serif;font-size:.62rem;\">RIVAL</div>"
+		card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:#9a6aee\">🧢 Rival " + JS.s(Encounters.RIVAL.get("name")) + "</div><div class=\"enc-desc\" style=\"color:#9577b9\">" + JS.s(State.playerElement) + " · HP:" + JS.s(rHP) + " · Dmg:" + JS.s(rDmg) + "/turn</div><div style=\"font-size:.65rem;color:#8c75ac;margin-top:2px;\">Reward: ✦ Passive Ability</div></div><div class=\"enc-right\" style=\"color:#9a6aee;font-family:'Cinzel',serif;font-size:.67rem;\">RIVAL</div>"
 		card.onclick = func(): return GymRival.showRivalIntro()
 	else:
 		card.classList.add("card-shop")
-		card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:#2aaa7a\">🏪 Shop</div><div class=\"enc-desc\" style=\"color:#2a6a4a\">Spend gold on items</div></div><div class=\"enc-right\" style=\"color:#2a6a4a\">SHOP</div>"
+		card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:#2aaa7a\">🏪 Shop</div><div class=\"enc-desc\" style=\"color:#3b9468\">Spend gold on items</div></div><div class=\"enc-right\" style=\"color:#3b9468\">SHOP</div>"
 		card.onclick = func(): return ShopCampfire.enterShop()
 	return card
 
@@ -705,7 +705,7 @@ func drawZoneMap():
 		stage.appendChild(zoneLbl)
 	var gymDef = Encounters.currentGymDef()
 	zoneLbl.textContent = ("Zone " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(gymDef.get("element")) if JS.t(gymDef) else "Zone Start")
-	zoneLbl.style.cssText = "position:absolute;bottom:6px;left:50%;transform:translateX(-50%);\n    font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.13em;text-transform:uppercase;\n    color:" + JS.s((gymDef.get("color") if JS.t(gymDef) else "#c8a060")) + "88;text-shadow:0 1px 6px #000;pointer-events:none;white-space:nowrap;"
+	zoneLbl.style.cssText = "position:absolute;bottom:6px;left:50%;transform:translateX(-50%);\n    font-family:'Cinzel',serif;font-size:.67rem;letter-spacing:.13em;text-transform:uppercase;\n    color:" + JS.s((gymDef.get("color") if JS.t(gymDef) else "#c8a060")) + "88;text-shadow:0 1px 6px #000;pointer-events:none;white-space:nowrap;"
 	overlay.style.display = "block"
 	# Hide old canvas hint text
 	var hint = document.getElementById("map-hint")
@@ -713,7 +713,7 @@ func drawZoneMap():
 		hint.style.display = "none"
 
 func _znNodeCfg(node = null, gym = null):
-	var zoneColor = (gym.get("color") if JS.t(gym) else "#7060b0")
+	var zoneColor = (gym.get("color") if JS.t(gym) else "#8c7fc0")
 	match node.type:
 		"gym":
 			return {"iconType": "crown", "label": (gym.get("name") if JS.t(gym) else "Gym Leader"), "color": zoneColor}

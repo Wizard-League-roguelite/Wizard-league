@@ -544,8 +544,8 @@ func renderQueue():
 					pc.draggable = true
 					var _pcIcon = (SpellIcons.spellIconSVG(action.get("spellObj"), 22) if (JS.t(action.get("spellObj")) and true) else "<span>" + (JS.or_(JS.idx(JS.split(JS.or_(action.get("label"), ""), " "), 0), "✦")) + "</span>")
 					var _pcPri = JS.or_(action.get("priority"), 0)
-					var _priBadge = ("<div class=\"pc-priority\" style=\"font-size:.65rem;color:" + ("#7af" if _pcPri > 0 else "#f97") + ";line-height:1;\">" + ("↑" if _pcPri > 0 else "↓") + JS.s(abs(_pcPri)) + "</div>" if _pcPri != 0 else "")
-					var _eabBadge = ("<div style=\"font-size:.52rem;color:#f97;line-height:1;margin-top:1px;\" title=\"Enemy acts " + JS.s(eab) + "x before this spell\">⚔" + JS.s(eab) + "</div>" if eab > 0 else "")
+					var _priBadge = ("<div class=\"pc-priority\" style=\"font-size:.67rem;color:" + ("#7af" if _pcPri > 0 else "#f97") + ";line-height:1;\">" + ("↑" if _pcPri > 0 else "↓") + JS.s(abs(_pcPri)) + "</div>" if _pcPri != 0 else "")
+					var _eabBadge = ("<div style=\"font-size:.64rem;color:#f97;line-height:1;margin-top:1px;\" title=\"Enemy acts " + JS.s(eab) + "x before this spell\">⚔" + JS.s(eab) + "</div>" if eab > 0 else "")
 					pc.innerHTML = "<div class=\"pc-emoji\">" + _pcIcon + "</div><div class=\"pc-name\">" + JS.replace(JS.or_(action.get("label"), ""), JS.re("^[^\\s]+\\s*", ""), "") + "</div>" + _priBadge + _eabBadge
 					pc.title = "Drag to reorder · Click to unqueue"
 					pc.onclick = func(): return removeFromQueue(qIdx)
@@ -579,7 +579,7 @@ func renderQueue():
 					var _eEnemy = JS.idx(State.combat.get("enemies"), entry.get("p").get("idx"))
 					var _eName = (_eEnemy.get("name") if JS.t(_eEnemy) else "Enemy")
 					var _pcPri = JS.or_(action.get("priority"), 0)
-					var _priBadge = ("<div class=\"pc-priority\" style=\"font-size:.65rem;color:" + ("#f97" if _pcPri > 0 else "#7af") + ";line-height:1;\">" + ("↑" if _pcPri > 0 else "↓") + JS.s(abs(_pcPri)) + "</div>" if _pcPri != 0 else "")
+					var _priBadge = ("<div class=\"pc-priority\" style=\"font-size:.67rem;color:" + ("#f97" if _pcPri > 0 else "#7af") + ";line-height:1;\">" + ("↑" if _pcPri > 0 else "↓") + JS.s(abs(_pcPri)) + "</div>" if _pcPri != 0 else "")
 					var _ie = action.get("_intentEntry")
 					var _hint = ((JS.callm(_ie, "hintFn", []) if JS.t(_ie.get("hintFn")) else JS.or_(_ie.get("hint"), "")) if JS.t(_ie) else "")
 					var _eElem = (JS.or_(_eEnemy.get("element"), "Neutral") if JS.t(_eEnemy) else "Neutral")
@@ -626,7 +626,7 @@ func renderQueue():
 			s.className = "queue-slot"
 			var tname = (" → " + JS.s(JS.idx(State.combat.get("enemies"), a.get("targetIdx")).get("name")) if JS.t(JS.idx(State.combat.get("enemies"), a.get("targetIdx"))) else "")
 			var dmgHint = (JS.callm(a, "hintFn", []) if JS.t(a.get("hintFn")) else "")
-			s.innerHTML = JS.s(a.get("label")) + tname + ("<div style=\"font-size:.48rem;color:#8aaa88;opacity:.85;margin-top:1px;\">" + JS.s(dmgHint) + "</div>" if JS.t(dmgHint) else "") + " <span class=\"qs-x\">✕</span>"
+			s.innerHTML = JS.s(a.get("label")) + tname + ("<div style=\"font-size:.63rem;color:#8aaa88;opacity:.85;margin-top:1px;\">" + JS.s(dmgHint) + "</div>" if JS.t(dmgHint) else "") + " <span class=\"qs-x\">✕</span>"
 			s.onclick = func(): return removeFromQueue(i)
 			slots.appendChild(s)
 	UI.renderEnemyCards()
@@ -1214,7 +1214,7 @@ func renderCombatInventory():
 			var item = _arr38[idx]
 			var b = document.createElement("button")
 			b.className = "inv-item-btn"
-			b.innerHTML = "<span>" + JS.s(item.get("emoji")) + " " + JS.s(item.get("name")) + " <span style=\"color:#666;font-size:.63rem;\">— " + JS.s(item.get("desc")) + "</span></span><span style=\"color:#555;font-size:.63rem;\">USE (1)</span>"
+			b.innerHTML = "<span>" + JS.s(item.get("emoji")) + " " + JS.s(item.get("name")) + " <span style=\"color:#878787;font-size:.67rem;\">— " + JS.s(item.get("desc")) + "</span></span><span style=\"color:#838383;font-size:.67rem;\">USE (1)</span>"
 			b.onclick = func(): return useItemInCombat(idx)
 			panel.appendChild(b)
 

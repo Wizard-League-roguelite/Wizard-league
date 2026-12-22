@@ -83,7 +83,7 @@
         _ctx.textAlign = 'center'; _ctx.textBaseline = 'alphabetic';
         _ctx.shadowColor = 'rgba(0,0,0,0.9)'; _ctx.shadowBlur = 8;
         _ctx.fillStyle = '#c8b890';
-        _ctx.fillText(l.text, W()*.5, H()*.96);
+        drawCaptionLines(_ctx, l.text, W(), H()*.96, clamp(H()*.027,11,22));
         _ctx.restore();
         break;
       }

@@ -15,8 +15,6 @@ var RUNES = null
 var EL_COLORS = null
 
 func _boot():
-	# ===== cutscene.js =====
-	# Opening cinematic — plays on first run only. Click or any key to skip.
 	_particles = []
 	_shootingStars = []
 	# ── Timeline (ms) ────────────────────────────────────────────────────────────
@@ -96,6 +94,31 @@ func _boot():
 		[175, 220, 255],
 	]
 
+# ===== cutscene.js =====
+# Opening cinematic — plays on first run only. Click or any key to skip.
+# Draws a centred caption, wrapped to fit narrow screens. bottomY is the last line's position.
+# The caller sets the font, colour and alignment. Shared by all three cutscenes.
+func drawCaptionLines(ctx = null, text = null, width = null, bottomY = null, fontSize = null):
+	bottomY = [bottomY]
+	var line = [null]
+	var lines = []
+	line[0] = ""
+	for word in JS.iter(JS.split(text, " ")):
+		var longer = (JS.s(line[0]) + " " + JS.s(word) if JS.t(line[0]) else word)
+		if (JS.t(line[0]) and ctx.measureText(longer).width > (width * 0.9)):
+			lines.append(line[0])
+			line[0] = word
+		else:
+			line[0] = longer
+	lines.append(line[0])
+	if len(lines) > 1:
+		bottomY[0] -= fontSize * 2
+	# stay clear of the skip hint
+	var _arr1 = JS.iter(lines)
+	for i in range(len(_arr1)):
+		var l = _arr1[i]
+		ctx.fillText(l, width * 0.5, bottomY[0] - ((((len(lines) - 1) - i) * fontSize) * 1.4))
+
 func W():
 	return _canvas.width
 
@@ -147,7 +170,7 @@ func drawNarration(lines = null, t = null):
 			_ctx.shadowColor = "rgba(0,0,0,0.9)"
 			_ctx.shadowBlur = 8
 			_ctx.fillStyle = "#c8b890"
-			_ctx.fillText(text, W() * 0.5, H() * 0.96)
+			drawCaptionLines(_ctx, text, W(), H() * 0.96, clamp_(H() * 0.027, 11, 22))
 			_ctx.restore()
 			break
 
@@ -290,10 +313,10 @@ func drawTree(cx = null, groundY = null, h = null, shade = null):
 	_ctx.fillStyle = "rgb(" + JS.s(c) + "," + JS.s(c) + "," + JS.s(min(255, c + 3)) + ")"
 	_ctx.fillRect(cx - (h * 0.055), groundY - (h * 0.16), h * 0.11, h * 0.16)
 	# trunk
-	for _e1 in JS.iter([[0.46, 0.13, 0.38], [0.32, 0.36, 0.62], [0.17, 0.63, 1]]):
-		var hw = JS.idx(_e1, 0)
-		var bot = JS.idx(_e1, 1)
-		var top = JS.idx(_e1, 2)
+	for _e2 in JS.iter([[0.46, 0.13, 0.38], [0.32, 0.36, 0.62], [0.17, 0.63, 1]]):
+		var hw = JS.idx(_e2, 0)
+		var bot = JS.idx(_e2, 1)
+		var top = JS.idx(_e2, 2)
 		_ctx.beginPath()
 		_ctx.moveTo(cx, groundY - (h * top))
 		_ctx.lineTo(cx - (h * hw), groundY - (h * bot))
@@ -448,9 +471,9 @@ func drawCastle(cx = null, cy = null, s = null):
 	ctx.lineTo(cx, cy - (158 * s))
 	ctx.lineTo(cx + (22 * s), cy - (82 * s))
 	ctx.fill()
-	for _e2 in JS.iter([[cx - (88 * s), cy - (108 * s)], [cx + (88 * s), cy - (108 * s)]]):
-		var tx = JS.idx(_e2, 0)
-		var ty = JS.idx(_e2, 1)
+	for _e3 in JS.iter([[cx - (88 * s), cy - (108 * s)], [cx + (88 * s), cy - (108 * s)]]):
+		var tx = JS.idx(_e3, 0)
+		var ty = JS.idx(_e3, 1)
 		ctx.beginPath()
 		ctx.moveTo(tx - (16 * s), ty)
 		ctx.lineTo(tx, ty - (38 * s))
@@ -471,12 +494,12 @@ func drawLobbySky(sec = null, elAlpha = null, offsetY = null):
 	ctx.fillRect(0, 0, W(), H())
 	drawStars(sec, H() * 0.58, 1)
 	maybeSpawnStar(sec)
-	var _arr4 = JS.iter(EL_COLORS)
-	for i in range(len(_arr4)):
-		var _e3 = _arr4[i]
-		var r = JS.idx(_e3, 0)
-		var g = JS.idx(_e3, 1)
-		var b = JS.idx(_e3, 2)
+	var _arr5 = JS.iter(EL_COLORS)
+	for i in range(len(_arr5)):
+		var _e4 = _arr5[i]
+		var r = JS.idx(_e4, 0)
+		var g = JS.idx(_e4, 1)
+		var b = JS.idx(_e4, 2)
 		var ex = W() * ((i + 0.5) / 8.0)
 		var ey = (H() * 0.63) + offsetY[0]
 		var grd = ctx.createRadialGradient(ex, ey, 0, ex, ey, H() * 0.32)
@@ -643,9 +666,9 @@ func sceneReflect(t = null, sec = null):
 		_ctx.fillStyle = "#cc99ff"
 		_ctx.textAlign = "center"
 		_ctx.textBaseline = "middle"
-		var _arr5 = JS.iter(JS.slice(RUNES, 0, 6))
-		for i in range(len(_arr5)):
-			var r = _arr5[i]
+		var _arr6 = JS.iter(JS.slice(RUNES, 0, 6))
+		for i in range(len(_arr6)):
+			var r = _arr6[i]
 			var a = (sec * 0.54) + (i * (PI / 3.0))
 			_ctx.fillText(r, cx + ((cos(a) * H()) * 0.26), cy + ((sin(a) * H()) * 0.2))
 		_ctx.restore()
@@ -774,6 +797,11 @@ func sceneTitleCard(t = null):
 	_ctx.textBaseline = "middle"
 	var fs = clamp_(H() * 0.115, 28, 92)
 	_ctx.font = "bold " + JS.s(fs) + "px 'Cinzel',serif"
+	# Shrink the title to fit narrow screens
+	var titleW = _ctx.measureText("WIZARD'S LEAGUE").width
+	if titleW > (W() * 0.92):
+		fs = ((fs * W()) * 0.92) / float(titleW)
+		_ctx.font = "bold " + JS.s(fs) + "px 'Cinzel',serif"
 	_ctx.shadowColor = "#c8a050"
 	_ctx.shadowBlur = 42
 	_ctx.fillStyle = "#e8c870"
@@ -871,13 +899,13 @@ func endCutscene():
 	if JS.t(screen):
 		screen.style.transition = "opacity 1s"
 		screen.style.opacity = "0"
-		var _fn6 = func():
+		var _fn7 = func():
 			screen.style.display = "none"
 			screen.style.opacity = "1"
 			screen.style.transition = ""
 			if JS.t(_onComplete):
 				_onComplete.call()
-		JS.setTimeout(_fn6, 1000)
+		JS.setTimeout(_fn7, 1000)
 	else:
 		if JS.t(_onComplete):
 			_onComplete.call()

@@ -801,10 +801,10 @@ func renderRunInfo(target = null):
 			var p = JS.find(allPassives, func(x = null): return JS.eq(x.id, id))
 			if not JS.t(p):
 				continue
-			html[0] += "<div style=\"padding:.25rem 0; border-bottom:1px solid #111; font-size:.72rem;\">\n        <div style=\"color:#c8a060;font-family:'Cinzel',serif;font-size:.7rem;display:flex;align-items:center;gap:.3rem;\">" + PassiveIcons.passiveIconSVG(p, 14) + " " + JS.s(p.title) + "</div>\n        <div style=\"color:#6a5a40;font-size:.62rem;margin-top:.1rem;line-height:1.4;\">" + JS.s(p.get("desc")) + "</div>\n      </div>"
-		section.call("Passives", JS.or_(html[0], "<div style=\"color:#333;font-size:.68rem;\">None yet</div>"))
+			html[0] += "<div style=\"padding:.25rem 0; border-bottom:1px solid #111; font-size:.72rem;\">\n        <div style=\"color:#c8a060;font-family:'Cinzel',serif;font-size:.7rem;display:flex;align-items:center;gap:.3rem;\">" + PassiveIcons.passiveIconSVG(p, 14) + " " + JS.s(p.title) + "</div>\n        <div style=\"color:#98815c;font-size:.67rem;margin-top:.1rem;line-height:1.4;\">" + (JS.or_(p.get("desc"), "")) + "</div>\n      </div>"
+		section.call("Passives", JS.or_(html[0], "<div style=\"color:#7d7d7d;font-size:.68rem;\">None yet</div>"))
 	else:
-		section.call("Passives", "<div style=\"color:#333;font-size:.68rem;\">None yet</div>")
+		section.call("Passives", "<div style=\"color:#7d7d7d;font-size:.68rem;\">None yet</div>")
 	# ── Spells
 	if (JS.t(State.player.get("spellbook")) and JS.t(len(State.player.get("spellbook")))):
 		var html = [null]
@@ -813,10 +813,10 @@ func renderRunInfo(target = null):
 			var rankPct = JS.round((JS.or_(s.get("dmgMult"), 1.0)) * 100)
 			var rankStr = ("<span class=\"ri-spell-rank\">+" + JS.s(rankPct - 100) + "% dmg</span>" if rankPct > 100 else "")
 			var cdStr = ("CD:" + JS.s(s.get("baseCooldown")) if s.get("baseCooldown") > 0 else "No CD")
-			html[0] += "<div style=\"padding:.28rem 0;border-bottom:1px solid #111;font-size:.72rem;display:flex;flex-direction:column;gap:.1rem;\">\n        <div style=\"display:flex;justify-content:space-between;align-items:center;\">\n          <span style=\"color:#c8a060;font-family:'Cinzel',serif;font-size:.7rem;\">" + JS.s(s.get("emoji")) + " " + JS.s(s.get("name")) + " " + rankStr + "</span>\n          <span style=\"color:#4a4030;font-size:.6rem;\">" + cdStr + " · " + (JS.or_(s.get("element"), "Neutral")) + "</span>\n        </div>\n        <div style=\"color:#6a5a40;font-size:.62rem;line-height:1.4;\">" + JS.s(s.get("desc")) + "</div>\n      </div>"
+			html[0] += "<div style=\"padding:.28rem 0;border-bottom:1px solid #111;font-size:.72rem;display:flex;flex-direction:column;gap:.1rem;\">\n        <div style=\"display:flex;justify-content:space-between;align-items:center;\">\n          <span style=\"color:#c8a060;font-family:'Cinzel',serif;font-size:.7rem;\">" + JS.s(s.get("emoji")) + " " + JS.s(s.get("name")) + " " + rankStr + "</span>\n          <span style=\"color:#917d5e;font-size:.66rem;\">" + cdStr + " · " + (JS.or_(s.get("element"), "Neutral")) + "</span>\n        </div>\n        <div style=\"color:#98815c;font-size:.67rem;line-height:1.4;\">" + (JS.or_(s.get("desc"), "")) + "</div>\n      </div>"
 		section.call("Spellbook", html[0])
 	else:
-		section.call("Spellbook", "<div style=\"color:#333;font-size:.68rem;\">No spells learned yet</div>")
+		section.call("Spellbook", "<div style=\"color:#7d7d7d;font-size:.68rem;\">No spells learned yet</div>")
 	# ── Items
 	if (JS.t(State.player.get("inventory")) and JS.t(len(State.player.get("inventory")))):
 		var html = [null]

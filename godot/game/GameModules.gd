@@ -170,6 +170,7 @@ const GLOBALS := {
 	"_smartCurrentKey": ["Mp3Audio", "v", "_smartCurrentKey"],
 	"musicPlaySmart": ["Mp3Audio", "f", "musicPlaySmart"],
 	"musicStopAll": ["Mp3Audio", "f", "musicStopAll"],
+	"drawCaptionLines": ["Cutscene", "f", "drawCaptionLines"],
 	"playCutscene": ["Cutscene", "f", "playCutscene"],
 	"playThroneRoomCutscene": ["CastleCutscene", "f", "playThroneRoomCutscene"],
 	"playDarkOneIntro": ["DarkOneIntro", "f", "playDarkOneIntro"],
