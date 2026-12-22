@@ -940,6 +940,7 @@ function buildEnemyQueueFor(idx, count){
 
   // Clear previous intent
   e.intentQueue = [];
+  e._plan = null;
 
   // Target dummy: never attacks, just stands still
   if(e.isTargetDummy){
@@ -1008,7 +1009,7 @@ function buildEnemyQueueFor(idx, count){
         }});
       } else {
         // Try to use an ability this action (blocked if silenced)
-        const ability = (e._silenced > 0) ? null : pickEnemyAbility(e, currentGymIdx);
+        const ability = (e._silenced > 0) ? null : pickEnemyAbility(e, currentGymIdx, true, count-1-j);
         if(ability){
           ability.cd = ability.baseCd;
           const snapAbility = ability;
@@ -1050,7 +1051,7 @@ function buildEnemyQueueFor(idx, count){
     } else {
       // Basic attack on cooldown — try to use an ability instead of waiting
       const snapIdx=idx;
-      const ability2 = (e._silenced > 0) ? null : pickEnemyAbility(e, currentGymIdx);
+      const ability2 = (e._silenced > 0) ? null : pickEnemyAbility(e, currentGymIdx, false, count-1-j);
       if(ability2){
         ability2.cd = ability2.baseCd;
         const snapAbility2 = ability2;
