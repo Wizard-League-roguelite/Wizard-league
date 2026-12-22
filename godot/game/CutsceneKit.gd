@@ -12,7 +12,8 @@ extends Node
 # 
 # csPlay(scenes, onDone)   scenes: [{ d: seconds, caps: [[from, to, text]], draw(t, s) }]
 # t = 0..1 through the scene, s = seconds into the scene
-# optional: fadeIn, fadeOut (seconds), fadeCol, snd (its clip, see cutsceneAudio.js)
+# optional: fadeIn, fadeOut (seconds), fadeCol, snd (its clip, see cutsceneAudio.js),
+# keep: true when it carries on in the same place as the scene before
 # Tap, click or any key: next scene.  Skip button or Escape: end the cutscene.
 var csCtx = null
 var csW = 1280
@@ -708,20 +709,21 @@ func csPortal(x = null, base = null, h = null, power = null, vines = null):
 	ctx.fill()
 
 # The staff on its own, standing with its foot at (x, y) before it is turned. len: its full length.
-# rot turns it around its middle. The orb glows; glow: 0..1
-func csStaff(x = null, y = null, len_ = null, rot = null, glow = null):
+# rot turns it around its middle. The orb glows; glow: 0..1; col: the orb's colour, violet if left out
+func csStaff(x = null, y = null, len_ = null, rot = null, glow = null, col = null):
 	var u = len_ / 29.0
 	var ctx = csCtx
+	var c = (col if JS.t(col) else [220, 150, 255])
 	ctx.save()
 	ctx.translate(x, y - (len_ / 2.0))
 	ctx.rotate(JS.or_(rot, 0))
 	if glow > 0:
-		csGlow(0, ((-len_) / 2.0) - u, u * 26, [220, 150, 255], glow)
+		csGlow(0, ((-len_) / 2.0) - u, u * 26, c, glow)
 	ctx.fillStyle = "#8a5a2c"
 	ctx.fillRect((-u) / 2.0, (-len_) / 2.0, u, len_)
 	ctx.fillStyle = "#c98e4e"
 	ctx.fillRect((-u) / 2.0, (-len_) / 2.0, u * 0.35, len_)
-	ctx.fillStyle = "#f2ccff"
+	ctx.fillStyle = csRgb(csMix(c, [255, 255, 255], 0.45), 1)
 	ctx.fillRect(-u, ((-len_) / 2.0) - (u * 2), u * 2, u * 2)
 	ctx.fillStyle = "#fff4ff"
 	ctx.fillRect((-u) * 0.5, ((-len_) / 2.0) - (u * 1.5), u, u)
@@ -857,7 +859,9 @@ func _csTick(now = null):
 	v.addColorStop(1, "rgba(2,1,8,0.62)")
 	csCtx.fillStyle = v
 	csCtx.fillRect(0, 0, csW, csH)
-	var fade = max(1 - csRange(_csT, 0, (0.7 if sc.get("fadeIn") == null else sc.get("fadeIn"))), csRange(_csT, sc.get("d") - (0.6 if sc.get("fadeOut") == null else sc.get("fadeOut")), sc.get("d")))
+	var fi = (0.7 if sc.get("fadeIn") == null else sc.get("fadeIn"))
+	var fo = (0.6 if sc.get("fadeOut") == null else sc.get("fadeOut"))
+	var fade = max((1 - csRange(_csT, 0, fi) if fi > 0 else 0), (csRange(_csT, sc.get("d") - fo, sc.get("d")) if fo > 0 else 0))
 	if fade > 0:
 		csCtx.fillStyle = csRgb((sc.get("fadeCol") if JS.t(sc.get("fadeCol")) else [0, 0, 0]), fade)
 		csCtx.fillRect(0, 0, csW, csH)
@@ -870,7 +874,8 @@ func _csTick(now = null):
 func _csGoto(i = null):
 	_csIdx = i
 	_csT = 0
-	_csLayers = {}
+	if not JS.t(JS.idx(_csScenes, i).get("keep")):
+		_csLayers = {}
 	CutsceneAudio.csaScene(JS.idx(_csScenes, i).get("snd"))
 
 func _csNext():

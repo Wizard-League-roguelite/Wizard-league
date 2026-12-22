@@ -3,7 +3,7 @@
 class_name GameModules
 extends RefCounted
 
-const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneAudio","CutsceneKit","Cutscene","CastleCutscene","DarkOneIntro","Animations","SpriteData","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","MapLogic","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","BetweenRuns","Sandbox","BookEditor","Library","Analytics","Main","Version","Bot"]
+const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneAudio","CutsceneKit","CutsceneSets","Cutscene","CastleCutscene","DarkOneIntro","EndingCutscene","Animations","SpriteData","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","MapLogic","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","BetweenRuns","Sandbox","BookEditor","Library","Analytics","Main","Version","Bot"]
 
 const GLOBALS := {
 	"BASE_MAX_HP": ["Constants", "v", "BASE_MAX_HP"],
@@ -271,9 +271,30 @@ const GLOBALS := {
 	"_csSkip": ["CutsceneKit", "f", "_csSkip"],
 	"csEnd": ["CutsceneKit", "f", "csEnd"],
 	"csPlay": ["CutsceneKit", "f", "csPlay"],
+	"csDialAt": ["CutsceneSets", "f", "csDialAt"],
+	"csDialBreak": ["CutsceneSets", "f", "csDialBreak"],
+	"_csHills": ["CutsceneSets", "f", "_csHills"],
+	"_csMeadow": ["CutsceneSets", "f", "_csMeadow"],
+	"CS_NIGHT_MEADOW": ["CutsceneSets", "v", "CS_NIGHT_MEADOW"],
+	"CS_DAY_MEADOW": ["CutsceneSets", "v", "CS_DAY_MEADOW"],
+	"csVeilGy": ["CutsceneSets", "f", "csVeilGy"],
+	"csVeilCastle": ["CutsceneSets", "f", "csVeilCastle"],
+	"csVeil": ["CutsceneSets", "f", "csVeil"],
+	"_csTreeShape": ["CutsceneSets", "v", "_csTreeShape"],
+	"_csBranch": ["CutsceneSets", "f", "_csBranch"],
+	"_csTreeMake": ["CutsceneSets", "f", "_csTreeMake"],
+	"_csLeaves": ["CutsceneSets", "f", "_csLeaves"],
+	"csTreeH": ["CutsceneSets", "f", "csTreeH"],
+	"csTree": ["CutsceneSets", "f", "csTree"],
+	"CS_HOOKS": ["CutsceneSets", "v", "CS_HOOKS"],
+	"csHook": ["CutsceneSets", "f", "csHook"],
+	"csWipe": ["CutsceneSets", "f", "csWipe"],
+	"csHall": ["CutsceneSets", "f", "csHall"],
+	"csThrone": ["CutsceneSets", "f", "csThrone"],
 	"playCutscene": ["Cutscene", "f", "playCutscene"],
 	"playThroneRoomCutscene": ["CastleCutscene", "f", "playThroneRoomCutscene"],
 	"playDarkOneIntro": ["DarkOneIntro", "f", "playDarkOneIntro"],
+	"playEndingCutscene": ["EndingCutscene", "f", "playEndingCutscene"],
 	"ACTIVE_ANIMS": ["Animations", "v", "ACTIVE_ANIMS"],
 	"_flashR": ["Animations", "v", "_flashR"],
 	"_flashG": ["Animations", "v", "_flashG"],

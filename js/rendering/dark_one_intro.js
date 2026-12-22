@@ -76,12 +76,12 @@
   }
 
   const SCENES = [
-    { d: 3, draw: drawName, snd: 'dark_1', fadeIn: 0.3, fadeOut: 0.25, caps: [
-      [0.42, 0.97, 'He never carries a staff.'] ] },
+    { d: 4, draw: drawName, snd: 'dark_1', fadeIn: 0.3, fadeOut: 0.25, caps: [
+      [0.312, 0.988, 'He never carries a staff.'] ] },
     { d: 3.4, draw: drawRising, snd: 'dark_2', fadeIn: 0.3, fadeOut: 0.2, caps: [
-      [0.36, 0.97, 'You know why now.'] ] },
-    { d: 5, draw: drawHood, snd: 'dark_3', fadeIn: 0.05, fadeOut: 0.35, caps: [
-      [0.14, 0.92, '“I threw that staff away so I would never have to meet you.”'] ] },
+      [0.309, 0.985, 'You know why now.'] ] },
+    { d: 6, draw: drawHood, snd: 'dark_3', fadeIn: 0.05, fadeOut: 0.35, caps: [
+      [0.092, 0.965, '“I threw that staff away so I would never have to meet you.”'] ] },
   ];
 
   window.playDarkOneIntro = function (onComplete) {

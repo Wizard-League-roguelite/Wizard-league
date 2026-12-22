@@ -63,7 +63,7 @@
   // ── 1. The Mirewood ─────────────────────────────────────────────────────────
   function drawWoods(t, s) {
     const gy = csH * (csTall ? 0.62 : 0.71), px = 5.2 * csK;
-    const tilt = csInOut(csRange(s, 0.5, 5)), go = csRange(s, 1.5, 12.4);
+    const tilt = csInOut(csRange(s, 0.5, 5)), go = (s - 1.5) / 10.9 * (s > 1.5 ? 1 : 0); // still walking when the picture changes
     const camX = go * csW * 0.62;
     csCam(camX, -csH * 0.42 * (1 - tilt), 1 + 0.1 * tilt, 0, 0);
 
@@ -86,7 +86,7 @@
     forestFloor('floor', gy, true);
     csHaze(gy - 60, 120, [96, 96, 180], 0.22);
     // The wizard and his lantern
-    const walking = s < 12.4, x = csW * 0.3 + camX + go * csW * 0.12, y = gy + 32;
+    const walking = true, x = csW * 0.3 + camX + go * csW * 0.12, y = gy + 32;
     csGlow(x + 60 * csK, y - 58 * csK, 210 * csK, [255, 176, 84], 0.5 + 0.05 * Math.sin(csSec * 9));
     csShadow(x, y, 58 * csK, 0.4);
     csFig('young', HERO, NIGHT, x, y + csBob(2.6, px, walking), px, { bare: true, step: csStep(5.2, walking) });
@@ -103,6 +103,7 @@
     csDrift(30, 5, camX - 40, gy - 230, csW + 80, 260, 9, -14, [255, 226, 140], 4, 0.9);
     csDepth(1.5);
     nearTrunks('near', 4, csTall ? 3 : 4);
+    csWipe(csRange(s, 13, 13.5), 'tree');
   }
 
   // ── 2. The doorway ──────────────────────────────────────────────────────────
@@ -119,7 +120,9 @@
     const gy = csH * (csTall ? 0.6 : 0.71), px = 5.2 * csK;
     const power = csInOut(csRange(s, 1.6, 7.5));
     const doorH = csTall ? 470 : 440, doorX = csW * (csTall ? 0.6 : 0.62);
-    csCam(csLerp(-60, csTall ? 24 : 50, csInOut(t)), csLerp(20, -10, t), csLerp(1, 1.2, csInOut(t)), 0, power * 1.2);
+    // At the end the camera goes through the door with him
+    const go = csRange(s, 8.6, 10.5), into = go * go;
+    csCam(csLerp(csLerp(-60, csTall ? 24 : 50, csInOut(t)), doorX - csW / 2, into), csLerp(csLerp(20, -10, t), gy - doorH * 0.42 - csH / 2, into), csLerp(1, 1.2, csInOut(t)) + into * 3.4, 0, power * 1.2 + into * 5);
     clearing(gy);
     // Light spilling onto the clearing
     csCtx.save(); csCtx.translate(doorX, gy + 26); csCtx.scale(1, 0.24);
@@ -138,12 +141,13 @@
       csCtx.fillStyle = csRgb([228, 180, 255], power * Math.sin(k * Math.PI));
       csCtx.fillRect(doorX + Math.cos(a + k * 2) * r, gy - doorH * 0.42 + Math.sin(a + k * 2) * r * 0.62, 4, 4);
     }
-    const walk = csRange(s, 0.3, 3.2), moving = s < 3.2;
-    const x = csLerp(-60, csW * (csTall ? 0.2 : 0.3), walk), y = gy + 40;
+    const stop = csW * (csTall ? 0.2 : 0.3), moving = s < 3.2 || s > 8.2;
+    const x = csLerp(csLerp(-60, stop, csRange(s, 0.3, 3.2)), doorX, csRange(s, 8.2, 10.4)), y = gy + 40;
     csShadow(x, y, 58 * csK, 0.45);
     csFig('young', HERO, PORTAL, x, y + csBob(2.6, px, moving), px, { bare: true, step: csStep(5.2, moving) });
     csHaze(gy - 20, 120, [120, 70, 210], 0.24 + power * 0.14);
     csDepth(1.45); nearTrunks('dnear', 13, 2, csTall ? [-0.02, 1.12] : [0.05, 1.06]);
+    csWipe(1 + csRange(s, 0, 0.5), 'tree');
   }
 
   // ── 3. The reflection ───────────────────────────────────────────────────────
@@ -217,64 +221,20 @@
     csCtx.fillRect(0, 0, csW, csH);
   }
 
-  // ── The Veil: sky, dial, castle and meadow, shared by scenes 5, 6 and 8 ──────
-  function drawVeil(gy, castleS, dialA) {
-    csFill([[0, '#0c0530'], [0.4, '#2b0f62'], [0.68, '#74338f'], [0.8, '#a84a7c'], [1, '#1c0c3c']]);
-    csDepth(0.08); csStars(120, csH * 0.6, 1);
-    // Aurora in the eight element colours
-    CS_ELEMENTS.forEach((e, i) => {
-      const x = csW * (i + 0.5) / 8 + Math.sin(csSec * 0.35 + i) * 26;
-      const lean = Math.sin(csSec * 0.25 + i * 1.3) * 60, a = 0.075 + 0.025 * Math.sin(csSec * 0.7 + i * 1.7);
-      [0.35, 0.7, 1.05, 1.4].forEach(k => csShaft(x, -csH * 0.35, csW * 0.12 * k, csW * 0.26 * k, csH * 1.02, lean, e.c, a));
-    });
-    const dr = Math.min(csW * 0.42, csH * 0.33);
-    csDial(csW / 2, gy - csH * 0.36, dr, [236, 200, 255], dialA, csSec * 0.09);
-    csDepth(0.3);
-    csArt('hills', -csW * 0.25, gy - 150, csW * 1.5, csH * 0.8, (g, w, h) => {
-      [[0, '#3c1c64', 70, 0.011], [30, '#29144e', 52, 0.017]].forEach((l, n) => {
-        g.fillStyle = l[1]; g.beginPath(); g.moveTo(0, h);
-        for (let x = 0; x <= w; x += 12) g.lineTo(x, 80 + l[0] - Math.sin(x * l[3] + n * 2) * l[2] * 0.5 - Math.sin(x * l[3] * 2.3 + n) * l[2] * 0.4);
-        g.lineTo(w, h); g.closePath(); g.fill();
-      });
-    });
-    csDepth(0.5);
-    csCtx.fillStyle = '#1b1440'; csCtx.fillRect(-csW * 0.5, gy + 2, csW * 2, csH);
-    csCastle(csW / 2, gy + 6, castleS, 0);
-    csHaze(gy - 90, 150, [200, 100, 190], 0.3);
-    csDepth(1);
-    csArt('meadow', -csW * 0.4, gy - 24, csW * 1.8, csH * 0.8, (g, w, h) => {
-      const m = g.createLinearGradient(0, 0, 0, h * 0.7);
-      m.addColorStop(0, '#2c3a5e'); m.addColorStop(0.4, '#1c2446'); m.addColorStop(1, '#0c0c24');
-      g.fillStyle = m; g.beginPath(); g.moveTo(0, h);
-      for (let x = 0; x <= w; x += 16) g.lineTo(x, 24 + Math.sin(x * 0.007) * 9);
-      g.lineTo(w, h); g.closePath(); g.fill();
-      // The road to the castle, narrowing into the distance
-      g.fillStyle = '#54486e'; g.beginPath(); g.moveTo(w / 2 - 16, 26); g.lineTo(w / 2 + 16, 26); g.lineTo(w / 2 + 230, h); g.lineTo(w / 2 - 230, h); g.closePath(); g.fill();
-      for (let r = 0; r < 26; r++) {
-        const y = 28 + Math.pow(r / 26, 1.8) * h, hw = 16 + (y - 26) / h * 214, sz = 2 + r * 0.7;
-        for (let i = 0; i < 9; i++) {
-          g.fillStyle = csRgb(csMix([124, 108, 156], [44, 36, 66], csHash(r * 9 + i)), 0.8);
-          g.fillRect(w / 2 - hw + (i + csHash(r + i * 3) * 0.6) / 9 * hw * 2, y, hw / 6, sz);
-        }
-      }
-      for (let i = 0; i < 420; i++) {
-        const gy2 = 30 + Math.pow(csHash(i + 6), 1.5) * h * 0.7, gx = csHash(i) * w, k = (gy2 - 20) / h;
-        if (Math.abs(gx - w / 2) < 20 + k * 230) continue;
-        const gh = 6 + k * 30;
-        g.fillStyle = csRgb(csMix([84, 108, 150], [26, 34, 70], csHash(i + 3)), 1);
-        g.beginPath(); g.moveTo(gx - 1 - k * 4, gy2); g.lineTo(gx + (csHash(i + 1) - 0.5) * gh, gy2 - gh); g.lineTo(gx + 1 + k * 4, gy2); g.closePath(); g.fill();
-      }
-    });
-  }
+  // Scenes 5 to 8 are one long shot in the same meadow: he lands, takes the staff, the camera looks
+  // up at the dial for the title and comes back down to the road.
+  function spot() { return { x: csW / 2, y: csVeilGy() + csH * (csTall ? 0.11 : 0.15), px: 5 * csK }; }
+  function lookUp() { return -csH * 0.95; }
+  function meadowAir() { csDrift(34, 31, 0, csVeilGy() - 260, csW, 520, 5, -16, [236, 190, 255], 4, 0.75); }
+  function dialTurn() { return csSec * 0.09; }
 
   // ── 5. Waking in The Veil ───────────────────────────────────────────────────
   function drawArrival(t, s) {
-    const gy = csH * (csTall ? 0.54 : 0.62), px = 5 * csK, hit = 2.3;
+    const p = spot(), x = p.x, y = p.y, px = p.px, hit = 2.3, len = px * 29;
     const fall = csRange(s, 0.5, hit), after = s - hit;
     const up = 1 - csInOut(csRange(s, 0.6, 2.2));
     csCam(0, -csH * 0.24 * up, 1 + 0.1 * csInOut(csRange(s, 3, 12)), 0, after > 0 ? 16 * Math.exp(-after * 4) : 0);
-    drawVeil(gy, csTall ? 0.62 : 0.7, 0.16 + 0.34 * csRange(s, 5, 8));
-    const x = csW / 2, y = gy + csH * (csTall ? 0.11 : 0.15);
+    csVeil(0.16 + 0.34 * csRange(s, 5, 8), dialTurn());
     if (fall < 1) {
       const fy = csLerp(-csH * 0.5, y, fall * fall);
       csGlow(x, fy - 60, 170, [206, 130, 255], 0.8);
@@ -290,28 +250,27 @@
       csShadow(x, y, 60 * csK, 0.45);
       csFig('young', HERO, VEIL, x, y + (1 - rise) * px * 9, px, { bare: true, rot: 1.5 * (1 - rise), flip: s > 7.4 && s < 9.4 });
     }
-    csDrift(34, 31, 0, gy - 260, csW, 520, 5, -16, [236, 190, 255], 4, 0.75);
+    // The staff comes down a moment after him
+    const drop = csRange(s, 2.5, 3.1), lx = x - (csTall ? 110 : 150);
+    if (drop > 0) csStaff(lx, csLerp(-csH * 0.5, y + 12, drop * drop) + len / 2, len, 1.42 + (1 - drop) * 9, 0.35);
+    csDust(lx, y + 14, s - 3.1, 90, [160, 130, 200]);
+    meadowAir();
   }
 
   // ── 6. The staff ────────────────────────────────────────────────────────────
   function drawStaff(t, s) {
-    const gy = csH * (csTall ? 0.54 : 0.62), px = 5 * csK, take = 4.6;
-    const got = s >= take, after = s - take;
-    const x = csW / 2, y = gy + csH * (csTall ? 0.11 : 0.15);
-    csCam(0, csTall ? 60 : 72, csLerp(1.1, csTall ? 1.35 : 1.6, csInOut(csRange(s, 0, 5))), 0, got ? 9 * Math.exp(-after * 3.5) : 0);
-    drawVeil(gy, csTall ? 0.62 : 0.7, 0.4);
+    const p = spot(), x = p.x, y = p.y, px = p.px, take = 4.6;
+    const got = s >= take, after = s - take, tilt = csInOut(csRange(s, 8.8, 11));
+    const near = csInOut(csRange(s, 0, 5));
+    csCam(0, csLerp((csTall ? 60 : 72) * near, lookUp(), tilt), csLerp(csLerp(1.1, csTall ? 1.35 : 1.6, near), 1, tilt), 0, got ? 9 * Math.exp(-after * 3.5) : 0);
+    csVeil(0.5, dialTurn());
     csShadow(x, y, 60 * csK, 0.45);
     const handX = x - px * 9, len = px * 29;
     if (!got) {
       // Lying in the grass, then rising to his hand
       const lift = csInOut(csRange(s, 2.8, take));
-      const sx = csLerp(x - (csTall ? 110 : 150), handX, lift), sy = csLerp(y + 12, y - len / 2, lift), an = csLerp(1.42, 0, lift);
-      csGlow(sx, sy, 130 + 30 * Math.sin(csSec * 4), [206, 130, 255], 0.35 + 0.5 * csRange(s, 0.8, 3));
-      csCtx.save(); csCtx.translate(sx, sy); csCtx.rotate(an);
-      csCtx.fillStyle = '#8a5a2c'; csCtx.fillRect(-px / 2, -len / 2, px, len);
-      csCtx.fillStyle = '#c98e4e'; csCtx.fillRect(-px / 2, -len / 2, px * 0.35, len);
-      csCtx.fillStyle = '#f2ccff'; csCtx.fillRect(-px, -len / 2 - px * 2, px * 2, px * 2);
-      csCtx.restore();
+      const sx = csLerp(x - (csTall ? 110 : 150), handX, lift), sy = csLerp(y + 12, y - len / 2, lift);
+      csStaff(sx, sy + len / 2, len, csLerp(1.42, 0, lift), 0.35 + 0.5 * csRange(s, 0.8, 3));
       csFig('young', HERO, VEIL, x, y, px, { bare: true });
     } else {
       const top = y - px * 30;
@@ -326,20 +285,19 @@
       csGlow(handX, top, 150, [220, 150, 255], 0.85);
       csCtx.fillStyle = '#fff4ff'; csCtx.fillRect(handX - px * 0.9, top - px, px * 1.8, px * 1.8);
     }
-    csDrift(28, 31, 0, gy - 260, csW, 520, 5, -16, [236, 190, 255], 4, 0.75);
+    meadowAir();
   }
 
-  // ── 7. Title ────────────────────────────────────────────────────────────────
+  // ── 7. Title, written across the dial in the sky ─────────────────────────────
   function drawTitle(t, s) {
-    const cx = csW / 2, cy = csH * 0.42, R = Math.min(csW * 0.43, csH * 0.36);
-    csCam(0, 0, 1 + 0.05 * t, 0, 7 * Math.exp(-Math.max(0, s - 0.55) * 5) * (s > 0.55 ? 1 : 0));
-    csFill([[0, '#07031a'], [0.45, '#260d56'], [1, '#07031a']]);
-    csDepth(0.3); csStars(110, csH, 0.8);
-    csDepth(1);
-    csGlow(cx, cy, R * 1.8, [130, 60, 240], 0.5);
-    csDial(cx, cy, R, [190, 140, 255], 0.3 * csRange(s, 0, 1.5), csSec * 0.14);
+    const d = csDialAt(csVeilGy()), cx = d.x, R = d.r, leave = csInOut(csRange(s, 4.9, 5.5));
+    csCam(0, lookUp(), 1, 0, 7 * Math.exp(-Math.max(0, s - 0.55) * 5) * (s > 0.55 ? 1 : 0));
+    csVeil(0.5, dialTurn());
+    csDepth(0.08);
+    const cy = d.y, show = 1 - leave;
+    csGlow(cx, cy, R * 1.9, [16, 4, 44], 0.85 * csRange(s, 0, 0.5) * show);
     CS_ELEMENTS.forEach((e, i) => {
-      const on = csOut(csRange(s, 1.2 + i * 0.16, 1.9 + i * 0.16)), a = -Math.PI / 2 + i * Math.PI / 4 + csSec * 0.1;
+      const on = csOut(csRange(s, 1.2 + i * 0.16, 1.9 + i * 0.16)) * show, a = -Math.PI / 2 + i * Math.PI / 4 + csSec * 0.1;
       const x = cx + Math.cos(a) * R * 1.02, y = cy + Math.sin(a) * R * 1.02;
       csGlow(x, y, 74 * on, e.c, 0.85 * on);
       csCtx.fillStyle = csRgb(csMix(e.c, [255, 255, 255], 0.5), on);
@@ -350,12 +308,12 @@
     const lines = csTall ? ["WIZARD'S", 'LEAGUE'] : ["WIZARD'S LEAGUE"];
     lines.forEach((l, i) => {
       const y = cy + (i - (lines.length - 1) / 2) * 96;
-      csTitle(l, y + 5, 104, 0.84, '#3c1a10', 'rgba(0,0,0,0)', slam, 0);
-      csTitle(l, y, 104, 0.84, '#ffd981', '#ffb347', slam, 26);
+      csTitle(l, y + 5, 104, 0.84, '#3c1a10', 'rgba(0,0,0,0)', slam * show, 0);
+      csTitle(l, y, 104, 0.84, '#ffd981', '#ffb347', slam * show, 26);
     });
     csCtx.restore();
     csBurst(cx, cy, s - 0.55, 60, 400, 900, 60, 1.8, [255, 214, 130], 6);
-    const sub = cy + (csTall ? 128 : 82), k = csInOut(csRange(s, 1.2, 2.2));
+    const sub = cy + (csTall ? 128 : 82), k = csInOut(csRange(s, 1.2, 2.2)) * show;
     csCtx.fillStyle = csRgb([214, 176, 255], 0.6 * k);
     csCtx.fillRect(cx - 150 * k, sub - 24, 300 * k, 2);
     csTitle('T H E   V E I L', sub + 8, 30, 0.7, '#d9b8ff', '#8a40ff', k, 12);
@@ -363,10 +321,10 @@
 
   // ── 8. The road ahead ───────────────────────────────────────────────────────
   function drawRoad(t, s) {
-    const gy = csH * (csTall ? 0.54 : 0.6), go = csInOut(csRange(s, 1.2, 7.4));
-    csCam(0, csLerp(-csH * 0.2, 0, csInOut(csRange(s, 0, 3))), csLerp(1, 1.22, csInOut(t)), 0, 0);
-    drawVeil(gy, csTall ? 0.86 : 1, 0.34);
-    const y = csLerp(csH * (csTall ? 0.74 : 0.84), gy + 60, go), px = csLerp(6.4, 2.5, go) * csK, moving = s > 1.2 && s < 7.4;
+    const p = spot(), gy = csVeilGy(), go = csInOut(csRange(s, 2.4, 9));
+    csCam(0, csLerp(lookUp(), 0, csInOut(csRange(s, 0, 2.6))), csLerp(1, csTall ? 1.35 : 1.5, csInOut(csRange(s, 2, 10))), 0, 0);
+    csVeil(0.5, dialTurn());
+    const y = csLerp(p.y, gy + 50, go), px = csLerp(5, 2.2, go) * csK, moving = s > 2.4 && s < 9;
     // Everyone else is already walking
     const walkers = [];
     for (let i = 0; i < 12; i++) {
@@ -378,35 +336,39 @@
       csShadow(w.x, w.y, w.px * 10, 0.35);
       csFig('crowd', w.el, VEIL, w.x, w.y + csBob(2.6, w.px, true), w.px, { step: csStep(5.2, true), flip: w.x > csW / 2, a: csRange(w.k, 0, 0.08) * csRange(1 - w.k, 0, 0.1) });
     });
-    csShadow(csW / 2, y, px * 11, 0.4);
-    csFig('young', HERO, VEIL, csW / 2, y + csBob(2.6, px, moving), px, { step: csStep(5.2, moving) });
-    csGlow(csW / 2 - px * 9, y - px * 30, px * 22, [220, 150, 255], 0.75);
-    csDrift(34, 31, 0, gy - 260, csW, 520, 5, -16, [236, 190, 255], 4, 0.75);
+    csShadow(p.x, y, px * 11, 0.4);
+    csFig('young', HERO, VEIL, p.x, y + csBob(2.6, px, moving), px, { step: csStep(5.2, moving) });
+    csGlow(p.x - px * 9, y - px * 30, px * 22, [220, 150, 255], 0.75);
+    meadowAir();
   }
 
+  // The scenes run into each other without a black cut: trees pass the camera, the light of the door
+  // fills the picture, and the last four are one shot. Only the very end fades to black.
+  const LIGHT = [246, 226, 255];
+
   const SCENES = [
-    { d: 13.5, draw: drawWoods, snd: 'opening_1', fadeIn: 1.4, caps: [
-      [0.05, 0.37, 'Your staff had snapped that morning.'],
-      [0.41, 0.7, 'You had tried glue.  You had tried string.'],
-      [0.74, 0.97, 'A wizard without a staff is just someone in a hat.'] ] },
-    { d: 10.5, draw: drawDoorway, snd: 'opening_2', caps: [
-      [0.06, 0.44, 'You had walked this path a hundred times.'],
-      [0.5, 0.96, 'There had never been a door.'] ] },
-    { d: 7, draw: drawReflection, snd: 'opening_3', fadeOut: 0.35, fadeCol: [246, 226, 255], caps: [
-      [0.08, 0.42, 'It was perfect.'],
-      [0.52, 0.94, 'It looked like it had been waiting.'] ] },
-    { d: 4.2, draw: drawFall, snd: 'opening_4', fadeIn: 0.4, fadeOut: 0.05, fadeCol: [246, 226, 255], caps: [
-      [0.16, 0.8, 'You reached for it.'] ] },
-    { d: 13, draw: drawArrival, snd: 'opening_5', fadeIn: 0.8, fadeOut: 0.5, caps: [
-      [0.24, 0.52, 'Somewhere, a bell was ringing.'],
-      [0.57, 0.96, 'The door was gone.  So was the forest.'] ] },
-    { d: 9.5, draw: drawStaff, snd: 'opening_6', fadeIn: 0.5, caps: [
-      [0.04, 0.44, 'The staff had come through with you.'],
-      [0.53, 0.97, 'It was warm, as if someone had only just let go.'] ] },
-    { d: 5.5, draw: drawTitle, snd: 'opening_7', fadeIn: 0.3, caps: [] },
-    { d: 8.5, draw: drawRoad, snd: 'opening_8', fadeOut: 1, caps: [
-      [0.08, 0.44, 'Everyone was walking to the castle.'],
-      [0.5, 0.94, 'No one could tell you how long they had been walking.'] ] },
+    { d: 13.5, draw: drawWoods, snd: 'opening_1', fadeIn: 1.4, fadeOut: 0, caps: [
+      [0.070, 0.341, 'Your staff had snapped that morning.'],
+      [0.374, 0.674, 'You had tried glue.  You had tried string.'],
+      [0.678, 0.996, 'A wizard without a staff is just someone in a hat.'] ] },
+    { d: 10.5, draw: drawDoorway, snd: 'opening_2', fadeIn: 0, fadeOut: 0.6, fadeCol: LIGHT, caps: [
+      [0.071, 0.463, 'You had walked this path a hundred times.'],
+      [0.510, 0.826, 'There had never been a door.'] ] },
+    { d: 7, draw: drawReflection, snd: 'opening_3', fadeIn: 0.8, fadeOut: 0.35, fadeCol: LIGHT, caps: [
+      [0.093, 0.478, 'It was perfect.'],
+      [0.521, 0.993, 'It looked like it had been waiting.'] ] },
+    { d: 4.2, draw: drawFall, snd: 'opening_4', fadeIn: 0.4, fadeOut: 0.05, fadeCol: LIGHT, caps: [
+      [0.131, 0.767, 'You reached for it.'] ] },
+    { d: 13, draw: drawArrival, snd: 'opening_5', fadeIn: 0.9, fadeOut: 0, fadeCol: LIGHT, caps: [
+      [0.258, 0.524, 'Somewhere, a bell was ringing.'],
+      [0.596, 0.922, 'The door was gone.  So was the forest.'] ] },
+    { d: 11, draw: drawStaff, snd: 'opening_6', keep: true, fadeIn: 0, fadeOut: 0, caps: [
+      [0.050, 0.371, 'The staff had come through with you.'],
+      [0.468, 0.918, 'It was warm, as if someone had only just let go.'] ] },
+    { d: 5.5, draw: drawTitle, snd: 'opening_7', keep: true, fadeIn: 0, fadeOut: 0, caps: [] },
+    { d: 10.5, draw: drawRoad, snd: 'opening_8', keep: true, fadeIn: 0, fadeOut: 1, caps: [
+      [0.138, 0.514, 'Everyone was walking to the castle.'],
+      [0.548, 0.995, 'No one could tell you how long they had been walking.'] ] },
   ];
 
   window.playCutscene = function (onComplete) {

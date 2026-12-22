@@ -59,101 +59,6 @@
     csDrift(26, 9, 0, gy - 240, csW, 420, 6, -20, [255, 190, 110], 4, 0.8);
   }
 
-  // ── The great hall, shared by scenes 2, 3 and 5 ─────────────────────────────
-  // cold: 0 = warm torchlight, 1 = the torches have turned violet. The far wall is at depth 0.75.
-  function drawHall(gy, cold) {
-    const flame = csMix([255, 156, 62], [132, 96, 255], cold);
-    csFill([[0, '#0c0718'], [0.5, '#1f1432'], [1, '#0a0614']]);
-    csDepth(0.75);
-    const ww = Math.min(csW * 1.1, 980), top = gy - csH * 0.78;
-    csArt('hallback', csW / 2 - ww / 2, top, ww, gy - top, (g, w, h) => {
-      csBricks(g, 0, 0, w, h, 24, [52, 40, 74], 7);
-      const m = g.createLinearGradient(0, 0, 0, h);
-      m.addColorStop(0, 'rgba(6,3,14,0.9)'); m.addColorStop(0.6, 'rgba(6,3,14,0.25)'); m.addColorStop(1, 'rgba(6,3,14,0.5)');
-      g.fillStyle = m; g.fillRect(0, 0, w, h);
-      // Tall window behind the throne
-      g.fillStyle = '#1a0f24'; csArchPath(g, w / 2, h * 0.78, 250, h * 0.66); g.fill();
-      const wg = g.createLinearGradient(0, h * 0.1, 0, h * 0.78);
-      wg.addColorStop(0, '#7a1c44'); wg.addColorStop(1, '#2c0c2c');
-      g.fillStyle = wg; csArchPath(g, w / 2, h * 0.77, 222, h * 0.63); g.fill();
-      g.fillStyle = '#1a0f24';
-      [-56, 0, 56].forEach(o => g.fillRect(w / 2 + o - 4, h * 0.14, 8, h * 0.64));
-      [0.34, 0.54].forEach(o => g.fillRect(w / 2 - 111, h * o, 222, 8));
-    });
-    csGlow(csW / 2, gy - 250, 300, csMix([190, 50, 110], [120, 80, 255], cold), 0.35);
-    csDepth(1);
-    // Floor, carpet and steps
-    csArt('hallfloor', -csW * 0.2, gy - 4, csW * 1.4, csH * 0.6, (g, w, h) => {
-      const m = g.createLinearGradient(0, 0, 0, h);
-      m.addColorStop(0, '#3a2c50'); m.addColorStop(0.5, '#1c1430'); m.addColorStop(1, '#0a0614');
-      g.fillStyle = m; g.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(8,4,18,0.65)'; g.lineWidth = 2;
-      for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(w / 2 + i * 34, 0); g.lineTo(w / 2 + i * 150, h); g.stroke(); }
-      for (let i = 1; i < 9; i++) { const y = Math.pow(i / 9, 1.8) * h; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-      const c = g.createLinearGradient(0, 0, 0, h);
-      c.addColorStop(0, '#8a1630'); c.addColorStop(1, '#3c0a1c');
-      g.fillStyle = '#b8863a'; g.beginPath(); g.moveTo(w / 2 - 62, 0); g.lineTo(w / 2 + 62, 0); g.lineTo(w / 2 + 226, h); g.lineTo(w / 2 - 226, h); g.closePath(); g.fill();
-      g.fillStyle = c; g.beginPath(); g.moveTo(w / 2 - 56, 0); g.lineTo(w / 2 + 56, 0); g.lineTo(w / 2 + 206, h); g.lineTo(w / 2 - 206, h); g.closePath(); g.fill();
-    });
-    csArt('dais', csW / 2 - 200, gy - 46, 400, 60, (g, w, h) => {
-      [[70, 0, '#5d4a78'], [36, 18, '#4d3c66'], [0, 36, '#3e3054']].forEach(d => {
-        g.fillStyle = d[2]; g.fillRect(d[0], d[1], 400 - d[0] * 2, 20);
-        g.fillStyle = 'rgba(255,220,255,0.14)'; g.fillRect(d[0], d[1], 400 - d[0] * 2, 3);
-      });
-      g.fillStyle = '#8a1630'; g.fillRect(146, 0, 108, 60);
-      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(146, 17, 108, 3); g.fillRect(146, 35, 108, 3);
-    });
-    // Pillars, banners and torches, nearer pairs further out
-    [[190, 0.62], [300, 0.85], [450, 1.2], [650, 1.6]].forEach((p, i) => {
-      const w = 54 * p[1], foot = gy + (p[1] - 0.62) * 150, h = csH * 1.2;
-      if (p[0] - w > csW * 0.62) return;
-      csArt('pillar' + i, csW / 2 - p[0] - w, foot - h, w * 2, h + 20 * p[1], (g, aw, ah) => {
-        csBricks(g, w * 0.5, 0, w, ah - 20 * p[1], 26 * p[1], [82, 66, 108], 50 + i);
-        const e = g.createLinearGradient(w * 0.5, 0, w * 1.5, 0);
-        e.addColorStop(0, 'rgba(0,0,0,0.6)'); e.addColorStop(0.6, 'rgba(0,0,0,0.05)'); e.addColorStop(1, 'rgba(0,0,0,0.4)');
-        g.fillStyle = e; g.fillRect(w * 0.5, 0, w, ah);
-        g.fillStyle = '#4a3a62'; g.fillRect(w * 0.3, ah - 34 * p[1], w * 1.4, 34 * p[1]);
-      });
-      csArt('pillarR' + i, csW / 2 + p[0] - w, foot - h, w * 2, h + 20 * p[1], (g, aw, ah) => {
-        csBricks(g, w * 0.5, 0, w, ah - 20 * p[1], 26 * p[1], [82, 66, 108], 60 + i);
-        const e = g.createLinearGradient(w * 0.5, 0, w * 1.5, 0);
-        e.addColorStop(0, 'rgba(0,0,0,0.4)'); e.addColorStop(0.4, 'rgba(0,0,0,0.05)'); e.addColorStop(1, 'rgba(0,0,0,0.6)');
-        g.fillStyle = e; g.fillRect(w * 0.5, 0, w, ah);
-        g.fillStyle = '#4a3a62'; g.fillRect(w * 0.3, ah - 34 * p[1], w * 1.4, 34 * p[1]);
-      });
-      [-1, 1].forEach(sd => {
-        const x = csW / 2 + sd * p[0], e = CS_ELEMENTS[i * 2 + (sd > 0 ? 1 : 0)], bw = w * 0.5, by = foot - 330 * p[1], sway = Math.sin(csSec * 1.1 + i + sd) * 3;
-        csCtx.fillStyle = csRgb(csMix(e.c, [30, 10, 30], 0.45), 1);
-        csCtx.beginPath(); csCtx.moveTo(x - bw / 2, by); csCtx.lineTo(x + bw / 2, by); csCtx.lineTo(x + bw / 2 + sway, by + 116 * p[1]); csCtx.lineTo(x + sway, by + 98 * p[1]); csCtx.lineTo(x - bw / 2 + sway, by + 116 * p[1]); csCtx.closePath(); csCtx.fill();
-        csCtx.fillStyle = csRgb(e.c, 1);
-        csCtx.beginPath(); csCtx.arc(x + sway * 0.4, by + 44 * p[1], bw * 0.2, 0, Math.PI * 2); csCtx.fill();
-        // Torch
-        const ty = foot - 158 * p[1], f = 0.82 + 0.18 * Math.sin(csSec * 9 + i * 2 + sd), z = p[1];
-        csGlow(x, ty - 12 * z, 170 * z, flame, 0.6 * f);
-        csCtx.fillStyle = '#2a1a16'; csCtx.fillRect(x - 5 * z, ty, 10 * z, 30 * z); csCtx.fillRect(x - 11 * z, ty - 4 * z, 22 * z, 7 * z);
-        [[9, 34, flame], [6, 23, csMix(flame, [255, 230, 150], 0.6)], [3, 12, [255, 250, 226]]].forEach((q, n) => {
-          csCtx.fillStyle = csRgb(q[2], 0.95);
-          csCtx.beginPath(); csCtx.moveTo(x - q[0] * z, ty - 4 * z); csCtx.quadraticCurveTo(x - q[0] * z, ty - q[1] * z * 0.6, x + Math.sin(csSec * 7 + i + n) * 4 * z, ty - (4 + q[1] * f) * z);
-          csCtx.quadraticCurveTo(x + q[0] * z, ty - q[1] * z * 0.6, x + q[0] * z, ty - 4 * z); csCtx.closePath(); csCtx.fill();
-        });
-        csDrift(5, i * 9 + sd * 3, x - 14 * z, ty - 130 * z, 28 * z, 120 * z, 0, -46, flame, 3 * z, 0.9);
-      });
-    });
-  }
-  function drawThrone(x, y, s) {
-    csArt('throne' + s, x - 90 * s, y - 214 * s, 180 * s, 216 * s, (g, w, h) => {
-      g.scale(s, s);
-      g.fillStyle = '#170c1f';
-      [[-52, 0.3], [-28, 0.7], [0, 1], [28, 0.7], [52, 0.3]].forEach(p => {
-        g.beginPath(); g.moveTo(90 + p[0] - 16, 90); g.lineTo(90 + p[0], 70 - p[1] * 68); g.lineTo(90 + p[0] + 16, 90); g.closePath(); g.fill();
-      });
-      csBricks(g, 24, 74, 132, 140, 20, [46, 28, 56], 90);
-      g.fillStyle = '#5c1024'; g.fillRect(46, 92, 88, 110);
-      g.fillStyle = 'rgba(255,90,90,0.16)'; g.fillRect(46, 92, 88, 4);
-      csBricks(g, 6, 140, 30, 74, 18, [66, 44, 76], 91); csBricks(g, 144, 140, 30, 74, 18, [66, 44, 76], 92);
-      g.fillStyle = '#b8863a'; g.fillRect(4, 134, 34, 7); g.fillRect(142, 134, 34, 7); g.fillRect(24, 72, 132, 4);
-    });
-  }
   // Two rows of wizards along the carpet
   function drawCrowd(gy, part, moving) {
     for (let r = 0; r < 4; r++) {
@@ -173,8 +78,8 @@
   function drawHallScene(t, s) {
     const gy = csH * (csTall ? 0.48 : 0.53), k = csInOut(csRange(s, 0.6, 9.5));
     csCam(0, csLerp(-90, 10, csInOut(csRange(s, 0, 4))), csLerp(1, 1.16, csInOut(t)), 0, 0);
-    drawHall(gy, 0);
-    drawThrone(csW / 2, gy - 44, 1);
+    csHall(gy, 0);
+    csThrone(csW / 2, gy - 44, 1);
     csGlow(csW / 2, gy - 130, 130, [10, 2, 16], 0.9);
     drawCrowd(gy, 0, false);
     const moving = s > 0.6 && s < 9.5, px = csLerp(csTall ? 6.4 : 6, 3.4, k), y = csLerp(csH * (csTall ? 0.7 : 0.86), gy + 62, k);
@@ -187,11 +92,11 @@
   function drawThroneScene(t, s) {
     const gy = csH * (csTall ? 0.56 : 0.66), wake = csInOut(csRange(s, 1.2, 3.4)), loop = csInOut(csRange(s, 8.6, 10.6));
     csCam(0, csLerp(-20, csTall ? -40 : -70, csInOut(t)), csLerp(1.05, csTall ? 1.4 : 1.5, csInOut(csRange(s, 0, 12))), 0, 1.6 * wake);
-    drawHall(gy, 0);
+    csHall(gy, 0);
     const x = csW / 2, y = gy - 44;
     csDial(x, y - 120, 190, [255, 206, 130], 0.55 * loop, -csSec * 0.3);
     csGlow(x, y - 90, 380, [255, 170, 80], 0.42 * wake);
-    drawThrone(x, y, 1.15);
+    csThrone(x, y, 1.15);
     // He leans out of the shadow, then bows to his guests
     const bow = csInOut(csRange(s, 5, 5.8)) * (1 - csInOut(csRange(s, 6.6, 7.6)));
     csShaft(x, y - 420, 60, 250, 430, 0, [255, 214, 150], 0.3 * wake);
@@ -314,10 +219,10 @@
     const gy = csH * (csTall ? 0.52 : 0.6), see = 2.4, after = s - see;
     const cold = csInOut(csRange(s, see, see + 0.7)), push = csInOut(csRange(s, see + 0.3, 8.4));
     csCam(0, csLerp(-20, -gy * 0.2, push), csLerp(1.02, csTall ? 1.42 : 1.55, push), 0, after > 0 ? 5 * Math.exp(-after * 3) : 0);
-    drawHall(gy, cold);
+    csHall(gy, cold);
     const x = csW / 2, y = gy - 44, p = 4.6;
     csGlow(x, y - 90, 380, csMix([255, 170, 80], [120, 84, 255], cold), 0.45);
-    drawThrone(x, y, 1);
+    csThrone(x, y, 1);
     csFig('dark', '', DARK, x, y + 2, p, {});
     // His arm goes up, stops, and slowly comes down again. The hand is empty.
     const lift = csInOut(csRange(s, 0.9, 1.9)) * (1 - 0.75 * csInOut(csRange(s, 4.4, 7)));
@@ -379,24 +284,24 @@
 
   const SCENES = [
     { d: 11.5, draw: drawGates, snd: 'throne_1', fadeIn: 1.2, caps: [
-      [0.06, 0.44, 'They were all cheering.  You asked what for.'],
-      [0.52, 0.92, 'Nobody was quite sure.'] ] },
+      [0.065, 0.427, 'They were all cheering.  You asked what for.'],
+      [0.535, 0.813, 'Nobody was quite sure.'] ] },
     { d: 11, draw: drawHallScene, snd: 'throne_2', caps: [
-      [0.06, 0.47, 'There were hundreds of them.  Some of them had the same face.'],
-      [0.54, 0.92, 'You decided not to stare.'] ] },
+      [0.059, 0.533, 'There were hundreds of them.  Some of them had the same face.'],
+      [0.559, 0.880, 'You decided not to stare.'] ] },
     { d: 13.5, draw: drawThroneScene, snd: 'throne_3', caps: [
-      [0.05, 0.33, 'At the far end sat the Game Master.  Nobody had ever seen under the hood.'],
-      [0.38, 0.62, '“Welcome, all of you...'],
-      [0.66, 0.96, '...to the first day of the League!”'] ] },
+      [0.026, 0.459, 'At the far end sat the Game Master.  Nobody had ever seen under the hood.'],
+      [0.463, 0.666, '“Welcome, all of you...'],
+      [0.678, 0.904, '...to the first day of the League!”'] ] },
     { d: 14, draw: drawGatekeepers, snd: 'throne_4', caps: [
-      [0.05, 0.44, '“Each leader holds a badge.  Go and win yours.'],
-      [0.54, 0.95, 'Then come and beat me, and all of this is yours.”'] ] },
+      [0.046, 0.376, '“Each leader holds a badge.  Go and win yours.'],
+      [0.539, 0.876, 'Then come and beat me, and all of this is yours.”'] ] },
     { d: 9.5, draw: drawPause, snd: 'throne_5', caps: [
-      [0.03, 0.2, '“Now, let us...”'],
-      [0.56, 0.95, '“Where did you get that?”'] ] },
+      [0.016, 0.284, '“Now, let us...”'],
+      [0.553, 0.841, '“Where did you get that?”'] ] },
     { d: 10.5, draw: drawBegin, snd: 'throne_6', fadeOut: 1, caps: [
-      [0.08, 0.42, 'The bell rang.  Everyone ran.'],
-      [0.6, 0.94, 'He was still looking at you.'] ] },
+      [0.129, 0.477, 'The bell rang.  Everyone ran.'],
+      [0.605, 0.896, 'He was still looking at you.'] ] },
   ];
 
   window.playThroneRoomCutscene = function (onComplete) {

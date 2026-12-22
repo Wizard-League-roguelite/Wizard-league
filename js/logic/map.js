@@ -134,8 +134,14 @@ function showRunVictory() {
   sendRunAnalytics('win');
 
   // Unlock the Mistgate on non-sandbox wins (Game Master defeated)
+  let showEnding = false;
   if (!sandboxMode) {
     const _vm = getMeta();
+    if (!_vm.seenEnding && typeof playEndingCutscene === 'function') {
+      _vm.seenEnding = true;
+      saveMeta();
+      showEnding = true;
+    }
     if (!_vm.darkOneDefeated) {
       _vm.darkOneDefeated = true;
       saveMeta();
@@ -160,8 +166,17 @@ function showRunVictory() {
       `</div>`;
   }
 
-  showScreen('run-victory-screen');
-  _startVictoryCanvas();
+  const showResults = () => {
+    showScreen('run-victory-screen');
+    _startVictoryCanvas();
+  };
+  // The first win ends with the staff being planted, then the results
+  if (showEnding) {
+    musicStopAll();
+    playEndingCutscene(showResults);
+  } else {
+    showResults();
+  }
 }
 
 function _startVictoryCanvas() {

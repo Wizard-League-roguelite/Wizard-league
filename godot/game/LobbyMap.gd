@@ -2831,7 +2831,7 @@ func _lobbyHover(e = null):
 		return
 	var r = canvas.getBoundingClientRect()
 	var mx = (e.clientX - JS.un(r.get("left"))) * (canvas.width / float(r.width))
-	var my = (e.clientY - JS.un(r.get("top"))) * (canvas.height / float(r.height))
+	var my = (e.clientY - r.get("top")) * (canvas.height / float(r.height))
 	var W = canvas.width
 	var H = canvas.height
 	hit[0] = null
@@ -2904,7 +2904,7 @@ func _lobbyClick(e = null):
 		return
 	var r = canvas.getBoundingClientRect()
 	var mx = (e.clientX - JS.un(r.get("left"))) * (canvas.width / float(r.width))
-	var my = (e.clientY - JS.un(r.get("top"))) * (canvas.height / float(r.height))
+	var my = (e.clientY - r.get("top")) * (canvas.height / float(r.height))
 	var W = canvas.width
 	var H = canvas.height
 	# Refresh-bg button

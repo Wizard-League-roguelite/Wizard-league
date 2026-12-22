@@ -9,7 +9,8 @@
 //
 //   csPlay(scenes, onDone)   scenes: [{ d: seconds, caps: [[from, to, text]], draw(t, s) }]
 //                            t = 0..1 through the scene, s = seconds into the scene
-//                            optional: fadeIn, fadeOut (seconds), fadeCol, snd (its clip, see cutsceneAudio.js)
+//                            optional: fadeIn, fadeOut (seconds), fadeCol, snd (its clip, see cutsceneAudio.js),
+//                            keep: true when it carries on in the same place as the scene before
 //   Tap, click or any key: next scene.  Skip button or Escape: end the cutscene.
 
 let csCtx  = null;
@@ -476,15 +477,15 @@ function csPortal(x, base, h, power, vines) {
 }
 
 // The staff on its own, standing with its foot at (x, y) before it is turned. len: its full length.
-// rot turns it around its middle. The orb glows; glow: 0..1
-function csStaff(x, y, len, rot, glow) {
-  const u = len / 29, ctx = csCtx;
+// rot turns it around its middle. The orb glows; glow: 0..1; col: the orb's colour, violet if left out
+function csStaff(x, y, len, rot, glow, col) {
+  const u = len / 29, ctx = csCtx, c = col || [220, 150, 255];
   ctx.save();
   ctx.translate(x, y - len / 2); ctx.rotate(rot || 0);
-  if (glow > 0) csGlow(0, -len / 2 - u, u * 26, [220, 150, 255], glow);
+  if (glow > 0) csGlow(0, -len / 2 - u, u * 26, c, glow);
   ctx.fillStyle = '#8a5a2c'; ctx.fillRect(-u / 2, -len / 2, u, len);
   ctx.fillStyle = '#c98e4e'; ctx.fillRect(-u / 2, -len / 2, u * 0.35, len);
-  ctx.fillStyle = '#f2ccff'; ctx.fillRect(-u, -len / 2 - u * 2, u * 2, u * 2);
+  ctx.fillStyle = csRgb(csMix(c, [255, 255, 255], 0.45), 1); ctx.fillRect(-u, -len / 2 - u * 2, u * 2, u * 2);
   ctx.fillStyle = '#fff4ff'; ctx.fillRect(-u * 0.5, -len / 2 - u * 1.5, u, u);
   ctx.restore();
 }
@@ -600,8 +601,8 @@ function _csTick(now) {
   const v = csCtx.createRadialGradient(csW / 2, csH / 2, Math.min(csW, csH) * 0.35, csW / 2, csH / 2, Math.max(csW, csH) * 0.72);
   v.addColorStop(0, 'rgba(2,1,8,0)'); v.addColorStop(1, 'rgba(2,1,8,0.62)');
   csCtx.fillStyle = v; csCtx.fillRect(0, 0, csW, csH);
-  const fade = Math.max(1 - csRange(_csT, 0, sc.fadeIn === undefined ? 0.7 : sc.fadeIn),
-                        csRange(_csT, sc.d - (sc.fadeOut === undefined ? 0.6 : sc.fadeOut), sc.d));
+  const fi = sc.fadeIn === undefined ? 0.7 : sc.fadeIn, fo = sc.fadeOut === undefined ? 0.6 : sc.fadeOut;
+  const fade = Math.max(fi > 0 ? 1 - csRange(_csT, 0, fi) : 0, fo > 0 ? csRange(_csT, sc.d - fo, sc.d) : 0);
   if (fade > 0) { csCtx.fillStyle = csRgb(sc.fadeCol || [0, 0, 0], fade); csCtx.fillRect(0, 0, csW, csH); }
   csCtx.fillStyle = '#000';
   csCtx.fillRect(0, 0, csW, csH * 0.045); csCtx.fillRect(0, csH * 0.955, csW, csH * 0.045);
@@ -610,7 +611,8 @@ function _csTick(now) {
 }
 
 function _csGoto(i) {
-  _csIdx = i; _csT = 0; _csLayers = {};
+  _csIdx = i; _csT = 0;
+  if (!_csScenes[i].keep) _csLayers = {};
   csaScene(_csScenes[i].snd);
 }
 

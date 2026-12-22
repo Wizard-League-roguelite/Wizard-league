@@ -25,8 +25,8 @@ func _boot():
 			"snd": "throne_1",
 			"fadeIn": 1.2,
 			"caps": [
-				[0.06, 0.44, "They were all cheering.  You asked what for."],
-				[0.52, 0.92, "Nobody was quite sure."],
+				[0.065, 0.427, "They were all cheering.  You asked what for."],
+				[0.535, 0.813, "Nobody was quite sure."],
 			],
 		},
 		{
@@ -34,8 +34,8 @@ func _boot():
 			"draw": drawHallScene,
 			"snd": "throne_2",
 			"caps": [
-				[0.06, 0.47, "There were hundreds of them.  Some of them had the same face."],
-				[0.54, 0.92, "You decided not to stare."],
+				[0.059, 0.533, "There were hundreds of them.  Some of them had the same face."],
+				[0.559, 0.88, "You decided not to stare."],
 			],
 		},
 		{
@@ -43,9 +43,9 @@ func _boot():
 			"draw": drawThroneScene,
 			"snd": "throne_3",
 			"caps": [
-				[0.05, 0.33, "At the far end sat the Game Master.  Nobody had ever seen under the hood."],
-				[0.38, 0.62, "“Welcome, all of you..."],
-				[0.66, 0.96, "...to the first day of the League!”"],
+				[0.026, 0.459, "At the far end sat the Game Master.  Nobody had ever seen under the hood."],
+				[0.463, 0.666, "“Welcome, all of you..."],
+				[0.678, 0.904, "...to the first day of the League!”"],
 			],
 		},
 		{
@@ -53,22 +53,22 @@ func _boot():
 			"draw": drawGatekeepers,
 			"snd": "throne_4",
 			"caps": [
-				[0.05, 0.44, "“Each leader holds a badge.  Go and win yours."],
-				[0.54, 0.95, "Then come and beat me, and all of this is yours.”"],
+				[0.046, 0.376, "“Each leader holds a badge.  Go and win yours."],
+				[0.539, 0.876, "Then come and beat me, and all of this is yours.”"],
 			],
 		},
 		{
 			"d": 9.5,
 			"draw": drawPause,
 			"snd": "throne_5",
-			"caps": [[0.03, 0.2, "“Now, let us...”"], [0.56, 0.95, "“Where did you get that?”"]],
+			"caps": [[0.016, 0.284, "“Now, let us...”"], [0.553, 0.841, "“Where did you get that?”"]],
 		},
 		{
 			"d": 10.5,
 			"draw": drawBegin,
 			"snd": "throne_6",
 			"fadeOut": 1,
-			"caps": [[0.08, 0.42, "The bell rang.  Everyone ran."], [0.6, 0.94, "He was still looking at you."]],
+			"caps": [[0.129, 0.477, "The bell rang.  Everyone ran."], [0.605, 0.896, "He was still looking at you."]],
 		},
 	]
 
@@ -145,187 +145,6 @@ func drawGates(t = null, s = null):
 		})
 	CutsceneKit.csDrift(26, 9, 0, gy - 240, CutsceneKit.csW, 420, 6, -20, [255, 190, 110], 4, 0.8)
 
-# ── The great hall, shared by scenes 2, 3 and 5 ─────────────────────────────
-# cold: 0 = warm torchlight, 1 = the torches have turned violet. The far wall is at depth 0.75.
-func drawHall(gy = null, cold = null):
-	var flame = CutsceneKit.csMix([255, 156, 62], [132, 96, 255], cold)
-	CutsceneKit.csFill([[0, "#0c0718"], [0.5, "#1f1432"], [1, "#0a0614"]])
-	CutsceneKit.csDepth(0.75)
-	var ww = min(CutsceneKit.csW * 1.1, 980)
-	var top = gy - (CutsceneKit.csH * 0.78)
-	var _fn3 = func(g = null, w = null, h = null):
-		CutsceneKit.csBricks(g, 0, 0, w, h, 24, [52, 40, 74], 7)
-		var m = g.createLinearGradient(0, 0, 0, h)
-		m.addColorStop(0, "rgba(6,3,14,0.9)")
-		m.addColorStop(0.6, "rgba(6,3,14,0.25)")
-		m.addColorStop(1, "rgba(6,3,14,0.5)")
-		g.fillStyle = m
-		g.fillRect(0, 0, w, h)
-		# Tall window behind the throne
-		g.fillStyle = "#1a0f24"
-		CutsceneKit.csArchPath(g, w / 2.0, h * 0.78, 250, h * 0.66)
-		g.fill()
-		var wg = g.createLinearGradient(0, h * 0.1, 0, h * 0.78)
-		wg.addColorStop(0, "#7a1c44")
-		wg.addColorStop(1, "#2c0c2c")
-		g.fillStyle = wg
-		CutsceneKit.csArchPath(g, w / 2.0, h * 0.77, 222, h * 0.63)
-		g.fill()
-		g.fillStyle = "#1a0f24"
-		for o in JS.iter([-56, 0, 56]):
-			g.fillRect(((w / 2.0) + o) - 4, h * 0.14, 8, h * 0.64)
-		for o in JS.iter([0.34, 0.54]):
-			g.fillRect((w / 2.0) - 111, h * o, 222, 8)
-	CutsceneKit.csArt("hallback", (CutsceneKit.csW / 2.0) - (ww / 2.0), top, ww, gy - top, _fn3)
-	CutsceneKit.csGlow(CutsceneKit.csW / 2.0, gy - 250, 300, CutsceneKit.csMix([190, 50, 110], [120, 80, 255], cold), 0.35)
-	CutsceneKit.csDepth(1)
-	# Floor, carpet and steps
-	var _fn4 = func(g = null, w = null, h = null):
-		var m = g.createLinearGradient(0, 0, 0, h)
-		m.addColorStop(0, "#3a2c50")
-		m.addColorStop(0.5, "#1c1430")
-		m.addColorStop(1, "#0a0614")
-		g.fillStyle = m
-		g.fillRect(0, 0, w, h)
-		g.strokeStyle = "rgba(8,4,18,0.65)"
-		g.lineWidth = 2
-		for i in range(-14, 14 + 1):
-			g.beginPath()
-			g.moveTo((w / 2.0) + (i * 34), 0)
-			g.lineTo((w / 2.0) + (i * 150), h)
-			g.stroke()
-		for i in range(1, 9):
-			var y = pow(i / 9.0, 1.8) * h
-			g.beginPath()
-			g.moveTo(0, y)
-			g.lineTo(w, y)
-			g.stroke()
-		var c = g.createLinearGradient(0, 0, 0, h)
-		c.addColorStop(0, "#8a1630")
-		c.addColorStop(1, "#3c0a1c")
-		g.fillStyle = "#b8863a"
-		g.beginPath()
-		g.moveTo((w / 2.0) - 62, 0)
-		g.lineTo((w / 2.0) + 62, 0)
-		g.lineTo((w / 2.0) + 226, h)
-		g.lineTo((w / 2.0) - 226, h)
-		g.closePath()
-		g.fill()
-		g.fillStyle = c
-		g.beginPath()
-		g.moveTo((w / 2.0) - 56, 0)
-		g.lineTo((w / 2.0) + 56, 0)
-		g.lineTo((w / 2.0) + 206, h)
-		g.lineTo((w / 2.0) - 206, h)
-		g.closePath()
-		g.fill()
-	CutsceneKit.csArt("hallfloor", (-CutsceneKit.csW) * 0.2, gy - 4, CutsceneKit.csW * 1.4, CutsceneKit.csH * 0.6, _fn4)
-	var _fn5 = func(g = null, w = null, h = null):
-		for d in JS.iter([[70, 0, "#5d4a78"], [36, 18, "#4d3c66"], [0, 36, "#3e3054"]]):
-			g.fillStyle = JS.idx(d, 2)
-			g.fillRect(JS.idx(d, 0), JS.idx(d, 1), 400 - (JS.un(JS.idx(d, 0)) * 2), 20)
-			g.fillStyle = "rgba(255,220,255,0.14)"
-			g.fillRect(JS.idx(d, 0), JS.idx(d, 1), 400 - (JS.un(JS.idx(d, 0)) * 2), 3)
-		g.fillStyle = "#8a1630"
-		g.fillRect(146, 0, 108, 60)
-		g.fillStyle = "rgba(0,0,0,0.3)"
-		g.fillRect(146, 17, 108, 3)
-		g.fillRect(146, 35, 108, 3)
-	CutsceneKit.csArt("dais", (CutsceneKit.csW / 2.0) - 200, gy - 46, 400, 60, _fn5)
-	# Pillars, banners and torches, nearer pairs further out
-	var _arr6 = JS.iter([[190, 0.62], [300, 0.85], [450, 1.2], [650, 1.6]])
-	for i in range(len(_arr6)):
-		var p = _arr6[i]
-		var w = 54 * JS.un(JS.idx(p, 1))
-		var foot = gy + ((JS.un(JS.idx(p, 1)) - 0.62) * 150)
-		var h = CutsceneKit.csH * 1.2
-		if (JS.un(JS.idx(p, 0)) - w) > (CutsceneKit.csW * 0.62):
-			continue
-		var _fn7 = func(g = null, aw = null, ah = null):
-			CutsceneKit.csBricks(g, w * 0.5, 0, w, ah - (20 * JS.un(JS.idx(p, 1))), 26 * JS.un(JS.idx(p, 1)), [82, 66, 108], 50 + i)
-			var e = g.createLinearGradient(w * 0.5, 0, w * 1.5, 0)
-			e.addColorStop(0, "rgba(0,0,0,0.6)")
-			e.addColorStop(0.6, "rgba(0,0,0,0.05)")
-			e.addColorStop(1, "rgba(0,0,0,0.4)")
-			g.fillStyle = e
-			g.fillRect(w * 0.5, 0, w, ah)
-			g.fillStyle = "#4a3a62"
-			g.fillRect(w * 0.3, ah - (34 * JS.un(JS.idx(p, 1))), w * 1.4, 34 * JS.un(JS.idx(p, 1)))
-		CutsceneKit.csArt("pillar" + JS.s(i), ((CutsceneKit.csW / 2.0) - JS.un(JS.idx(p, 0))) - w, foot - h, w * 2, h + (20 * JS.un(JS.idx(p, 1))), _fn7)
-		var _fn8 = func(g = null, aw = null, ah = null):
-			CutsceneKit.csBricks(g, w * 0.5, 0, w, ah - (20 * JS.un(JS.idx(p, 1))), 26 * JS.un(JS.idx(p, 1)), [82, 66, 108], 60 + i)
-			var e = g.createLinearGradient(w * 0.5, 0, w * 1.5, 0)
-			e.addColorStop(0, "rgba(0,0,0,0.4)")
-			e.addColorStop(0.4, "rgba(0,0,0,0.05)")
-			e.addColorStop(1, "rgba(0,0,0,0.6)")
-			g.fillStyle = e
-			g.fillRect(w * 0.5, 0, w, ah)
-			g.fillStyle = "#4a3a62"
-			g.fillRect(w * 0.3, ah - (34 * JS.un(JS.idx(p, 1))), w * 1.4, 34 * JS.un(JS.idx(p, 1)))
-		CutsceneKit.csArt("pillarR" + JS.s(i), ((CutsceneKit.csW / 2.0) + JS.un(JS.idx(p, 0))) - w, foot - h, w * 2, h + (20 * JS.un(JS.idx(p, 1))), _fn8)
-		for sd in JS.iter([-1, 1]):
-			var x = (CutsceneKit.csW / 2.0) + (sd * JS.un(JS.idx(p, 0)))
-			var e = JS.idx(CutsceneKit.CS_ELEMENTS, (i * 2) + (1 if sd > 0 else 0))
-			var bw = w * 0.5
-			var by = foot - (330 * JS.un(JS.idx(p, 1)))
-			var sway = sin(((CutsceneKit.csSec * 1.1) + i) + sd) * 3
-			CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(CutsceneKit.csMix(e.get("c"), [30, 10, 30], 0.45), 1)
-			CutsceneKit.csCtx.beginPath()
-			CutsceneKit.csCtx.moveTo(x - (bw / 2.0), by)
-			CutsceneKit.csCtx.lineTo(x + (bw / 2.0), by)
-			CutsceneKit.csCtx.lineTo((x + (bw / 2.0)) + sway, by + (116 * JS.un(JS.idx(p, 1))))
-			CutsceneKit.csCtx.lineTo(x + sway, by + (98 * JS.un(JS.idx(p, 1))))
-			CutsceneKit.csCtx.lineTo((x - (bw / 2.0)) + sway, by + (116 * JS.un(JS.idx(p, 1))))
-			CutsceneKit.csCtx.closePath()
-			CutsceneKit.csCtx.fill()
-			CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(e.get("c"), 1)
-			CutsceneKit.csCtx.beginPath()
-			CutsceneKit.csCtx.arc(x + (sway * 0.4), by + (44 * JS.un(JS.idx(p, 1))), bw * 0.2, 0, PI * 2)
-			CutsceneKit.csCtx.fill()
-			# Torch
-			var ty = foot - (158 * JS.un(JS.idx(p, 1)))
-			var f = 0.82 + (0.18 * sin(((CutsceneKit.csSec * 9) + (i * 2)) + sd))
-			var z = JS.idx(p, 1)
-			CutsceneKit.csGlow(x, ty - (12 * z), 170 * z, flame, 0.6 * f)
-			CutsceneKit.csCtx.fillStyle = "#2a1a16"
-			CutsceneKit.csCtx.fillRect(x - (5 * z), ty, 10 * z, 30 * z)
-			CutsceneKit.csCtx.fillRect(x - (11 * z), ty - (4 * z), 22 * z, 7 * z)
-			var _arr9 = JS.iter([[9, 34, flame], [6, 23, CutsceneKit.csMix(flame, [255, 230, 150], 0.6)], [3, 12, [255, 250, 226]]])
-			for n in range(len(_arr9)):
-				var q = _arr9[n]
-				CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(JS.idx(q, 2), 0.95)
-				CutsceneKit.csCtx.beginPath()
-				CutsceneKit.csCtx.moveTo(x - (JS.un(JS.idx(q, 0)) * z), ty - (4 * z))
-				CutsceneKit.csCtx.quadraticCurveTo(x - (JS.un(JS.idx(q, 0)) * z), ty - ((JS.un(JS.idx(q, 1)) * z) * 0.6), x + ((sin(((CutsceneKit.csSec * 7) + i) + n) * 4) * z), ty - ((4 + (JS.un(JS.idx(q, 1)) * f)) * z))
-				CutsceneKit.csCtx.quadraticCurveTo(x + (JS.un(JS.idx(q, 0)) * z), ty - ((JS.un(JS.idx(q, 1)) * z) * 0.6), x + (JS.un(JS.idx(q, 0)) * z), ty - (4 * z))
-				CutsceneKit.csCtx.closePath()
-				CutsceneKit.csCtx.fill()
-			CutsceneKit.csDrift(5, (i * 9) + (sd * 3), x - (14 * z), ty - (130 * z), 28 * z, 120 * z, 0, -46, flame, 3 * z, 0.9)
-
-func drawThrone(x = null, y = null, s = null):
-	var _fn10 = func(g = null, w = null, h = null):
-		g.scale(s, s)
-		g.fillStyle = "#170c1f"
-		for p in JS.iter([[-52, 0.3], [-28, 0.7], [0, 1], [28, 0.7], [52, 0.3]]):
-			g.beginPath()
-			g.moveTo((90 + JS.un(JS.idx(p, 0))) - 16, 90)
-			g.lineTo(90 + JS.un(JS.idx(p, 0)), 70 - (JS.un(JS.idx(p, 1)) * 68))
-			g.lineTo((90 + JS.un(JS.idx(p, 0))) + 16, 90)
-			g.closePath()
-			g.fill()
-		CutsceneKit.csBricks(g, 24, 74, 132, 140, 20, [46, 28, 56], 90)
-		g.fillStyle = "#5c1024"
-		g.fillRect(46, 92, 88, 110)
-		g.fillStyle = "rgba(255,90,90,0.16)"
-		g.fillRect(46, 92, 88, 4)
-		CutsceneKit.csBricks(g, 6, 140, 30, 74, 18, [66, 44, 76], 91)
-		CutsceneKit.csBricks(g, 144, 140, 30, 74, 18, [66, 44, 76], 92)
-		g.fillStyle = "#b8863a"
-		g.fillRect(4, 134, 34, 7)
-		g.fillRect(142, 134, 34, 7)
-		g.fillRect(24, 72, 132, 4)
-	CutsceneKit.csArt("throne" + JS.s(s), x - (90 * s), y - (214 * s), 180 * s, 216 * s, _fn10)
-
 # Two rows of wizards along the carpet
 func drawCrowd(gy = null, part = null, moving = null):
 	for r in range(4):
@@ -347,8 +166,8 @@ func drawHallScene(t = null, s = null):
 	var gy = CutsceneKit.csH * (0.48 if JS.t(CutsceneKit.csTall) else 0.53)
 	var k = CutsceneKit.csInOut(CutsceneKit.csRange(s, 0.6, 9.5))
 	CutsceneKit.csCam(0, CutsceneKit.csLerp(-90, 10, CutsceneKit.csInOut(CutsceneKit.csRange(s, 0, 4))), CutsceneKit.csLerp(1, 1.16, CutsceneKit.csInOut(t)), 0, 0)
-	drawHall(gy, 0)
-	drawThrone(CutsceneKit.csW / 2.0, gy - 44, 1)
+	CutsceneSets.csHall(gy, 0)
+	CutsceneSets.csThrone(CutsceneKit.csW / 2.0, gy - 44, 1)
 	CutsceneKit.csGlow(CutsceneKit.csW / 2.0, gy - 130, 130, [10, 2, 16], 0.9)
 	drawCrowd(gy, 0, false)
 	var moving = (s > 0.6 and s < 9.5)
@@ -364,12 +183,12 @@ func drawThroneScene(t = null, s = null):
 	var wake = CutsceneKit.csInOut(CutsceneKit.csRange(s, 1.2, 3.4))
 	var loop = CutsceneKit.csInOut(CutsceneKit.csRange(s, 8.6, 10.6))
 	CutsceneKit.csCam(0, CutsceneKit.csLerp(-20, (-40 if JS.t(CutsceneKit.csTall) else -70), CutsceneKit.csInOut(t)), CutsceneKit.csLerp(1.05, (1.4 if JS.t(CutsceneKit.csTall) else 1.5), CutsceneKit.csInOut(CutsceneKit.csRange(s, 0, 12))), 0, 1.6 * wake)
-	drawHall(gy, 0)
+	CutsceneSets.csHall(gy, 0)
 	var x = CutsceneKit.csW / 2.0
 	var y = gy - 44
 	CutsceneKit.csDial(x, y - 120, 190, [255, 206, 130], 0.55 * loop, (-CutsceneKit.csSec) * 0.3)
 	CutsceneKit.csGlow(x, y - 90, 380, [255, 170, 80], 0.42 * wake)
-	drawThrone(x, y, 1.15)
+	CutsceneSets.csThrone(x, y, 1.15)
 	# He leans out of the shadow, then bows to his guests
 	var bow = CutsceneKit.csInOut(CutsceneKit.csRange(s, 5, 5.8)) * (1 - CutsceneKit.csInOut(CutsceneKit.csRange(s, 6.6, 7.6)))
 	CutsceneKit.csShaft(x, y - 420, 60, 250, 430, 0, [255, 214, 150], 0.3 * wake)
@@ -479,23 +298,23 @@ func drawGatekeepers(t = null, s = null):
 	CutsceneKit.csCam(camX, 0, 1, 0, 0)
 	CutsceneKit.csFill([[0, "#0b0718"], [0.6, "#22163a"], [1, "#0a0614"]])
 	CutsceneKit.csDepth(0.4)
-	var _fn11 = func(g = null, w = null, h = null):
+	var _fn3 = func(g = null, w = null, h = null):
 		CutsceneKit.csBricks(g, 0, 0, w, h, 34, [44, 34, 64], 33)
 		var m = g.createLinearGradient(0, 0, 0, h)
 		m.addColorStop(0, "rgba(6,3,14,0.92)")
 		m.addColorStop(1, "rgba(6,3,14,0.35)")
 		g.fillStyle = m
 		g.fillRect(0, 0, w, h)
-	CutsceneKit.csArt("pwall", -40, 0, (CutsceneKit.csW + ((gap * 7) * 0.4)) + 80, gy + 10, _fn11)
+	CutsceneKit.csArt("pwall", -40, 0, (CutsceneKit.csW + ((gap * 7) * 0.4)) + 80, gy + 10, _fn3)
 	CutsceneKit.csDepth(1)
 	var f = CutsceneKit.csCtx.createLinearGradient(0, gy - 10, 0, CutsceneKit.csH)
 	f.addColorStop(0, "#382a50")
 	f.addColorStop(1, "#0a0614")
 	CutsceneKit.csCtx.fillStyle = f
 	CutsceneKit.csCtx.fillRect(camX - 60, gy - 10, CutsceneKit.csW + 120, CutsceneKit.csH)
-	var _arr12 = JS.iter(CutsceneKit.CS_ELEMENTS)
-	for i in range(len(_arr12)):
-		var e = _arr12[i]
+	var _arr4 = JS.iter(CutsceneKit.CS_ELEMENTS)
+	for i in range(len(_arr4)):
+		var e = _arr4[i]
 		var x = (CutsceneKit.csW / 2.0) + (i * gap)
 		if abs((x - camX) - (CutsceneKit.csW / 2.0)) > ((CutsceneKit.csW / 2.0) + 260):
 			continue
@@ -538,9 +357,9 @@ func drawGatekeepers(t = null, s = null):
 		CutsceneKit.csCtx.globalAlpha = 1
 	# Badge row fills in as each leader is shown
 	CutsceneKit.csFlat()
-	var _arr13 = JS.iter(CutsceneKit.CS_ELEMENTS)
-	for i in range(len(_arr13)):
-		var e = _arr13[i]
+	var _arr5 = JS.iter(CutsceneKit.CS_ELEMENTS)
+	for i in range(len(_arr5)):
+		var e = _arr5[i]
 		var x = (CutsceneKit.csW / 2.0) + ((i - 3.5) * 34)
 		var y = CutsceneKit.csH * 0.09
 		var on = (i <= near and pos > (i - 0.4))
@@ -564,12 +383,12 @@ func drawPause(t = null, s = null):
 	var cold = CutsceneKit.csInOut(CutsceneKit.csRange(s, see, see + 0.7))
 	var push = CutsceneKit.csInOut(CutsceneKit.csRange(s, see + 0.3, 8.4))
 	CutsceneKit.csCam(0, CutsceneKit.csLerp(-20, (-gy) * 0.2, push), CutsceneKit.csLerp(1.02, (1.42 if JS.t(CutsceneKit.csTall) else 1.55), push), 0, (5 * exp((-after) * 3) if after > 0 else 0))
-	drawHall(gy, cold)
+	CutsceneSets.csHall(gy, cold)
 	var x = CutsceneKit.csW / 2.0
 	var y = gy - 44
 	var p = 4.6
 	CutsceneKit.csGlow(x, y - 90, 380, CutsceneKit.csMix([255, 170, 80], [120, 84, 255], cold), 0.45)
-	drawThrone(x, y, 1)
+	CutsceneSets.csThrone(x, y, 1)
 	CutsceneKit.csFig("dark", "", DARK, x, y + 2, p, {})
 	# His arm goes up, stops, and slowly comes down again. The hand is empty.
 	var lift = CutsceneKit.csInOut(CutsceneKit.csRange(s, 0.9, 1.9)) * (1 - (0.75 * CutsceneKit.csInOut(CutsceneKit.csRange(s, 4.4, 7))))

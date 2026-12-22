@@ -11,12 +11,12 @@ func _boot():
 	RISEN = {"id": "risen", "shade": [12, 8, 34], "k": 0.12, "rim": [255, 210, 140], "side": 1}
 	SCENES = [
 		{
-			"d": 3,
+			"d": 4,
 			"draw": drawName,
 			"snd": "dark_1",
 			"fadeIn": 0.3,
 			"fadeOut": 0.25,
-			"caps": [[0.42, 0.97, "He never carries a staff."]],
+			"caps": [[0.312, 0.988, "He never carries a staff."]],
 		},
 		{
 			"d": 3.4,
@@ -24,15 +24,15 @@ func _boot():
 			"snd": "dark_2",
 			"fadeIn": 0.3,
 			"fadeOut": 0.2,
-			"caps": [[0.36, 0.97, "You know why now."]],
+			"caps": [[0.309, 0.985, "You know why now."]],
 		},
 		{
-			"d": 5,
+			"d": 6,
 			"draw": drawHood,
 			"snd": "dark_3",
 			"fadeIn": 0.05,
 			"fadeOut": 0.35,
-			"caps": [[0.14, 0.92, "“I threw that staff away so I would never have to meet you.”"]],
+			"caps": [[0.092, 0.965, "“I threw that staff away so I would never have to meet you.”"]],
 		},
 	]
 

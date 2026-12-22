@@ -298,8 +298,13 @@ func showRunVictory():
 	BetweenRuns._lastRunPhos = Artifacts.saveRunStats()
 	Analytics.sendRunAnalytics("win")
 	# Unlock the Mistgate on non-sandbox wins (Game Master defeated)
+	var showEnding = false
 	if not JS.t(Constants.sandboxMode):
 		var _vm = Artifacts.getMeta()
+		if not JS.t(_vm.get("seenEnding")):
+			_vm.seenEnding = true
+			Artifacts.saveMeta()
+			showEnding = true
 		if not JS.t(_vm.get("darkOneDefeated")):
 			_vm.darkOneDefeated = true
 			Artifacts.saveMeta()
@@ -309,8 +314,16 @@ func showRunVictory():
 	if JS.t(statsEl):
 		var phos = JS.or_(BetweenRuns._lastRunPhos, 0)
 		statsEl.innerHTML = "<div style=\"color:#aaffaa;font-size:.9rem;text-align:center;margin-bottom:.6rem;letter-spacing:.06em;\">✦ RUN COMPLETE ✦</div>" + "<div style=\"display:grid;grid-template-columns:1fr 1fr;gap:.15rem .8rem;\">" + ("<span style=\"color:#559955;\">Element</span><span style=\"color:#ccffcc;\">" + (JS.or_(State.playerEmoji, "")) + " " + (JS.or_(State.playerElement, "?")) + "</span>") + ("<span style=\"color:#559955;\">Battles</span><span style=\"color:#ccffcc;\">" + JS.s(State.battleNumber) + "</span>") + ("<span style=\"color:#559955;\">Damage Dealt</span><span style=\"color:#ccffcc;\">" + JS.toLocaleString(JS.or_(State._runDmgDealt, 0)) + "</span>") + ("<span style=\"color:#559955;\">Damage Taken</span><span style=\"color:#ccffcc;\">" + JS.toLocaleString(JS.or_(State._runDmgTaken, 0)) + "</span>") + ("<span style=\"color:#559955;\">Gold Earned</span><span style=\"color:#ccffcc;\">" + JS.s(State.player.get("gold")) + "</span>") + ("<span style=\"color:#559955;\">Spells</span><span style=\"color:#ccffcc;\">" + JS.s(len(State.player.get("spellbook"))) + "</span>") + ("<span style=\"color:#559955;\">Phos Earned</span><span style=\"color:#ffdd88;\">✦ " + JS.s(phos) + "</span>") + "</div>"
-	UI.showScreen("run-victory-screen")
-	_startVictoryCanvas()
+	var _fn8 = func():
+		UI.showScreen("run-victory-screen")
+		_startVictoryCanvas()
+	var showResults = _fn8
+	# The first win ends with the staff being planted, then the results
+	if showEnding:
+		Mp3Audio.musicStopAll()
+		EndingCutscene.playEndingCutscene(showResults)
+	else:
+		showResults.call()
 
 func _startVictoryCanvas():
 	var frame = [null]
@@ -328,9 +341,9 @@ func _startVictoryCanvas():
 	var ctx = canvas.getContext("2d")
 	frame[0] = 0
 	stopped[0] = false
-	var _fn8 = func():
+	var _fn9 = func():
 		stopped[0] = true
-	canvas._vcStop = _fn8
+	canvas._vcStop = _fn9
 	# Star positions
 	var stars = [
 		[12, 8],
@@ -353,7 +366,7 @@ func _startVictoryCanvas():
 		[75, 50],
 	]
 	# Confetti particles
-	var _fn9 = func(_u = null, i = null):
+	var _fn10 = func(_u = null, i = null):
 		return {
 			"x": JS.mod(i * 7.5, 160),
 			"y": JS.vrandom() * 90,
@@ -361,19 +374,19 @@ func _startVictoryCanvas():
 			"col": JS.idx(["#ffdd44", "#44ffaa", "#ff88cc", "#88ccff", "#ffaa44"], JS.mod(i, 5)),
 			"phase": (JS.vrandom() * PI) * 2,
 		}
-	var confetti = JS.arrayFrom({"length": 22}, _fn9)
-	var _fn14 = func():
+	var confetti = JS.arrayFrom({"length": 22}, _fn10)
+	var _fn15 = func():
 		if stopped[0]:
 			return
 		# Sky
 		ctx.fillStyle = "#06180a"
 		ctx.fillRect(0, 0, W, H)
 		# Stars
-		var _arr11 = JS.iter(stars)
-		for i in range(len(_arr11)):
-			var _e10 = _arr11[i]
-			var sx = JS.idx(_e10, 0)
-			var sy = JS.idx(_e10, 1)
+		var _arr12 = JS.iter(stars)
+		for i in range(len(_arr12)):
+			var _e11 = _arr12[i]
+			var sx = JS.idx(_e11, 0)
+			var sy = JS.idx(_e11, 1)
 			var twinkle = sin((frame[0] * 0.05) + (i * 1.3))
 			ctx.globalAlpha = 0.4 + (twinkle * 0.3)
 			ctx.fillStyle = "#ffffff"
@@ -412,12 +425,12 @@ func _startVictoryCanvas():
 		ctx.globalAlpha = glow
 		ctx.fillStyle = "#ffdd44"
 		# Cup
-		var _arr12 = JS.iter([[1, 0, 1], [1, 1, 1], [0, 1, 0], [0, 1, 0], [1, 1, 1]])
-		for ry in range(len(_arr12)):
-			var row = _arr12[ry]
-			var _arr13 = JS.iter(row)
-			for cx in range(len(_arr13)):
-				var on = _arr13[cx]
+		var _arr13 = JS.iter([[1, 0, 1], [1, 1, 1], [0, 1, 0], [0, 1, 0], [1, 1, 1]])
+		for ry in range(len(_arr13)):
+			var row = _arr13[ry]
+			var _arr14 = JS.iter(row)
+			for cx in range(len(_arr14)):
+				var on = _arr14[cx]
 				if JS.t(on):
 					ctx.fillRect(trophyX + (cx * 3), trophyY + (ry * 3), 3, 3)
 		ctx.globalAlpha = 1
@@ -447,7 +460,7 @@ func _startVictoryCanvas():
 		ctx.fillRect(0, 0, W, H)
 		frame[0] += 1
 		JS.requestAnimationFrame(drawScene[0])
-	drawScene[0] = _fn14
+	drawScene[0] = _fn15
 	drawScene[0].call()
 
 func victoryBackToLobby():
@@ -482,11 +495,11 @@ func startShopCanvas():
 	var ctx = canvas.getContext("2d")
 	frame[0] = 0
 	stopped[0] = false
-	var _fn15 = func():
+	var _fn16 = func():
 		stopped[0] = true
-	canvas._stop = _fn15
+	canvas._stop = _fn16
 	# Fixed stars with slow swirl orbit
-	var _fn16 = func(_u = null, i = null):
+	var _fn17 = func(_u = null, i = null):
 		return {
 			"angle": ((i / 28.0) * PI) * 2,
 			"r": (18 + ((JS.mod(i, 5)) * 14)) + (JS.vrandom() * 10),
@@ -497,7 +510,7 @@ func startShopCanvas():
 			"brightness": 0.5 + (JS.vrandom() * 0.5),
 			"phase": (JS.vrandom() * PI) * 2,
 		}
-	var STARS = JS.arrayFrom({"length": 28}, _fn16)
+	var STARS = JS.arrayFrom({"length": 28}, _fn17)
 	# Shopkeeper sprite (pixel art, ~7×11)
 	var KEEPER = [
 		[0, 0, "#c8a060", 0, 0],
@@ -526,7 +539,7 @@ func startShopCanvas():
 	# Lantern flicker particles
 	var LANTERN_X = 118
 	var LANTERN_Y = 60
-	var _fn17 = func(_u = null, i = null):
+	var _fn18 = func(_u = null, i = null):
 		return {
 			"x": LANTERN_X,
 			"y": LANTERN_Y,
@@ -534,8 +547,8 @@ func startShopCanvas():
 			"speed": 0.3 + (JS.vrandom() * 0.4),
 			"vx": (JS.vrandom() - 0.5) * 0.4,
 		}
-	var particles = JS.arrayFrom({"length": 8}, _fn17)
-	var _fn23 = func():
+	var particles = JS.arrayFrom({"length": 8}, _fn18)
+	var _fn24 = func():
 		if stopped[0]:
 			return
 		# Night sky gradient
@@ -555,11 +568,11 @@ func startShopCanvas():
 			ctx.fillStyle = "#e8e0ff"
 			ctx.fillRect(JS.round(sx), JS.round(sy), s.size, s.size)
 		# A few brighter fixed stars
-		var _arr19 = JS.iter([[10, 8], [150, 12], [75, 6], [130, 25], [20, 30]])
-		for i in range(len(_arr19)):
-			var _e18 = _arr19[i]
-			var sx = JS.idx(_e18, 0)
-			var sy = JS.idx(_e18, 1)
+		var _arr20 = JS.iter([[10, 8], [150, 12], [75, 6], [130, 25], [20, 30]])
+		for i in range(len(_arr20)):
+			var _e19 = _arr20[i]
+			var sx = JS.idx(_e19, 0)
+			var sy = JS.idx(_e19, 1)
 			ctx.globalAlpha = 0.6 + (sin((frame[0] * 0.05) + i) * 0.3)
 			ctx.fillStyle = "#ffffff"
 			ctx.fillRect(sx, sy, 1, 1)
@@ -571,11 +584,11 @@ func startShopCanvas():
 		ctx.fillRect(0, H - 22, W, 2)
 		# Ground texture
 		ctx.fillStyle = "#1a1428"
-		for _e20 in JS.iter([[5, H - 16, 18, 1], [40, H - 14, 12, 1], [80, H - 17, 22, 1], [120, H - 15, 15, 1]]):
-			var x = JS.idx(_e20, 0)
-			var y = JS.idx(_e20, 1)
-			var w = JS.idx(_e20, 2)
-			var h = JS.idx(_e20, 3)
+		for _e21 in JS.iter([[5, H - 16, 18, 1], [40, H - 14, 12, 1], [80, H - 17, 22, 1], [120, H - 15, 15, 1]]):
+			var x = JS.idx(_e21, 0)
+			var y = JS.idx(_e21, 1)
+			var w = JS.idx(_e21, 2)
+			var h = JS.idx(_e21, 3)
 			ctx.fillRect(x, y, w, h)
 		# ── Tent ──
 		# Triangle body
@@ -644,12 +657,12 @@ func startShopCanvas():
 		var ky = H - 46
 		var bobY = sin(frame[0] * 0.04) * 1
 		var S = 3
-		var _arr21 = JS.iter(KEEPER)
-		for ry in range(len(_arr21)):
-			var row = _arr21[ry]
-			var _arr22 = JS.iter(row)
-			for cx in range(len(_arr22)):
-				var col = _arr22[cx]
+		var _arr22 = JS.iter(KEEPER)
+		for ry in range(len(_arr22)):
+			var row = _arr22[ry]
+			var _arr23 = JS.iter(row)
+			for cx in range(len(_arr23)):
+				var col = _arr23[cx]
 				if not JS.t(col):
 					continue
 				ctx.fillStyle = col
@@ -707,7 +720,7 @@ func startShopCanvas():
 		ctx.globalAlpha = 1
 		frame[0] += 1
 		JS.requestAnimationFrame(drawScene[0])
-	drawScene[0] = _fn23
+	drawScene[0] = _fn24
 	drawScene[0].call()
 
 func switchCombatTab(tab = null):
@@ -782,12 +795,12 @@ func renderRunInfo(target = null):
 		return
 	panel.innerHTML = ""
 	# Helper
-	var _fn24 = func(title = null, html = null):
+	var _fn25 = func(title = null, html = null):
 		var s = document.createElement("div")
 		s.className = "ri-section"
 		s.innerHTML = "<div class=\"ri-title\">" + JS.s(title) + "</div>" + JS.s(html)
 		panel.appendChild(s)
-	var section = _fn24
+	var section = _fn25
 	var row = func(name_ = null, val = null): return "<div class=\"ri-row\"><span class=\"ri-name\">" + JS.s(name_) + "</span><span class=\"ri-val\">" + JS.s(val) + "</span></div>"
 	# ── Stats
 	var maxHP = Helpers.maxHPFor("player")
@@ -832,7 +845,7 @@ func renderRunInfo(target = null):
 
 # ── Stars (shared) ──
 func mkStars(n = null, rMin = null, rMax = null, sMin = null, sMax = null, bMin = null, bMax = null, col = null):
-	var _fn25 = func(_u = null, i = null):
+	var _fn26 = func(_u = null, i = null):
 		return {
 			"cx": W * (0.2 + (JS.vrandom() * 0.6)),
 			"cy": H * (0.08 + (JS.vrandom() * 0.35)),
@@ -844,7 +857,7 @@ func mkStars(n = null, rMin = null, rMax = null, sMin = null, sMax = null, bMin 
 			"size": (2 if JS.vrandom() < 0.15 else 1),
 			"col": JS.or_(col, "#c8c0f0"),
 		}
-	return JS.arrayFrom({"length": n}, _fn25)
+	return JS.arrayFrom({"length": n}, _fn26)
 
 func spawnShoot():
 	if (len(shoots) >= 2 or JS.vrandom() > 0.004):
