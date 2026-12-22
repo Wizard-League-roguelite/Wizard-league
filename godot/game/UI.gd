@@ -213,7 +213,7 @@ func renderEnemyCards():
 			row.appendChild(tag("🪨" + JS.s(v), "tag-block", "Stone ×" + JS.s(v) + " — +" + JS.s(v * 3) + " ATK, +" + JS.s(v * 2) + " Armor"))
 		# Mist HP bonus: undispellable indicator
 		if _mistHPPct > 0:
-			var t = tag("🌫+" + JS.s(_mistHPPct) + "%HP", "tag-block", "Mist — The Veil grants this enemy +" + JS.s(_mistHPPct) + "% max HP (cannot be removed)")
+			var t = tag("🌫+" + JS.s(_mistHPPct) + "%HP", "tag-block", "Mist — this enemy has +" + JS.s(_mistHPPct) + "% max HP (cannot be removed)")
 			t.style.opacity = ".7"
 			row.appendChild(t)
 	renderEnemyIntentOverlay()

@@ -223,15 +223,16 @@ function csDial(x, y, r, col, a, turn) {
 // The game's own pixel sprites, relit for each scene.
 //   look: { id, shade: [r,g,b], k: 0..1 how far into shadow, rim: [r,g,b], side: -1 | 1 where the light is }
 //   o:    { flip, rot, a, step: 0 | 1 | 2 walking frame, bare: true for no staff }
+// The Game Master: an empty hood, a gold-edged robe and bare hands
 const CS_DARK_HALF = [
-  '............c', '........c...c', '........c..cc', '......c.cc.cc', '......ccccccr', '......ccccccc',
-  '.....kkkkkkkk', '.....kkxxxxxx', '.....kkxexxxx', '.....kkxeexxx', '.....kkxxexxx', '.....kkxxxxxx',
-  '.....dkkxxxxx', '......dkkkxxx', '...mm.dkkkkkk', '..mmmmddkkkrk', '.mmmmmmdkkkrk', '.mmmdddkkkkrk',
+  '............k', '...........kk', '..........kkk', '.........kkkk', '........kkkkk', '.......kkkkkk',
+  '......kkkkkkk', '.....kkkkrrrr', '.....kkkrxxxx', '.....kkrxxxxx', '.....kkrxxxxx', '.....kkrxxxxx',
+  '.....dkrxxxxx', '......dkrxxxx', '...mm.dkkrrxx', '..mmmmddkkkrr', '.mmmmmmdkkkrk', '.mmmdddkkkkrk',
   '..ddkkkkkkkrk', '..dkkdkkkkkrk', '..dkkdkkkkkrk', '.ddkkdkkddddc', '.dkkkdkkkkkrk', '.dkkkddkkkkrk',
-  'ddkkdkdkkkkrk', 'sskkdkkkkkkrk', '..dkkdkkdkkrk', '..dkkkkkdkkrk', '.ddkkdkkkkrrk', '.dkkkdkkkkrdk',
+  'ddkkdkdkkkkrk', 'sskkdkkkkkkrk', 's.dkkdkkdkkrk', '..dkkkkkdkkrk', '.ddkkdkkkkrrk', '.dkkkdkkkkrdk',
   'ddkkkkdkkkrdk', 'rrrrrrrrrrrrr',
 ];
-const CS_DARK_COL = { c: '#c08a3c', k: '#1c1024', d: '#39203f', x: '#050208', e: '#ff4a1c', r: '#a01626', m: '#4a4054', s: '#8d7f8c' };
+const CS_DARK_COL = { c: '#f0c870', k: '#33295c', d: '#1d1738', x: '#040208', r: '#c2923e', m: '#4c3f80', s: '#d8b498' };
 
 function _csRows(id, el) {
   if (id === 'dark') return CS_DARK_HALF.map(r => r + r.split('').reverse().join(''));
@@ -472,6 +473,20 @@ function csPortal(x, base, h, power, vines) {
   csGlow(x, ky, pw * 1.6, [214, 130, 255], power * 0.8);
   ctx.fillStyle = csRgb(csMix([58, 46, 72], [236, 176, 255], power), 1);
   ctx.beginPath(); ctx.moveTo(x, ky - pw * 0.3); ctx.lineTo(x + pw * 0.2, ky); ctx.lineTo(x, ky + pw * 0.3); ctx.lineTo(x - pw * 0.2, ky); ctx.closePath(); ctx.fill();
+}
+
+// The staff on its own, standing with its foot at (x, y) before it is turned. len: its full length.
+// rot turns it around its middle. The orb glows; glow: 0..1
+function csStaff(x, y, len, rot, glow) {
+  const u = len / 29, ctx = csCtx;
+  ctx.save();
+  ctx.translate(x, y - len / 2); ctx.rotate(rot || 0);
+  if (glow > 0) csGlow(0, -len / 2 - u, u * 26, [220, 150, 255], glow);
+  ctx.fillStyle = '#8a5a2c'; ctx.fillRect(-u / 2, -len / 2, u, len);
+  ctx.fillStyle = '#c98e4e'; ctx.fillRect(-u / 2, -len / 2, u * 0.35, len);
+  ctx.fillStyle = '#f2ccff'; ctx.fillRect(-u, -len / 2 - u * 2, u * 2, u * 2);
+  ctx.fillStyle = '#fff4ff'; ctx.fillRect(-u * 0.5, -len / 2 - u * 1.5, u, u);
+  ctx.restore();
 }
 
 const CS_ELEMENTS = [

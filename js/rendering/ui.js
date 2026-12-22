@@ -174,7 +174,7 @@ function renderEnemyCards(){
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); row.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/Armor`)); }
     if(s.stoneStacks>0)      { const v=Math.floor(s.stoneStacks); row.appendChild(tag(`🪨${v}`,'tag-block',`Stone ×${v} — +${v*3} ATK, +${v*2} Armor`)); }
     // Mist HP bonus: undispellable indicator
-    if(_mistHPPct > 0){ const t=tag(`🌫+${_mistHPPct}%HP`,'tag-block',`Mist — The Veil grants this enemy +${_mistHPPct}% max HP (cannot be removed)`); t.style.opacity='.7'; row.appendChild(t); }
+    if(_mistHPPct > 0){ const t=tag(`🌫+${_mistHPPct}%HP`,'tag-block',`Mist — this enemy has +${_mistHPPct}% max HP (cannot be removed)`); t.style.opacity='.7'; row.appendChild(t); }
   });
 
   renderEnemyIntentOverlay();

@@ -34,7 +34,7 @@ function _renderVeilContent(content) {
             style="padding:.4rem 1.2rem;border-radius:4px;font-size:.63rem;cursor:pointer;
             font-family:'Cinzel',serif;background:#0a0614;border:1px solid #5020a0;
             color:#9060cc;letter-spacing:.06em;transition:all .15s;">
-            🔬 Sandbox: Unlock Veil
+            🔬 Sandbox: Unlock Mistgate
           </button>
         </div>
       `;
@@ -49,7 +49,7 @@ function _renderVeilContent(content) {
   const totalMist = getTotalMist();
 
   let html = `
-    <div class="lobby-panel-title">The Veil</div>
+    <div class="lobby-panel-title">The Mistgate</div>
     <div style="color:#9070cc;font-size:.72rem;margin-bottom:12px;font-style:italic;">
       Each burden you accept is another layer of Mist.
     </div>
@@ -59,8 +59,8 @@ function _renderVeilContent(content) {
                     color:${cfg.active?'#c080ff':'#776699'};">
         <input type="checkbox" id="veil-active-toggle" ${cfg.active?'checked':''} style="accent-color:#8040cc;width:14px;height:14px;">
         <span>${cfg.active
-          ? `<b style="color:#c080ff;">The Veil Active</b> — <span style="color:#e0a0ff;">🌫 ${totalMist} Mist</span>`
-          : 'Enter the Veil'}</span>
+          ? `<b style="color:#c080ff;">Mist Active</b> — <span style="color:#e0a0ff;">🌫 ${totalMist} Mist</span>`
+          : 'Enter the Mist'}</span>
       </label>
     </div>
   `;
@@ -97,7 +97,7 @@ function _renderVeilContent(content) {
       <span style="font-size:.9rem;color:#c080ff;letter-spacing:.04em;">
         🌫 Total Mist: <b>${totalMist}</b>
       </span>
-      ${totalMist === 0 ? '<div style="font-size:.62rem;color:#554477;margin-top:3px;">Activate the Veil to begin</div>' : ''}
+      ${totalMist === 0 ? '<div style="font-size:.62rem;color:#554477;margin-top:3px;">Enter the Mist to begin</div>' : ''}
       ${cfg.active ? `<div style="margin-top:8px;">
         <button onclick="resetVeil()" style="padding:4px 14px;border-radius:4px;font-size:.63rem;
           cursor:pointer;font-family:'Cinzel',serif;background:#1a0010;border:1px solid #6020aa;
@@ -178,7 +178,7 @@ function _drawRuinedPortalPreview(canvas, content) {
   }
 }
 
-// ── Veil unlock cinematic — plays when returning to lobby after Dark One defeat ──
+// ── Mistgate cinematic — plays when returning to lobby after beating the Game Master ──
 function _veilUnlockScene(t, s) {
   const gy = csH * (csTall ? 0.62 : 0.74), x = csW / 2, h = csTall ? 520 : 460;
   const power = csInOut(csRange(s, 1, 3.4)), after = s - 3.4;
@@ -203,8 +203,8 @@ function _veilUnlockScene(t, s) {
   }
   csFlat();
   const a = csOut(csRange(s, 3.5, 4.1)), y = csH * (csTall ? 0.74 : 0.86);
-  csTitle('VEIL UNLOCKED', y, 60, 0.84, '#ecc8ff', '#8a40ff', a, 26);
-  csTitle('Pass through to escape the mist', y + (csTall ? 50 : 46), 26, 0.86, '#c8a4f0', '#50209a', csRange(s, 4.3, 5), 8);
+  csTitle('THE MISTGATE WAKES', y, 60, 0.84, '#ecc8ff', '#8a40ff', a, 26);
+  csTitle('Harder runs wait on the other side', y + (csTall ? 50 : 46), 26, 0.86, '#c8a4f0', '#50209a', csRange(s, 4.3, 5), 8);
 }
 
 function playVeilUnlockAnimation(onDone) {

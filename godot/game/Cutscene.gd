@@ -11,7 +11,8 @@ var SCENES = null
 func _boot():
 	# ===== cutscene.js =====
 	# Opening cinematic, played on the first run of a new save.
-	# The Mirewood → the doorway → the reflection → the fall → The Veil → the staff → title → the road ahead.
+	# The Mirewood → the doorway → the reflection → the fall → the Veil → the staff → title → the road ahead.
+	# Captions only say what the player can see. What it means is left for them to work out.
 	# Player, camera and drawing helpers are in cutsceneKit.js.
 	# blue robes, as on the lobby map before an element is chosen
 	NIGHT = {"id": "night", "shade": [16, 18, 48], "k": 0.42, "rim": [176, 188, 255], "side": 1}
@@ -25,9 +26,9 @@ func _boot():
 			"snd": "opening_1",
 			"fadeIn": 1.4,
 			"caps": [
-				[0.05, 0.37, "The Wizard League.  A cutthroat world where magic belongs to those who earn it."],
-				[0.41, 0.7, "A young wizard walked the Mirewood alone.  He had come for something ordinary."],
-				[0.74, 0.97, "A new staff.  That was all he wanted."],
+				[0.05, 0.37, "Your staff had snapped that morning."],
+				[0.41, 0.7, "You had tried glue.  You had tried string."],
+				[0.74, 0.97, "A wizard without a staff is just someone in a hat."],
 			],
 		},
 		{
@@ -35,8 +36,8 @@ func _boot():
 			"draw": drawDoorway,
 			"snd": "opening_2",
 			"caps": [
-				[0.06, 0.46, "But at the edge of the forest, half-buried in roots, he found a doorway."],
-				[0.51, 0.96, "Stone.  Ancient.  Carved with runes that hummed in a language no living wizard knew."],
+				[0.06, 0.44, "You had walked this path a hundred times."],
+				[0.5, 0.96, "There had never been a door."],
 			],
 		},
 		{
@@ -45,10 +46,7 @@ func _boot():
 			"snd": "opening_3",
 			"fadeOut": 0.35,
 			"fadeCol": [246, 226, 255],
-			"caps": [
-				[0.08, 0.42, "In the glow, he saw his own face."],
-				[0.48, 0.94, "Something on the other side was already waiting for him."],
-			],
+			"caps": [[0.08, 0.42, "It was perfect."], [0.52, 0.94, "It looked like it had been waiting."]],
 		},
 		{
 			"d": 4.2,
@@ -57,7 +55,7 @@ func _boot():
 			"fadeIn": 0.4,
 			"fadeOut": 0.05,
 			"fadeCol": [246, 226, 255],
-			"caps": [[0.16, 0.8, "He stepped through."]],
+			"caps": [[0.16, 0.8, "You reached for it."]],
 		},
 		{
 			"d": 13,
@@ -66,12 +64,8 @@ func _boot():
 			"fadeIn": 0.8,
 			"fadeOut": 0.5,
 			"caps": [
-				[0.22, 0.46, "He woke somewhere that should not exist."],
-				[
-					0.5,
-					0.97,
-					"The Veil.  A world sealed in a loop.  A tournament with no end, run by someone who preferred it that way.",
-				],
+				[0.24, 0.52, "Somewhere, a bell was ringing."],
+				[0.57, 0.96, "The door was gone.  So was the forest."],
 			],
 		},
 		{
@@ -80,23 +74,20 @@ func _boot():
 			"snd": "opening_6",
 			"fadeIn": 0.5,
 			"caps": [
-				[0.04, 0.46, "There was no door back.  No trace of how he had arrived."],
-				[0.52, 0.97, "Only a staff on the ground.  And a game he had not chosen — but would not lose."],
+				[0.04, 0.44, "The staff had come through with you."],
+				[0.53, 0.97, "It was warm, as if someone had only just let go."],
 			],
 		},
-		{
-			"d": 5.5,
-			"draw": drawTitle,
-			"snd": "opening_7",
-			"fadeIn": 0.3,
-			"caps": [[0.36, 0.92, "This is where his story begins."]],
-		},
+		{"d": 5.5, "draw": drawTitle, "snd": "opening_7", "fadeIn": 0.3, "caps": []},
 		{
 			"d": 8.5,
 			"draw": drawRoad,
 			"snd": "opening_8",
 			"fadeOut": 1,
-			"caps": [[0.12, 0.48, "Welcome to The Veil."], [0.54, 0.92, "You are already inside."]],
+			"caps": [
+				[0.08, 0.44, "Everyone was walking to the castle."],
+				[0.5, 0.94, "No one could tell you how long they had been walking."],
+			],
 		},
 	]
 
@@ -200,6 +191,23 @@ func drawWoods(t = null, s = null):
 	CutsceneKit.csGlow(x + (60 * CutsceneKit.csK), y - (58 * CutsceneKit.csK), 210 * CutsceneKit.csK, [255, 176, 84], 0.5 + (0.05 * sin(CutsceneKit.csSec * 9)))
 	CutsceneKit.csShadow(x, y, 58 * CutsceneKit.csK, 0.4)
 	CutsceneKit.csFig("young", HERO, NIGHT, x, y + CutsceneKit.csBob(2.6, px, walking), px, {"bare": true, "step": CutsceneKit.csStep(5.2, walking)})
+	# His old staff, snapped in two: a stump in one hand, the rest hanging by a splinter
+	var bx = x - (px * 9)
+	var by = (y - (px * 13)) + CutsceneKit.csBob(2.6, px, walking)
+	var hang = 2.5 + (sin((CutsceneKit.csSec * 5.2) * PI) * 0.14 if walking else 0)
+	CutsceneKit.csCtx.fillStyle = "#7a5230"
+	CutsceneKit.csCtx.fillRect(bx - (px / 2.0), by - (px * 5), px, px * 14)
+	CutsceneKit.csCtx.save()
+	CutsceneKit.csCtx.translate(bx, by - (px * 5))
+	CutsceneKit.csCtx.rotate(hang)
+	CutsceneKit.csCtx.fillStyle = "#7a5230"
+	CutsceneKit.csCtx.fillRect((-px) / 2.0, (-px) * 11, px, px * 11)
+	CutsceneKit.csCtx.fillStyle = "#4a4460"
+	CutsceneKit.csCtx.fillRect(-px, (-px) * 13, px * 2, px * 2)
+	CutsceneKit.csCtx.restore()
+	CutsceneKit.csCtx.fillStyle = "#e0b27a"
+	CutsceneKit.csCtx.fillRect(bx - (px / 2.0), by - (px * 6), px * 0.5, px)
+	CutsceneKit.csCtx.fillRect(bx, by - (px * 5.4), px * 0.5, px * 0.5)
 	var lx = x + (58 * CutsceneKit.csK)
 	var ly = (y - (62 * CutsceneKit.csK)) + (sin(CutsceneKit.csSec * 5) * 3)
 	CutsceneKit.csCtx.fillStyle = "#3a2a1c"
@@ -239,6 +247,13 @@ func drawDoorway(t = null, s = null):
 	CutsceneKit.csGlow(0, 0, 460, [170, 90, 255], 0.75 * power)
 	CutsceneKit.csCtx.restore()
 	CutsceneKit.csPortal(doorX, gy + 18, doorH, power, true)
+	# Someone's staff, standing in the light
+	var show = CutsceneKit.csInOut(CutsceneKit.csRange(s, 5.2, 7.2))
+	if show > 0:
+		CutsceneKit.csCtx.save()
+		CutsceneKit.csCtx.globalAlpha = show
+		CutsceneKit.csStaff(doorX, (gy - 34) + (sin(CutsceneKit.csSec * 1.3) * 5), doorH * 0.52, 0, 0.75 * show)
+		CutsceneKit.csCtx.restore()
 	# Motes pulled into the opening
 	for i in range(46):
 		var k = CutsceneKit.csFrac(CutsceneKit.csHash(i) + (CutsceneKit.csSec * 0.16))
@@ -269,31 +284,17 @@ func drawReflection(t = null, s = null):
 	for i in range(7):
 		var k = CutsceneKit.csFrac((i / 7.0) + (CutsceneKit.csSec * 0.1))
 		CutsceneKit.csRing(cx, cy, 60 + ((k * CutsceneKit.csW) * 0.6), 0.8, [240, 206, 255], 0.34 * sin(k * PI), 3)
-	# What stands behind the reflection
+	# Someone stands behind the reflection, with nothing in his hands
 	if other > 0:
-		var ex = (200 if JS.t(CutsceneKit.csTall) else 250)
-		var ey = cy - 130
-		CutsceneKit.csGlow(cx, ey + 60, 470, [8, 0, 18], 0.95 * other)
-		CutsceneKit.csGlow(cx, ey + 60, 300, [8, 0, 18], 0.9 * other)
-		for sd in JS.iter([-1, 1]):
-			CutsceneKit.csGlow(cx + (sd * ex), ey, 150, [255, 40, 16], 0.85 * other)
-			CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb([255, 196, 120], other)
-			CutsceneKit.csCtx.beginPath()
-			CutsceneKit.csCtx.moveTo(cx + (sd * (ex - 46)), ey + (16 * other))
-			CutsceneKit.csCtx.lineTo(cx + (sd * (ex + 46)), ey - (26 * other))
-			CutsceneKit.csCtx.lineTo(cx + (sd * (ex + 26)), ey + (16 * other))
-			CutsceneKit.csCtx.closePath()
-			CutsceneKit.csCtx.fill()
+		var hp = (19 if JS.t(CutsceneKit.csTall) else 22)
+		var hx = cx - (120 if JS.t(CutsceneKit.csTall) else 210)
+		CutsceneKit.csGlow(hx, cy - 60, 460, [8, 0, 24], 0.9 * other)
+		CutsceneKit.csFig("dark", "", {"id": "behind", "shade": [30, 10, 66], "k": 0.6, "rim": [214, 170, 255], "side": 1}, hx, (cy + (hp * 21)) + ((1 - other) * 40), hp, {"a": other * 0.92})
 	CutsceneKit.csDepth(1)
-	var px = (20 if JS.t(CutsceneKit.csTall) else 24)
+	var px = (13 if JS.t(CutsceneKit.csTall) else 15)
 	var wob = sin(CutsceneKit.csSec * 1.7) * 3
-	CutsceneKit.csFig("young", HERO, {
-		"id": "mirror" + JS.s((1 if other > 0.5 else 0)),
-		"shade": [44, 14, 96],
-		"k": (0.56 if other > 0.5 else 0.36),
-		"rim": ([255, 96, 60] if other > 0.5 else [244, 206, 255]),
-		"side": -1,
-	}, cx + wob, cy + (px * 13.5), px, {"bare": true, "flip": true, "a": 0.94})
+	CutsceneKit.csFig("young", HERO, {"id": "mirror", "shade": [44, 14, 96], "k": 0.3, "rim": [244, 206, 255], "side": -1}, cx + wob, cy + (px * 20), px, {"flip": true, "a": 0.96})
+	CutsceneKit.csGlow((cx + wob) + (px * 9), cy - (px * 10), 190, [226, 160, 255], 0.55 + (0.35 * other))
 	CutsceneKit.csDepth(1.3)
 	var _arr4 = JS.iter(JS.slice(CutsceneKit.CS_RUNES, 0, 10))
 	for i in range(len(_arr4)):
@@ -303,7 +304,7 @@ func drawReflection(t = null, s = null):
 		CutsceneKit.csCtx.font = "40px serif"
 		CutsceneKit.csCtx.textAlign = "center"
 		CutsceneKit.csCtx.textBaseline = "middle"
-		CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(CutsceneKit.csMix([240, 206, 255], [255, 110, 80], other), 0.55 * CutsceneKit.csRange(s, 0.6, 1.8))
+		CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb([240, 206, 255], 0.55 * CutsceneKit.csRange(s, 0.6, 1.8))
 		CutsceneKit.csCtx.fillText(r, cx + (cos(a) * rr), cy + ((sin(a) * rr) * 0.86))
 	CutsceneKit.csFlat()
 	CutsceneKit.csDrift(26, 77, 0, 0, CutsceneKit.csW, CutsceneKit.csH, 6, -30, [255, 220, 255], 4, 0.7)
@@ -346,6 +347,8 @@ func drawFall(t = null, s = null):
 	CutsceneKit.csGlow(cx, cy, 190, [255, 236, 255], 0.75)
 	var px = CutsceneKit.csLerp(12, 2.6, CutsceneKit.csInOut(t)) * CutsceneKit.csK
 	CutsceneKit.csFig("young", HERO, FALL, cx + (sin(s * 2.1) * 34), (cy + (px * 14)) + (cos(s * 1.7) * 20), px, {"bare": true, "rot": s * 2.3})
+	# The new staff tumbles just out of reach
+	CutsceneKit.csStaff(cx + ((cos(s * 1.4) * px) * 24), (cy + (px * 14)) + ((sin(s * 1.4) * px) * 12), px * 29, s * 2.9, 0.8)
 	CutsceneKit.csFlat()
 	CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb([246, 226, 255], pow(CutsceneKit.csRange(t, 0.82, 1), 2))
 	CutsceneKit.csCtx.fillRect(0, 0, CutsceneKit.csW, CutsceneKit.csH)
@@ -566,6 +569,26 @@ func drawRoad(t = null, s = null):
 	var y = CutsceneKit.csLerp(CutsceneKit.csH * (0.74 if JS.t(CutsceneKit.csTall) else 0.84), gy + 60, go)
 	var px = CutsceneKit.csLerp(6.4, 2.5, go) * CutsceneKit.csK
 	var moving = (s > 1.2 and s < 7.4)
+	# Everyone else is already walking
+	var walkers = []
+	for i in range(12):
+		var k = CutsceneKit.csFrac((i / 12.0) + (s * 0.045))
+		var sd = (1 if JS.t(JS.mod(i, 2)) else -1)
+		walkers.append({
+			"y": CutsceneKit.csLerp(CutsceneKit.csH * (0.8 if JS.t(CutsceneKit.csTall) else 0.96), gy + 14, k),
+			"x": (CutsceneKit.csW / 2.0) + (sd * CutsceneKit.csLerp(CutsceneKit.csW * 0.38, 15, pow(k, 0.7))),
+			"px": CutsceneKit.csLerp(5.4, 1.3, k) * CutsceneKit.csK,
+			"el": JS.idx(CutsceneKit.CS_ELEMENTS, JS.mod(i * 3, 8)).get("el"),
+			"k": k,
+		})
+	JS.sort(walkers, func(a = null, b = null): return a.get("y") - b.get("y"))
+	for w in JS.iter(walkers):
+		CutsceneKit.csShadow(w.get("x"), w.get("y"), w.get("px") * 10, 0.35)
+		CutsceneKit.csFig("crowd", w.get("el"), VEIL, w.get("x"), w.get("y") + CutsceneKit.csBob(2.6, w.get("px"), true), w.get("px"), {
+			"step": CutsceneKit.csStep(5.2, true),
+			"flip": w.get("x") > (CutsceneKit.csW / 2.0),
+			"a": CutsceneKit.csRange(w.get("k"), 0, 0.08) * CutsceneKit.csRange(1 - w.get("k"), 0, 0.1),
+		})
 	CutsceneKit.csShadow(CutsceneKit.csW / 2.0, y, px * 11, 0.4)
 	CutsceneKit.csFig("young", HERO, VEIL, CutsceneKit.csW / 2.0, y + CutsceneKit.csBob(2.6, px, moving), px, {"step": CutsceneKit.csStep(5.2, moving)})
 	CutsceneKit.csGlow((CutsceneKit.csW / 2.0) - (px * 9), y - (px * 30), px * 22, [220, 150, 255], 0.75)

@@ -1,6 +1,7 @@
 // ===== cutscene.js =====
 // Opening cinematic, played on the first run of a new save.
-// The Mirewood → the doorway → the reflection → the fall → The Veil → the staff → title → the road ahead.
+// The Mirewood → the doorway → the reflection → the fall → the Veil → the staff → title → the road ahead.
+// Captions only say what the player can see. What it means is left for them to work out.
 // Player, camera and drawing helpers are in cutsceneKit.js.
 
 (function () {
@@ -89,6 +90,13 @@
     csGlow(x + 60 * csK, y - 58 * csK, 210 * csK, [255, 176, 84], 0.5 + 0.05 * Math.sin(csSec * 9));
     csShadow(x, y, 58 * csK, 0.4);
     csFig('young', HERO, NIGHT, x, y + csBob(2.6, px, walking), px, { bare: true, step: csStep(5.2, walking) });
+    // His old staff, snapped in two: a stump in one hand, the rest hanging by a splinter
+    const bx = x - px * 9, by = y - px * 13 + csBob(2.6, px, walking), hang = 2.5 + (walking ? Math.sin(csSec * 5.2 * Math.PI) * 0.14 : 0);
+    csCtx.fillStyle = '#7a5230'; csCtx.fillRect(bx - px / 2, by - px * 5, px, px * 14);
+    csCtx.save(); csCtx.translate(bx, by - px * 5); csCtx.rotate(hang);
+    csCtx.fillStyle = '#7a5230'; csCtx.fillRect(-px / 2, -px * 11, px, px * 11);
+    csCtx.fillStyle = '#4a4460'; csCtx.fillRect(-px, -px * 13, px * 2, px * 2); csCtx.restore();
+    csCtx.fillStyle = '#e0b27a'; csCtx.fillRect(bx - px / 2, by - px * 6, px * 0.5, px); csCtx.fillRect(bx, by - px * 5.4, px * 0.5, px * 0.5);
     const lx = x + 58 * csK, ly = y - 62 * csK + Math.sin(csSec * 5) * 3;
     csCtx.fillStyle = '#3a2a1c'; csCtx.fillRect(lx - 9, ly - 16, 18, 5); csCtx.fillRect(lx - 9, ly + 11, 18, 5);
     csCtx.fillStyle = '#ffd98c'; csCtx.fillRect(lx - 7, ly - 11, 14, 22);
@@ -117,6 +125,13 @@
     csCtx.save(); csCtx.translate(doorX, gy + 26); csCtx.scale(1, 0.24);
     csGlow(0, 0, 460, [170, 90, 255], 0.75 * power); csCtx.restore();
     csPortal(doorX, gy + 18, doorH, power, true);
+    // Someone's staff, standing in the light
+    const show = csInOut(csRange(s, 5.2, 7.2));
+    if (show > 0) {
+      csCtx.save(); csCtx.globalAlpha = show;
+      csStaff(doorX, gy - 34 + Math.sin(csSec * 1.3) * 5, doorH * 0.52, 0, 0.75 * show);
+      csCtx.restore();
+    }
     // Motes pulled into the opening
     for (let i = 0; i < 46; i++) {
       const k = csFrac(csHash(i) + csSec * 0.16), a = csHash(i + 70) * Math.PI * 2, r = (1 - k) * 430 + 14;
@@ -143,28 +158,22 @@
       const k = csFrac(i / 7 + csSec * 0.1);
       csRing(cx, cy, 60 + k * csW * 0.6, 0.8, [240, 206, 255], 0.34 * Math.sin(k * Math.PI), 3);
     }
-    // What stands behind the reflection
+    // Someone stands behind the reflection, with nothing in his hands
     if (other > 0) {
-      const ex = csTall ? 200 : 250, ey = cy - 130;
-      csGlow(cx, ey + 60, 470, [8, 0, 18], 0.95 * other);
-      csGlow(cx, ey + 60, 300, [8, 0, 18], 0.9 * other);
-      [-1, 1].forEach(sd => {
-        csGlow(cx + sd * ex, ey, 150, [255, 40, 16], 0.85 * other);
-        csCtx.fillStyle = csRgb([255, 196, 120], other);
-        csCtx.beginPath();
-        csCtx.moveTo(cx + sd * (ex - 46), ey + 16 * other); csCtx.lineTo(cx + sd * (ex + 46), ey - 26 * other);
-        csCtx.lineTo(cx + sd * (ex + 26), ey + 16 * other); csCtx.closePath(); csCtx.fill();
-      });
+      const hp = csTall ? 19 : 22, hx = cx - (csTall ? 120 : 210);
+      csGlow(hx, cy - 60, 460, [8, 0, 24], 0.9 * other);
+      csFig('dark', '', { id: 'behind', shade: [30, 10, 66], k: 0.6, rim: [214, 170, 255], side: 1 }, hx, cy + hp * 21 + (1 - other) * 40, hp, { a: other * 0.92 });
     }
     csDepth(1);
-    const px = csTall ? 20 : 24, wob = Math.sin(csSec * 1.7) * 3;
-    csFig('young', HERO, { id: 'mirror' + (other > 0.5 ? 1 : 0), shade: [44, 14, 96], k: other > 0.5 ? 0.56 : 0.36, rim: other > 0.5 ? [255, 96, 60] : [244, 206, 255], side: -1 },
-      cx + wob, cy + px * 13.5, px, { bare: true, flip: true, a: 0.94 });
+    const px = csTall ? 13 : 15, wob = Math.sin(csSec * 1.7) * 3;
+    csFig('young', HERO, { id: 'mirror', shade: [44, 14, 96], k: 0.3, rim: [244, 206, 255], side: -1 },
+      cx + wob, cy + px * 20, px, { flip: true, a: 0.96 });
+    csGlow(cx + wob + px * 9, cy - px * 10, 190, [226, 160, 255], 0.55 + 0.35 * other);
     csDepth(1.3);
     CS_RUNES.slice(0, 10).forEach((r, i) => {
       const a = csSec * 0.22 + i * Math.PI / 5, rr = Math.min(csW * 0.44, csH * 0.46);
       csCtx.font = '40px serif'; csCtx.textAlign = 'center'; csCtx.textBaseline = 'middle';
-      csCtx.fillStyle = csRgb(csMix([240, 206, 255], [255, 110, 80], other), 0.55 * csRange(s, 0.6, 1.8));
+      csCtx.fillStyle = csRgb([240, 206, 255], 0.55 * csRange(s, 0.6, 1.8));
       csCtx.fillText(r, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.86);
     });
     csFlat();
@@ -201,6 +210,8 @@
     csGlow(cx, cy, 190, [255, 236, 255], 0.75);
     const px = csLerp(12, 2.6, csInOut(t)) * csK;
     csFig('young', HERO, FALL, cx + Math.sin(s * 2.1) * 34, cy + px * 14 + Math.cos(s * 1.7) * 20, px, { bare: true, rot: s * 2.3 });
+    // The new staff tumbles just out of reach
+    csStaff(cx + Math.cos(s * 1.4) * px * 24, cy + px * 14 + Math.sin(s * 1.4) * px * 12, px * 29, s * 2.9, 0.8);
     csFlat();
     csCtx.fillStyle = csRgb([246, 226, 255], Math.pow(csRange(t, 0.82, 1), 2));
     csCtx.fillRect(0, 0, csW, csH);
@@ -356,6 +367,17 @@
     csCam(0, csLerp(-csH * 0.2, 0, csInOut(csRange(s, 0, 3))), csLerp(1, 1.22, csInOut(t)), 0, 0);
     drawVeil(gy, csTall ? 0.86 : 1, 0.34);
     const y = csLerp(csH * (csTall ? 0.74 : 0.84), gy + 60, go), px = csLerp(6.4, 2.5, go) * csK, moving = s > 1.2 && s < 7.4;
+    // Everyone else is already walking
+    const walkers = [];
+    for (let i = 0; i < 12; i++) {
+      const k = csFrac(i / 12 + s * 0.045), sd = i % 2 ? 1 : -1;
+      walkers.push({ y: csLerp(csH * (csTall ? 0.8 : 0.96), gy + 14, k), x: csW / 2 + sd * csLerp(csW * 0.38, 15, Math.pow(k, 0.7)), px: csLerp(5.4, 1.3, k) * csK, el: CS_ELEMENTS[(i * 3) % 8].el, k: k });
+    }
+    walkers.sort((a, b) => a.y - b.y);
+    walkers.forEach(w => {
+      csShadow(w.x, w.y, w.px * 10, 0.35);
+      csFig('crowd', w.el, VEIL, w.x, w.y + csBob(2.6, w.px, true), w.px, { step: csStep(5.2, true), flip: w.x > csW / 2, a: csRange(w.k, 0, 0.08) * csRange(1 - w.k, 0, 0.1) });
+    });
     csShadow(csW / 2, y, px * 11, 0.4);
     csFig('young', HERO, VEIL, csW / 2, y + csBob(2.6, px, moving), px, { step: csStep(5.2, moving) });
     csGlow(csW / 2 - px * 9, y - px * 30, px * 22, [220, 150, 255], 0.75);
@@ -364,28 +386,27 @@
 
   const SCENES = [
     { d: 13.5, draw: drawWoods, snd: 'opening_1', fadeIn: 1.4, caps: [
-      [0.05, 0.37, 'The Wizard League.  A cutthroat world where magic belongs to those who earn it.'],
-      [0.41, 0.70, 'A young wizard walked the Mirewood alone.  He had come for something ordinary.'],
-      [0.74, 0.97, 'A new staff.  That was all he wanted.'] ] },
+      [0.05, 0.37, 'Your staff had snapped that morning.'],
+      [0.41, 0.7, 'You had tried glue.  You had tried string.'],
+      [0.74, 0.97, 'A wizard without a staff is just someone in a hat.'] ] },
     { d: 10.5, draw: drawDoorway, snd: 'opening_2', caps: [
-      [0.06, 0.46, 'But at the edge of the forest, half-buried in roots, he found a doorway.'],
-      [0.51, 0.96, 'Stone.  Ancient.  Carved with runes that hummed in a language no living wizard knew.'] ] },
+      [0.06, 0.44, 'You had walked this path a hundred times.'],
+      [0.5, 0.96, 'There had never been a door.'] ] },
     { d: 7, draw: drawReflection, snd: 'opening_3', fadeOut: 0.35, fadeCol: [246, 226, 255], caps: [
-      [0.08, 0.42, 'In the glow, he saw his own face.'],
-      [0.48, 0.94, 'Something on the other side was already waiting for him.'] ] },
+      [0.08, 0.42, 'It was perfect.'],
+      [0.52, 0.94, 'It looked like it had been waiting.'] ] },
     { d: 4.2, draw: drawFall, snd: 'opening_4', fadeIn: 0.4, fadeOut: 0.05, fadeCol: [246, 226, 255], caps: [
-      [0.16, 0.80, 'He stepped through.'] ] },
+      [0.16, 0.8, 'You reached for it.'] ] },
     { d: 13, draw: drawArrival, snd: 'opening_5', fadeIn: 0.8, fadeOut: 0.5, caps: [
-      [0.22, 0.46, 'He woke somewhere that should not exist.'],
-      [0.50, 0.97, 'The Veil.  A world sealed in a loop.  A tournament with no end, run by someone who preferred it that way.'] ] },
+      [0.24, 0.52, 'Somewhere, a bell was ringing.'],
+      [0.57, 0.96, 'The door was gone.  So was the forest.'] ] },
     { d: 9.5, draw: drawStaff, snd: 'opening_6', fadeIn: 0.5, caps: [
-      [0.04, 0.46, 'There was no door back.  No trace of how he had arrived.'],
-      [0.52, 0.97, 'Only a staff on the ground.  And a game he had not chosen — but would not lose.'] ] },
-    { d: 5.5, draw: drawTitle, snd: 'opening_7', fadeIn: 0.3, caps: [
-      [0.36, 0.92, 'This is where his story begins.'] ] },
+      [0.04, 0.44, 'The staff had come through with you.'],
+      [0.53, 0.97, 'It was warm, as if someone had only just let go.'] ] },
+    { d: 5.5, draw: drawTitle, snd: 'opening_7', fadeIn: 0.3, caps: [] },
     { d: 8.5, draw: drawRoad, snd: 'opening_8', fadeOut: 1, caps: [
-      [0.12, 0.48, 'Welcome to The Veil.'],
-      [0.54, 0.92, 'You are already inside.'] ] },
+      [0.08, 0.44, 'Everyone was walking to the castle.'],
+      [0.5, 0.94, 'No one could tell you how long they had been walking.'] ] },
   ];
 
   window.playCutscene = function (onComplete) {

@@ -278,7 +278,7 @@ func _loadGauntletBoss():
 	if Encounters._gauntletBossIdx >= len(Encounters.GAUNTLET_ROSTER):
 		return
 	var enc = JS.idx(Encounters.GAUNTLET_ROSTER, Encounters._gauntletBossIdx)
-	if enc.get("name") == "The Dark One":
+	if enc.get("name") == "The Game Master":
 		DarkOneIntro.playDarkOneIntro(func(): return loadBattle(JS.merge([enc, {"_rewardType": "gym"}])))
 	else:
 		loadBattle(JS.merge([enc, {"_rewardType": "gym"}]))

@@ -225,6 +225,7 @@ def opening5():      # waking in The Veil
     c.chord(4.6, 4.4, 'D2 A2 F3 C4 E4', .22, a=1.5).chord(8.4, 5.4, 'Bb1 F2 D3 F4 C5', .24, a=1)
     c.chord(5.4, 8, 'A4 D5', .1, choir, .9)
     c.tune([(5.6, 'A4'), (6.4, 'D5'), (7.2, 'F5'), (8.0, 'E5'), (9.6, 'C5'), (10.4, 'D5'), (11.6, 'A4')], .4, bell, bright=.5, d=3)
+    for b in (4.2, 7.0, 9.8): c.add(b, bell(hz('D2') * 1.5, 5), .4, -.3, 1)      # the castle bell
     for i in range(9): c.add(5.2 + i * .9, tick(i % 2 == 0), .16 + .02 * i, .35 if i % 2 else -.35, .9)
     return c.render(.14)
 def opening6():      # the staff
@@ -280,18 +281,17 @@ def throne2():       # the great hall
     for s, d, ch in ((1, 3.6, 'D3 F3 A3'), (4.2, 3.4, 'D3 F3 Bb3'), (7.2, 4.4, 'C3 Eb3 G3')): c.chord(s, d, ch, .15, choir, 1)
     for s in (0.2, 5.4): c.add(s, bell(hz('D2'), 5.5), .4, 0, .9)
     return c.render(.13)
-def throne3():       # the throne
+def throne3():       # the Game Master
     c = Clip(13.5, 4.4)
     c.add(0, crackle(14.3, 20), .3, -.5).add(0, crackle(14.3, 20), .3, .5)
-    c.add(1.1, sweep(3, [(0, 200, 0), (1.6, 900, 1), (3, 300, 0)], .8), .4).add(1.2, growl(4), .4, 0, .6).add(3.2, boom(3.2, 90, 32), .75)
-    c.chord(0, 4, 'D2 A2', .24, a=1)
-    for s, d, ch in ((3.2, 2.7, 'D2 D3 A3'), (5.8, 2.7, 'Eb2 Eb3 Bb3'), (8.6, 5.6, 'D2 D3 Ab3')): c.chord(s, d, ch, .24, a=.4).chord(s, d, ch.replace('2', '1', 1), .16, brass, .6, bright=700)
-    c.chord(5.2, 4, 'D4 Eb4', .08, choir, 1).chord(8.6, 5.6, 'D3 Ab3 D4 F4', .13, choir, 1)
-    for i in range(12): c.add(8.6 + i * .42, tick(i % 2 == 0), .34, .5 if i % 2 else -.5, .8)
-    for s in (8.6, 11.1): c.add(s, bell(hz('D2') * 1.5, 5), .45, 0, .9)
-    c.add(11, growl(3), .3, 0, .6)
-    return c.render(.16)
-def throne4():       # the eight gatekeepers, one every 1.714 s
+    c.chord(0, 4, 'D2 A2', .24, a=1).add(1.2, sweep(2.4, [(0, 200, 0), (1.6, 900, 1), (2.4, 300, 0)], .8), .26).add(3.2, boom(2.6, 80, 36, .3), .4)
+    for s, d, ch in ((3.2, 2.2, 'D2 D3 F3 A3'), (5.1, 2.1, 'Bb1 Bb2 D3 F3'), (7.0, 2.0, 'G1 G2 Bb2 D3'), (8.8, 5.2, 'A1 A2 E3 A3')): c.chord(s, d + .4, ch, .24, a=.3)
+    for s, d, n in ((5.1, .5, 'D4'), (5.5, .5, 'F4'), (5.9, 1.2, 'A4'), (8.8, .4, 'E4'), (9.2, .4, 'A4'), (9.6, 2.4, 'C#5')): c.add(s, brass(hz(n), d), .26, 0, .7).add(s, brass(hz(n) / 2, d), .2, 0, .7)
+    c.add(9.6, drum(1.2, 58), .6, 0, .6).add(9.8, murmur(3.6) * curve(3.6, [(0, 0), (.5, 1), (2.2, .8), (3.6, 0)]), .5, 0, .7)
+    for i in range(12): c.add(8.6 + i * .42, tick(i % 2 == 0), .2, .5 if i % 2 else -.5, .8)
+    c.add(11.6, bell(hz('D2') * 1.5, 4), .3, 0, .9)
+    return c.render(.15)
+def throne4():       # the eight leaders, one every 1.714 s
     c = Clip(14, 2.8)
     at = lambda i: .2 + (i - .1) / 7.7 * 13.2
     roots = 'D E F G A Bb C D'.split()
@@ -315,33 +315,34 @@ def throne4():       # the eight gatekeepers, one every 1.714 s
     t = T(1.5); c.add(e[6], np.sin(2 * np.pi * 190 * t + 5 * np.sin(2 * np.pi * 61 * t) * (1 + np.sin(2 * np.pi * 3 * t))) * env(1.5, .05, .6), .3, 0, .5).add(e[6] + .2, zap(.5), .3)  # plasma
     c.add(e[7], sweep(1.9, [(0, 500, 0), (.6, 1700, 1), (1.2, 800, .8), (1.9, 1500, 0)], .35), .6, 0, .5)                                          # air
     return c.render(.17)
-def throne5():       # dismissed
+def throne5():       # the pause: the music stops when he sees the staff
     c = Clip(9.5, 4.2)
-    c.add(0, crackle(10.3, 20), .26).chord(0, 2.5, 'D2 Ab2 D3', .24, a=1, r=.1).add(1, riser(1.4, 70, 280), .34).add(.9, sweep(1.55, [(0, 200, 0), (1.45, 1600, 1), (1.55, 1600, 0)]), .3)
-    c.add(2.4, boom(3.4, 150, 30, 1), 1.1).add(2.4, sweep(2, [(0, 2200, 1), (2, 250, 0)], .9), .45).chord(2.4, 2.4, 'D2 D3 A3', .24, brass, .7)
-    for k in range(10): c.steps(2.8 + k * .05, 8.4 - k * .1, 2.5 + (k % 4) * .06, 'stone', .13, .7)
-    for i in range(9): c.add(2.9 + i * .66, drum(.7, 58), .36 * (1 - i / 14), 0, .6)
-    c.chord(4.4, 5.6, 'Bb1 F2 D3', .2, a=1)
-    for i, n in enumerate(('D5', 'F5', 'A5')): c.add(5.5 + i * .35, bell(hz(n), 3.6, 1.4), .42, i * .5 - .5, .7).add(5.5 + i * .35, bell(hz(n) / 2, 3), .24, 0, .6)
-    c.add(6.2, brass(hz('D4'), 1.8), .2, 0, .7).add(6.2, brass(hz('A3'), 1.8), .2, 0, .7)
-    return c.render(.17)
-def throne6():       # thrown out
-    c = Clip(10.5, 2.8)
-    c.add(0, wind(11.3), .24).add(2.5, crickets(8.8) * curve(8.8, [(0, 0), (2.5, 1), (8.8, 1)]), .26)
-    c.add(.35, creak(.5), .4, 0, .6).add(.5, thud(), .5, 0, .6)
-    c.add(.85, sweep(1.05, [(0, 500, 0), (.45, 1800, 1), (1.05, 500, .3)]), .5).add(.9, whistle(1, 420, 900), .2)
-    c.add(1.9, thud(), 1.1).add(2.0, sweep(.7, [(0, 1100, .7), (.7, 400, 0)]), .34).add(2.15, thud(), .4)
-    c.add(2.9, sweep(.7, [(0, 900, .2), (.4, 1900, .5), (.7, 900, 0)]), .3)
-    for s, g, f in ((3.6, .8, 430), (3.75, .5, 480), (3.86, .3, 450), (3.93, .2, 500)): c.add(s, wood(f), g, .25, .3)
-    c.add(3.42, creak(.28), .4, 0, .5).add(3.7, boom(2.6, 130, 42, 1.2), 1, 0, .8).add(3.72, wood(190, .5), .7, 0, .8)
-    c.add(5.1, step('stone'), .4).add(5.6, step('stone'), .4)
-    c.chord(5.6, 2.9, 'D3 A3 F4', .15, a=1).chord(7.6, 3.6, 'D2 A2 D3 F#3 A3', .22, a=.4, r=1.6)
-    c.tune([(5.8, 'A4'), (6.4, 'D5'), (7.0, 'F5')], .36)
-    for i, n in enumerate('D5 F#5 A5 D6'.split()): c.add(7.6 + i * .08, harp(hz(n), 2.4), .4, i / 3 - .5, .7)
-    c.add(7.6, brass(hz('D4'), 2.6, .3, .9), .24, 0, .7).add(7.6, brass(hz('A4'), 2.6, .3, .9), .18, 0, .7).add(7.6, drum(1, 60), .6, 0, .5)
-    return c.render(.15)
+    c.add(0, crackle(2.6, 20), .3).add(0, murmur(2.5) * curve(2.5, [(0, .8), (1, .5), (2.4, 0), (2.5, 0)]), .3, 0, .6)
+    c.chord(0, 2.42, 'D2 D3 A3 F#3', .24, a=.3, r=.04).add(.9, brass(hz('A3'), 1.5, .5, .04), .26).add(.9, brass(hz('D4'), 1.5, .5, .04), .22)
+    c.add(2.4, sweep(1.3, [(0, 2200, 1), (1.3, 220, 0)], .7), .34).add(2.4, boom(2.6, 70, 32, .1), .5, 0, .7).add(2.4, bell(hz('D6'), 4), .3, -.2, 1)
+    t = T(7.9); c.add(2.4, (np.sin(2 * np.pi * 220 * t) + .5 * np.sin(2 * np.pi * 330.7 * t) + .4 * np.sin(2 * np.pi * 441 * t)) * curve(7.9, [(0, .2), (1, 1), (6, .7), (7.9, 0)]) * (.7 + .3 * np.sin(2 * np.pi * .48 * 6 * t)), .13, -.2, .8)
+    for s in (3.4, 4.6, 5.8, 7.0, 8.2): c.add(s, heartbeat(), .5)
+    c.chord(5.2, 5, 'D2 Eb3 A3', .13, a=1.2).chord(5.3, 4.8, 'D4 Eb4', .06, choir, 1, a=1.5)
+    return c.render(.13)
+def throne6():       # the League begins
+    c = Clip(10.5, 3)
+    c.add(0, wind(11.3), .2)
+    for s in (.1, 1.5, 2.9): c.add(s, bell(hz('D3'), 4), .5, 0, .8).add(s, bell(hz('D2') * 1.5, 4.5), .4, 0, .8)
+    c.add(.55, creak(.5), .4, 0, .6).add(.65, boom(2.2, 130, 42, 1.1), .9, 0, .7).add(.7, wood(190, .5), .6, 0, .7)
+    cheer = murmur(6) * curve(6, [(0, 0), (.5, 1), (3, .7), (6, 0)]); c.add(.7, cheer, .9, 0, .5)
+    for k in range(14): c.steps(.8 + k * .09, 4.4 + k * .1, 6.4 + (k % 5) * .25, 'stone', .13, .4)
+    for i in range(14):
+        s = .7 + i * .33; g = 1 if i < 11 else 1 - (i - 10) / 4
+        c.add(s, drum(.7, 64 if i % 4 else 50), (.55 if i % 4 == 0 else .3) * g, 0, .5)
+        root = ('D2', 'Bb1', 'C2', 'D2')[i // 4]
+        for j in range(2): c.add(s + j * .165, plucked(hz(root) * (2 if j else 1), .16), .5 * g, 0, .4)
+    for s, d, n in ((1.36, .3, 'A3'), (1.69, .3, 'D4'), (2.02, .9, 'F4'), (3.0, .3, 'E4'), (3.34, .3, 'F4'), (3.67, 1.4, 'G4')): c.add(s, brass(hz(n), d), .26, .1, .6)
+    c.add(4.6, crickets(6.7) * curve(6.7, [(0, 0), (2, 1), (6.7, 1)]), .2)
+    c.add(6.2, boom(3, 70, 32, .1), .5, 0, .8).chord(6, 5, 'D2 A2 Eb3', .17, a=1.2).chord(6.4, 4.6, 'D4 Eb4', .07, choir, 1, a=1.4)
+    c.tune([(6.6, 'A4'), (7.4, 'D5'), (8.2, 'Eb5')], .3, bell, d=3, bright=.5)
+    return c.render(.16)
 
-# ── The Dark One, and the Veil unlock ─────────────────────────────────────────
+# ── The Game Master before his fight, and the Mistgate ─────────────────────────────────────────
 def dark1():
     c = Clip(3, 3.6)
     for i in range(3): c.add(.2 + i * .22, sweep(.35, [(0, 1600, 1), (.35, 300, 0)]), .5, .8 - i * .3, .4)
@@ -354,13 +355,13 @@ def dark2():
     c.add(0, sweep(4.1, [(0, 200, .1), (2, 900, .9), (4.1, 500, .4)], .8), .34)
     for i in range(5): c.add(.3 + i * .6, drum(.8, 46), .4 + .12 * i, 0, .5)
     return c.render(.2)
-def dark3():
-    c = Clip(2.8, 3.6)
-    c.add(.35, boom(2.4, 120, 30, .8), 1, 0, .6).add(.35, sweep(.8, [(0, 4500, 1), (.8, 900, 0)], .3), .4)
-    c.chord(.35, 2.6, 'D2 Eb2 A2', .2, a=.05).chord(.35, 2.4, 'D5 Eb5', .06, a=.05, bright=3500)
-    for s in (.95, 1.65): c.add(s, heartbeat(), .8)
-    c.add(1, growl(2), .5, 0, .5).add(1.2, riser(1.5, 80, 330), .34)
-    return c.render(.19)
+def dark3():         # under the hood
+    c = Clip(5, 3.8)
+    c.add(.05, boom(2.6, 100, 30, .4), .8, 0, .7).chord(0, 5.8, 'D2 A2 Eb3', .2, a=.3).chord(.4, 5.3, 'D4 Eb4 A4', .1, choir, 1, a=1)
+    t = T(5.3); c.add(.5, (np.sin(2 * np.pi * 220 * t) + .5 * np.sin(2 * np.pi * 330.7 * t) + .4 * np.sin(2 * np.pi * 441 * t)) * curve(5.3, [(0, 0), (1.4, 1), (4.4, .9), (5.3, 0)]) * (.8 + .2 * np.sin(4 * t)), .14, 0, .8)
+    for s in (.95, 1.95, 2.9, 3.75): c.add(s, heartbeat(), .8)
+    c.add(3, riser(1.95, 80, 330), .34)
+    return c.render(.18)
 def veil():
     c = Clip(8.5, 3.8)
     c.chord(0, 3.4, 'D2 A2 E3', .2, a=1.4, r=.15).add(.6, riser(2.75, 73, 440), .3).add(.8, sweep(2.6, [(0, 300, 0), (2.5, 4000, 1), (2.6, 4000, 0)]), .28)

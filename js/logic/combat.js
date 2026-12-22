@@ -1210,11 +1210,11 @@ function endBattle(won){
       advanceToNextGym(); // resets zoneBattleCount and gymSkips
       // After the final zone gym — arm the gauntlet sequence.
       // showMap() will detect gymDefeated and redirect into the gauntlet after rewards.
-      // Non-sandbox: 3 released-element gyms (indices 0-2) → Dark One (GAUNTLET_ROSTER index 2).
+      // Non-sandbox: 3 released-element gyms (indices 0-2) → Game Master (GAUNTLET_ROSTER index 2).
       // Sandbox: 8 gyms (indices 0-7) → full gauntlet from Skar (index 0).
       const lastGymIdx = GYM_ROSTER.length - 1;
       if (_beatenGymIdx === lastGymIdx) {
-        _gauntletBossIdx = sandboxMode ? 0 : 2; // sandbox: full gauntlet; non-sandbox: Dark One only
+        _gauntletBossIdx = sandboxMode ? 0 : 2; // sandbox: full gauntlet; non-sandbox: Game Master only
         battleNumber++;
         // Fall through to showPostBattleLoot — showMap() will load gauntlet after rewards
       }

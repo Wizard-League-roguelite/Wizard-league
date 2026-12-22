@@ -1278,12 +1278,12 @@ func endBattle(won = null):
 			# resets zoneBattleCount and gymSkips
 			# After the final zone gym — arm the gauntlet sequence.
 			# showMap() will detect gymDefeated and redirect into the gauntlet after rewards.
-			# Non-sandbox: 3 released-element gyms (indices 0-2) → Dark One (GAUNTLET_ROSTER index 2).
+			# Non-sandbox: 3 released-element gyms (indices 0-2) → Game Master (GAUNTLET_ROSTER index 2).
 			# Sandbox: 8 gyms (indices 0-7) → full gauntlet from Skar (index 0).
 			var lastGymIdx = len(Encounters.GYM_ROSTER) - 1
 			if _beatenGymIdx == lastGymIdx:
 				Encounters._gauntletBossIdx = (0 if JS.t(Constants.sandboxMode) else 2)
-				# sandbox: full gauntlet; non-sandbox: Dark One only
+				# sandbox: full gauntlet; non-sandbox: Game Master only
 				State.battleNumber += 1
 		elif isRival:
 			# Fall through to showPostBattleLoot — showMap() will load gauntlet after rewards

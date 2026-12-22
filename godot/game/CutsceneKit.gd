@@ -59,23 +59,24 @@ func _boot():
 	# The game's own pixel sprites, relit for each scene.
 	# look: { id, shade: [r,g,b], k: 0..1 how far into shadow, rim: [r,g,b], side: -1 | 1 where the light is }
 	# o:    { flip, rot, a, step: 0 | 1 | 2 walking frame, bare: true for no staff }
+	# The Game Master: an empty hood, a gold-edged robe and bare hands
 	CS_DARK_HALF = [
-		"............c",
-		"........c...c",
-		"........c..cc",
-		"......c.cc.cc",
-		"......ccccccr",
-		"......ccccccc",
-		".....kkkkkkkk",
-		".....kkxxxxxx",
-		".....kkxexxxx",
-		".....kkxeexxx",
-		".....kkxxexxx",
-		".....kkxxxxxx",
-		".....dkkxxxxx",
-		"......dkkkxxx",
-		"...mm.dkkkkkk",
-		"..mmmmddkkkrk",
+		"............k",
+		"...........kk",
+		"..........kkk",
+		".........kkkk",
+		"........kkkkk",
+		".......kkkkkk",
+		"......kkkkkkk",
+		".....kkkkrrrr",
+		".....kkkrxxxx",
+		".....kkrxxxxx",
+		".....kkrxxxxx",
+		".....kkrxxxxx",
+		".....dkrxxxxx",
+		"......dkrxxxx",
+		"...mm.dkkrrxx",
+		"..mmmmddkkkrr",
 		".mmmmmmdkkkrk",
 		".mmmdddkkkkrk",
 		"..ddkkkkkkkrk",
@@ -86,7 +87,7 @@ func _boot():
 		".dkkkddkkkkrk",
 		"ddkkdkdkkkkrk",
 		"sskkdkkkkkkrk",
-		"..dkkdkkdkkrk",
+		"s.dkkdkkdkkrk",
 		"..dkkkkkdkkrk",
 		".ddkkdkkkkrrk",
 		".dkkkdkkkkrdk",
@@ -94,14 +95,13 @@ func _boot():
 		"rrrrrrrrrrrrr",
 	]
 	CS_DARK_COL = {
-		"c": "#c08a3c",
-		"k": "#1c1024",
-		"d": "#39203f",
-		"x": "#050208",
-		"e": "#ff4a1c",
-		"r": "#a01626",
-		"m": "#4a4054",
-		"s": "#8d7f8c",
+		"c": "#f0c870",
+		"k": "#33295c",
+		"d": "#1d1738",
+		"x": "#040208",
+		"r": "#c2923e",
+		"m": "#4c3f80",
+		"s": "#d8b498",
 	}
 	CS_ELEMENTS = [
 		{"el": "Fire", "c": [255, 96, 40]},
@@ -706,6 +706,26 @@ func csPortal(x = null, base = null, h = null, power = null, vines = null):
 	ctx.lineTo(x - (pw * 0.2), ky)
 	ctx.closePath()
 	ctx.fill()
+
+# The staff on its own, standing with its foot at (x, y) before it is turned. len: its full length.
+# rot turns it around its middle. The orb glows; glow: 0..1
+func csStaff(x = null, y = null, len_ = null, rot = null, glow = null):
+	var u = len_ / 29.0
+	var ctx = csCtx
+	ctx.save()
+	ctx.translate(x, y - (len_ / 2.0))
+	ctx.rotate(JS.or_(rot, 0))
+	if glow > 0:
+		csGlow(0, ((-len_) / 2.0) - u, u * 26, [220, 150, 255], glow)
+	ctx.fillStyle = "#8a5a2c"
+	ctx.fillRect((-u) / 2.0, (-len_) / 2.0, u, len_)
+	ctx.fillStyle = "#c98e4e"
+	ctx.fillRect((-u) / 2.0, (-len_) / 2.0, u * 0.35, len_)
+	ctx.fillStyle = "#f2ccff"
+	ctx.fillRect(-u, ((-len_) / 2.0) - (u * 2), u * 2, u * 2)
+	ctx.fillStyle = "#fff4ff"
+	ctx.fillRect((-u) * 0.5, ((-len_) / 2.0) - (u * 1.5), u, u)
+	ctx.restore()
 
 # Title text that always fits the screen width
 func csTitle(text = null, y = null, maxPx = null, frac = null, col = null, glow = null, a = null, blur = null):

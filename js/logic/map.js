@@ -133,7 +133,7 @@ function showRunVictory() {
   _lastRunPhos = saveRunStats();
   sendRunAnalytics('win');
 
-  // Unlock the Veil on non-sandbox wins (Dark One defeated)
+  // Unlock the Mistgate on non-sandbox wins (Game Master defeated)
   if (!sandboxMode) {
     const _vm = getMeta();
     if (!_vm.darkOneDefeated) {

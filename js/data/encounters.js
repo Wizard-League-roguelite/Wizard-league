@@ -284,11 +284,11 @@ const GAUNTLET_ROSTER = [
     isGym: true, isGauntletBoss: true,
   },
   {
-    name: 'The Dark One', element: 'Fire', emoji: '🌑', color: '#440000',
+    name: 'The Game Master', element: 'Fire', emoji: '🌑', color: '#440000',
     enemyMaxHP: 5000, enemyDmg: 72,
     gymPassive: 'fire_pyromaniac', gymHitCounter: 0, gymPhase2: false,
     gymEntryEffect: null, gold: 700,
-    signature: '⚔ The architect of the time loop. The source of all suffering.',
+    signature: '⚔ He has never lost a League. He has never carried a staff.',
     isGym: true, isGauntletBoss: true,
   },
 ];

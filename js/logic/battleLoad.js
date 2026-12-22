@@ -238,7 +238,7 @@ function loadBattle(enc){
 function _loadGauntletBoss(){
   if(_gauntletBossIdx >= GAUNTLET_ROSTER.length) return;
   const enc = GAUNTLET_ROSTER[_gauntletBossIdx];
-  if(enc.name === 'The Dark One' && typeof playDarkOneIntro === 'function'){
+  if(enc.name === 'The Game Master' && typeof playDarkOneIntro === 'function'){
     playDarkOneIntro(() => loadBattle({ ...enc, _rewardType: 'gym' }));
   } else {
     loadBattle({ ...enc, _rewardType: 'gym' });

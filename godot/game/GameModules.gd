@@ -257,6 +257,7 @@ const GLOBALS := {
 	"csPine": ["CutsceneKit", "f", "csPine"],
 	"csCastle": ["CutsceneKit", "f", "csCastle"],
 	"csPortal": ["CutsceneKit", "f", "csPortal"],
+	"csStaff": ["CutsceneKit", "f", "csStaff"],
 	"CS_ELEMENTS": ["CutsceneKit", "v", "CS_ELEMENTS"],
 	"csTitle": ["CutsceneKit", "f", "csTitle"],
 	"_csWrap": ["CutsceneKit", "f", "_csWrap"],

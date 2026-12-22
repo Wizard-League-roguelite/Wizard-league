@@ -25,14 +25,14 @@ func _renderVeilContent(content = null):
 		var isSandbox = Constants.sandboxMode
 		var html_2 = "\n      <div class=\"lobby-panel-title\">Ruined Portal</div>\n      <canvas id=\"ruined-portal-preview\" style=\"display:block;margin:0 auto 14px;image-rendering:pixelated;border-radius:4px;\"></canvas>\n      <div style=\"color:#5a4a6a;font-size:.72rem;margin-bottom:10px;font-style:italic;line-height:1.6;text-align:center;\">\n        An ancient archway, crumbled and still.<br>Whatever power once lived here has long since faded.\n      </div>\n      <div style=\"text-align:center;color:#3a2844;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;\">\n        — nothing stirs within —\n      </div>\n    "
 		if JS.t(isSandbox):
-			html_2 += "\n        <div style=\"margin-top:20px;text-align:center;\">\n          <button onclick=\"sandboxUnlockVeil()\"\n            style=\"padding:.4rem 1.2rem;border-radius:4px;font-size:.63rem;cursor:pointer;\n            font-family:'Cinzel',serif;background:#0a0614;border:1px solid #5020a0;\n            color:#9060cc;letter-spacing:.06em;transition:all .15s;\">\n            🔬 Sandbox: Unlock Veil\n          </button>\n        </div>\n      "
+			html_2 += "\n        <div style=\"margin-top:20px;text-align:center;\">\n          <button onclick=\"sandboxUnlockVeil()\"\n            style=\"padding:.4rem 1.2rem;border-radius:4px;font-size:.63rem;cursor:pointer;\n            font-family:'Cinzel',serif;background:#0a0614;border:1px solid #5020a0;\n            color:#9060cc;letter-spacing:.06em;transition:all .15s;\">\n            🔬 Sandbox: Unlock Mistgate\n          </button>\n        </div>\n      "
 		content.innerHTML = html_2
 		_drawRuinedPortalPreview(document.getElementById("ruined-portal-preview"), content)
 		return
 	# ── Unlocked state — full Veil UI ──
 	var cfg = Mist.getMistConfig()
 	var totalMist = Mist.getTotalMist()
-	html[0] = "\n    <div class=\"lobby-panel-title\">The Veil</div>\n    <div style=\"color:#9070cc;font-size:.72rem;margin-bottom:12px;font-style:italic;\">\n      Each burden you accept is another layer of Mist.\n    </div>\n    <div style=\"display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:8px;\n                background:#120020;border:1px solid #4020aa;border-radius:6px;\">\n      <label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.8rem;\n                    color:" + ("#c080ff" if JS.t(cfg.get("active")) else "#776699") + ";\">\n        <input type=\"checkbox\" id=\"veil-active-toggle\" " + ("checked" if JS.t(cfg.get("active")) else "") + " style=\"accent-color:#8040cc;width:14px;height:14px;\">\n        <span>" + ("<b style=\"color:#c080ff;\">The Veil Active</b> — <span style=\"color:#e0a0ff;\">🌫 " + JS.s(totalMist) + " Mist</span>" if JS.t(cfg.get("active")) else "Enter the Veil") + "</span>\n      </label>\n    </div>\n  "
+	html[0] = "\n    <div class=\"lobby-panel-title\">The Mistgate</div>\n    <div style=\"color:#9070cc;font-size:.72rem;margin-bottom:12px;font-style:italic;\">\n      Each burden you accept is another layer of Mist.\n    </div>\n    <div style=\"display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:8px;\n                background:#120020;border:1px solid #4020aa;border-radius:6px;\">\n      <label style=\"display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.8rem;\n                    color:" + ("#c080ff" if JS.t(cfg.get("active")) else "#776699") + ";\">\n        <input type=\"checkbox\" id=\"veil-active-toggle\" " + ("checked" if JS.t(cfg.get("active")) else "") + " style=\"accent-color:#8040cc;width:14px;height:14px;\">\n        <span>" + ("<b style=\"color:#c080ff;\">Mist Active</b> — <span style=\"color:#e0a0ff;\">🌫 " + JS.s(totalMist) + " Mist</span>" if JS.t(cfg.get("active")) else "Enter the Mist") + "</span>\n      </label>\n    </div>\n  "
 	var dimmed = ("" if JS.t(cfg.get("active")) else "opacity:.35;pointer-events:none;")
 	for mod in JS.iter(Mist.MIST_MODIFIERS):
 		var currentTier = JS.or_(JS.idx(cfg.get("modifiers"), mod.id), 0)
@@ -41,7 +41,7 @@ func _renderVeilContent(content = null):
 			var cost = JS.reduce(JS.slice(mod.get("mistCost"), 0, t), func(a = null, b = null): return a + b, 0)
 			html[0] += "<button onclick=\"setMistModifier('" + JS.s(mod.id) + "'," + JS.s(t) + ")\"\n        style=\"" + _veilBtnStyle(currentTier == t, "tier") + "\">Tier " + JS.s(t) + " <span style=\"color:#9060cc\">(+" + JS.s(cost) + ")</span></button>"
 		html[0] += "</div></div>"
-	html[0] += "\n    <div style=\"margin-top:10px;padding:10px;background:#1a0030;border:1px solid #5020cc;\n                border-radius:6px;text-align:center;\">\n      <span style=\"font-size:.9rem;color:#c080ff;letter-spacing:.04em;\">\n        🌫 Total Mist: <b>" + JS.s(totalMist) + "</b>\n      </span>\n      " + ("<div style=\"font-size:.62rem;color:#554477;margin-top:3px;\">Activate the Veil to begin</div>" if JS.eq(totalMist, 0) else "") + "\n      " + ("<div style=\"margin-top:8px;\">\n        <button onclick=\"resetVeil()\" style=\"padding:4px 14px;border-radius:4px;font-size:.63rem;\n          cursor:pointer;font-family:'Cinzel',serif;background:#1a0010;border:1px solid #6020aa;\n          color:#886699;transition:all .15s;\">Reset All</button>\n      </div>" if JS.t(cfg.get("active")) else "") + "\n    </div>"
+	html[0] += "\n    <div style=\"margin-top:10px;padding:10px;background:#1a0030;border:1px solid #5020cc;\n                border-radius:6px;text-align:center;\">\n      <span style=\"font-size:.9rem;color:#c080ff;letter-spacing:.04em;\">\n        🌫 Total Mist: <b>" + JS.s(totalMist) + "</b>\n      </span>\n      " + ("<div style=\"font-size:.62rem;color:#554477;margin-top:3px;\">Enter the Mist to begin</div>" if JS.eq(totalMist, 0) else "") + "\n      " + ("<div style=\"margin-top:8px;\">\n        <button onclick=\"resetVeil()\" style=\"padding:4px 14px;border-radius:4px;font-size:.63rem;\n          cursor:pointer;font-family:'Cinzel',serif;background:#1a0010;border:1px solid #6020aa;\n          color:#886699;transition:all .15s;\">Reset All</button>\n      </div>" if JS.t(cfg.get("active")) else "") + "\n    </div>"
 	content.innerHTML = html[0]
 	var toggle = document.getElementById("veil-active-toggle")
 	if JS.t(toggle):
@@ -108,7 +108,7 @@ func _drawRuinedPortalPreview(canvas = null, content = null):
 	ctx.stroke()
 	LobbyMap._drawRuinedPortal(ctx, W / 2.0, groundY, W * 0.34, false)
 
-# ── Veil unlock cinematic — plays when returning to lobby after Dark One defeat ──
+# ── Mistgate cinematic — plays when returning to lobby after beating the Game Master ──
 func _veilUnlockScene(t = null, s = null):
 	var gy = CutsceneKit.csH * (0.62 if JS.t(CutsceneKit.csTall) else 0.74)
 	var x = CutsceneKit.csW / 2.0
@@ -142,8 +142,8 @@ func _veilUnlockScene(t = null, s = null):
 	CutsceneKit.csFlat()
 	var a = CutsceneKit.csOut(CutsceneKit.csRange(s, 3.5, 4.1))
 	var y = CutsceneKit.csH * (0.74 if JS.t(CutsceneKit.csTall) else 0.86)
-	CutsceneKit.csTitle("VEIL UNLOCKED", y, 60, 0.84, "#ecc8ff", "#8a40ff", a, 26)
-	CutsceneKit.csTitle("Pass through to escape the mist", y + (50 if JS.t(CutsceneKit.csTall) else 46), 26, 0.86, "#c8a4f0", "#50209a", CutsceneKit.csRange(s, 4.3, 5), 8)
+	CutsceneKit.csTitle("THE MISTGATE WAKES", y, 60, 0.84, "#ecc8ff", "#8a40ff", a, 26)
+	CutsceneKit.csTitle("Harder runs wait on the other side", y + (50 if JS.t(CutsceneKit.csTall) else 46), 26, 0.86, "#c8a4f0", "#50209a", CutsceneKit.csRange(s, 4.3, 5), 8)
 
 func playVeilUnlockAnimation(onDone = null):
 	CutsceneKit.csPlay([{"d": 8.5, "draw": _veilUnlockScene, "snd": "veil", "fadeOut": 0.8}], onDone)

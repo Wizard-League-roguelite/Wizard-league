@@ -297,7 +297,7 @@ func showRunVictory():
 	_victoryFreeplay = false
 	BetweenRuns._lastRunPhos = Artifacts.saveRunStats()
 	Analytics.sendRunAnalytics("win")
-	# Unlock the Veil on non-sandbox wins (Dark One defeated)
+	# Unlock the Mistgate on non-sandbox wins (Game Master defeated)
 	if not JS.t(Constants.sandboxMode):
 		var _vm = Artifacts.getMeta()
 		if not JS.t(_vm.get("darkOneDefeated")):
