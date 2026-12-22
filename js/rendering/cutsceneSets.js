@@ -41,13 +41,13 @@ function _csHills(key, a, near, far) {
   });
   csCtx.globalAlpha = 1;
 }
-// pal: { top, mid, low } of the ground, { road, stone, dark } of the road, { tip, root } of the grass
+// pal: { hi, mid, low } of the ground, { road, stone, dark } of the road, { tip, root } of the grass
 function _csMeadow(key, a, pal) {
   if (a <= 0.004) return;
   csCtx.globalAlpha = a;
   csArt(key, -csW * 0.4, csVeilGy() - 24, csW * 1.8, csH * 0.8, (g, w, h) => {
     const m = g.createLinearGradient(0, 0, 0, h * 0.7);
-    m.addColorStop(0, pal.top); m.addColorStop(0.4, pal.mid); m.addColorStop(1, pal.low);
+    m.addColorStop(0, pal.hi); m.addColorStop(0.4, pal.mid); m.addColorStop(1, pal.low);
     g.fillStyle = m; g.beginPath(); g.moveTo(0, h);
     for (let x = 0; x <= w; x += 16) g.lineTo(x, 24 + Math.sin(x * 0.007) * 9);
     g.lineTo(w, h); g.closePath(); g.fill();
@@ -70,8 +70,8 @@ function _csMeadow(key, a, pal) {
   });
   csCtx.globalAlpha = 1;
 }
-const CS_NIGHT_MEADOW = { top: '#2c3a5e', mid: '#1c2446', low: '#0c0c24', road: '#54486e', stone: [124, 108, 156], dark: [44, 36, 66], tip: [84, 108, 150], root: [26, 34, 70] };
-const CS_DAY_MEADOW   = { top: '#8fae62', mid: '#5b8450', low: '#23463a', road: '#b49a78', stone: [214, 190, 150], dark: [128, 104, 84], tip: [176, 200, 110], root: [58, 104, 66] };
+const CS_NIGHT_MEADOW = { hi: '#2c3a5e', mid: '#1c2446', low: '#0c0c24', road: '#54486e', stone: [124, 108, 156], dark: [44, 36, 66], tip: [84, 108, 150], root: [26, 34, 70] };
+const CS_DAY_MEADOW   = { hi: '#8fae62', mid: '#5b8450', low: '#23463a', road: '#b49a78', stone: [214, 190, 150], dark: [128, 104, 84], tip: [176, 200, 110], root: [58, 104, 66] };
 
 function csVeilGy() { return csH * (csTall ? 0.54 : 0.62); }  // where the meadow starts
 function csVeilCastle() { return csTall ? 0.62 : 0.7; }

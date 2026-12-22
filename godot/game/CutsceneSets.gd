@@ -11,7 +11,7 @@ var CS_HOOKS = null
 
 func _boot():
 	CS_NIGHT_MEADOW = {
-		"top": "#2c3a5e",
+		"hi": "#2c3a5e",
 		"mid": "#1c2446",
 		"low": "#0c0c24",
 		"road": "#54486e",
@@ -21,7 +21,7 @@ func _boot():
 		"root": [26, 34, 70],
 	}
 	CS_DAY_MEADOW = {
-		"top": "#8fae62",
+		"hi": "#8fae62",
 		"mid": "#5b8450",
 		"low": "#23463a",
 		"road": "#b49a78",
@@ -95,14 +95,14 @@ func _csHills(key = null, a = null, near = null, far = null):
 	CutsceneKit.csArt(key, (-CutsceneKit.csW) * 0.25, csVeilGy() - 150, CutsceneKit.csW * 1.5, CutsceneKit.csH * 0.8, _fn2)
 	CutsceneKit.csCtx.globalAlpha = 1
 
-# pal: { top, mid, low } of the ground, { road, stone, dark } of the road, { tip, root } of the grass
+# pal: { hi, mid, low } of the ground, { road, stone, dark } of the road, { tip, root } of the grass
 func _csMeadow(key = null, a = null, pal = null):
 	if a <= 0.004:
 		return
 	CutsceneKit.csCtx.globalAlpha = a
 	var _fn3 = func(g = null, w = null, h = null):
 		var m = g.createLinearGradient(0, 0, 0, h * 0.7)
-		m.addColorStop(0, pal.get("top"))
+		m.addColorStop(0, pal.get("hi"))
 		m.addColorStop(0.4, pal.get("mid"))
 		m.addColorStop(1, pal.get("low"))
 		g.fillStyle = m
