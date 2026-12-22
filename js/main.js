@@ -20,6 +20,7 @@ function saveSlot(slot, data) {
 
 function deleteSlot(slot) {
   try { localStorage.removeItem(_slotKey(slot)); } catch(e) {}
+  clearRunSave(slot);
 }
 
 function getActiveSlotData() { return loadSlot(activeSaveSlot) || {}; }
@@ -47,6 +48,7 @@ function showSaveSelect() {
 
     const card = document.createElement('div');
     const hasData = !!(data && data.playerName);
+    const savedRun = hasData ? loadRunSave(i) : null;
     card.className = 'save-slot-card ' + (hasData ? 'has-data' : 'empty');
 
     if (hasData) {
@@ -57,6 +59,7 @@ function showSaveSelect() {
         <div class="save-slot-left">
           <div class="save-slot-name">${data.playerName}</div>
           <div class="save-slot-stats">Runs: ${runs} · Best Lv.${best} · Gyms: ${gyms}</div>
+          ${savedRun ? `<div class="save-slot-run">▶ ${savedRunSummary(savedRun)}</div>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:.5rem;">
           <div class="save-slot-right has-data">SLOT ${i+1}</div>
@@ -119,6 +122,7 @@ function selectSaveSlot(slot) {
     playerName = data.playerName;
     sandboxMode = false;
     showBetweenRuns();
+    showSavedRunPrompt();
   } else {
     // New slot — need name entry
     showHub();
@@ -206,6 +210,7 @@ function selectFullUnlockSlot(sandbox) {
   playerName  = 'Full Unlock';
   sandboxMode = !!sandbox;
   showBetweenRuns();
+  if (!sandboxMode) showSavedRunPrompt();
 }
 
 // ── HUB SCREEN ───────────────────────────────────────────────────────────────

@@ -313,6 +313,8 @@ func saveRunStats():
 	if len(meta.get("runHistory")) > 15:
 		meta.get("runHistory").pop_back()
 	saveMeta()
+	if not JS.t(Constants.sandboxMode):
+		RunSave.clearRunSave(Constants.activeSaveSlot)
 	return phosEarned
 
 # Star display helpers

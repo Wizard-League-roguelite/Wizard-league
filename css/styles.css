@@ -472,6 +472,11 @@
     .modal-btn-yes:hover{background:#2a1010;}
     .modal-btn-no{background:#111;border:1px solid #333;color:#888;padding:.55rem 1.2rem;font-family:'Cinzel',serif;font-size:.75rem;cursor:pointer;border-radius:4px;}
     .modal-btn-no:hover{background:#1a1a1a;}
+    .modal-box.saved-run-box{width:100%;display:flex;flex-direction:column;gap:.6rem;}
+    .modal-box .saved-run-info{color:#b8a888;font-size:.85rem;margin-bottom:.4rem;}
+    .saved-run-btn{background:#111;border:1px solid #444;color:#aaa;min-height:44px;padding:.55rem 1rem;font-family:'Cinzel',serif;font-size:.8rem;cursor:pointer;border-radius:4px;}
+    .saved-run-continue{background:#1a1208;border-color:#c8a060;color:#e8c060;}
+    .saved-run-end{background:#1a0a0a;border-color:#8a2a2a;color:#e06060;}
 
 
 
@@ -1526,6 +1531,11 @@
 .save-slot-left { display:flex; flex-direction:column; gap:3px; }
 .save-slot-name { font-family:'Cinzel',serif; font-size:.92rem; color:#c8a060; }
 .save-slot-stats { font-size:.62rem; color:#555; }
+.save-slot-run { font-size:.68rem; color:#7ac07a; }
+/* Play / Sandbox buttons on their own row under the name */
+.save-slot-card { flex-wrap:wrap; }
+.save-slot-card .save-slot-left { flex:1; }
+.save-slot-card.has-data > div:last-child { flex-basis:100%; }
 .save-slot-right { font-size:.62rem; color:#3a2a10; letter-spacing:.1em; font-family:'Cinzel',serif; }
 .save-slot-card.has-data .save-slot-right { color:#6a5a30; }
 .save-slot-delete { font-size:.6rem; color:#5a2a2a; cursor:pointer; padding:.2rem .4rem; border-radius:3px; }

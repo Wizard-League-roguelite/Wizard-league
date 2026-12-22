@@ -104,6 +104,7 @@ func showBookEditor():
 func closeBookEditor():
 	document.getElementById("book-editor-overlay").style.display = "none"
 	_beMoveItem = null
+	RunSave.saveRun()
 
 # ── Render dispatcher ────────────────────────────────────────────────────────
 func _beRender():

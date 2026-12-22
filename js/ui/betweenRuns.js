@@ -12,6 +12,10 @@ function showBetweenRuns() {
 }
 
 function lobbyStartRun() {
+  if (!sandboxMode && loadRunSave(activeSaveSlot)) {
+    showSavedRunPrompt(lobbyStartRun);
+    return;
+  }
   stopLobbyMap();
   const slotData = getActiveSlotData();
   if (slotData.wizardBuild && typeof _wizBuild !== 'undefined') {

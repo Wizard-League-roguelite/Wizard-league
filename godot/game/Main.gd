@@ -58,6 +58,7 @@ func saveSlot(slot = null, data = null):
 
 func deleteSlot(slot = null):
 	localStorage.removeItem(_slotKey(slot))
+	RunSave.clearRunSave(slot)
 
 func getActiveSlotData():
 	return JS.or_(loadSlot(Constants.activeSaveSlot), {})
@@ -80,12 +81,13 @@ func showSaveSelect():
 		var meta = (_fn1).call()
 		var card = document.createElement("div")
 		var hasData = (not (not (JS.t(data) and JS.t(data.get("playerName")))))
+		var savedRun = (RunSave.loadRunSave(i) if hasData else null)
 		card.className = "save-slot-card " + ("has-data" if hasData else "empty")
 		if hasData:
 			var runs = (JS.or_(meta.get("totalRuns"), 0) if JS.t(meta) else 0)
 			var best = (JS.or_(meta.get("bestLevel"), 0) if JS.t(meta) else 0)
 			var gyms = (JS.or_(meta.get("gymsBeaten"), 0) if JS.t(meta) else 0)
-			card.innerHTML = "\n        <div class=\"save-slot-left\">\n          <div class=\"save-slot-name\">" + JS.s(data.get("playerName")) + "</div>\n          <div class=\"save-slot-stats\">Runs: " + JS.s(runs) + " · Best Lv." + JS.s(best) + " · Gyms: " + JS.s(gyms) + "</div>\n        </div>\n        <div style=\"display:flex;align-items:center;gap:.5rem;\">\n          <div class=\"save-slot-right has-data\">SLOT " + JS.s(i + 1) + "</div>\n          <div class=\"save-slot-delete\" onclick=\"event.stopPropagation();confirmDeleteSlot(" + JS.s(i) + ")\" title=\"Delete save\">✕</div>\n        </div>\n        <div style=\"margin-top:.5rem;border-top:1px solid #1a1208;padding-top:.45rem;display:flex;gap:.4rem;\">\n          <button onclick=\"event.stopPropagation();selectSaveSlot(" + JS.s(i) + ")\" style=\"flex:1;background:#0e0c06;border:1px solid #2a1e0e;color:#c8a060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">⚔ Play</button>\n          <button onclick=\"event.stopPropagation();selectSaveSlotSandbox(" + JS.s(i) + ")\" style=\"flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">🔬 Sandbox</button>\n        </div>"
+			card.innerHTML = "\n        <div class=\"save-slot-left\">\n          <div class=\"save-slot-name\">" + JS.s(data.get("playerName")) + "</div>\n          <div class=\"save-slot-stats\">Runs: " + JS.s(runs) + " · Best Lv." + JS.s(best) + " · Gyms: " + JS.s(gyms) + "</div>\n          " + ("<div class=\"save-slot-run\">▶ " + RunSave.savedRunSummary(savedRun) + "</div>" if JS.t(savedRun) else "") + "\n        </div>\n        <div style=\"display:flex;align-items:center;gap:.5rem;\">\n          <div class=\"save-slot-right has-data\">SLOT " + JS.s(i + 1) + "</div>\n          <div class=\"save-slot-delete\" onclick=\"event.stopPropagation();confirmDeleteSlot(" + JS.s(i) + ")\" title=\"Delete save\">✕</div>\n        </div>\n        <div style=\"margin-top:.5rem;border-top:1px solid #1a1208;padding-top:.45rem;display:flex;gap:.4rem;\">\n          <button onclick=\"event.stopPropagation();selectSaveSlot(" + JS.s(i) + ")\" style=\"flex:1;background:#0e0c06;border:1px solid #2a1e0e;color:#c8a060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">⚔ Play</button>\n          <button onclick=\"event.stopPropagation();selectSaveSlotSandbox(" + JS.s(i) + ")\" style=\"flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">🔬 Sandbox</button>\n        </div>"
 		else:
 			card.innerHTML = "\n        <div class=\"save-slot-left\">\n          <div class=\"save-slot-name\" style=\"color:#3a2a10;\">Empty Slot</div>\n          <div class=\"save-slot-stats\">— no data —</div>\n        </div>\n        <div class=\"save-slot-right\">SLOT " + JS.s(i + 1) + "</div>"
 		card.onclick = func(): return selectSaveSlot(i)
@@ -120,6 +122,7 @@ func selectSaveSlot(slot = null):
 		State.playerName = data.get("playerName")
 		Constants.sandboxMode = false
 		BetweenRuns.showBetweenRuns()
+		RunSave.showSavedRunPrompt()
 	else:
 		# New slot — need name entry
 		showHub()
@@ -197,6 +200,8 @@ func selectFullUnlockSlot(sandbox = null):
 	State.playerName = "Full Unlock"
 	Constants.sandboxMode = (not (not JS.t(sandbox)))
 	BetweenRuns.showBetweenRuns()
+	if not JS.t(Constants.sandboxMode):
+		RunSave.showSavedRunPrompt()
 
 # ── HUB SCREEN ───────────────────────────────────────────────────────────────
 func showHub():

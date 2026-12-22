@@ -20,6 +20,9 @@ func showBetweenRuns():
 	JS.setTimeout(LobbyMap.showBetweenRuns_map, 50)
 
 func lobbyStartRun():
+	if (not JS.t(Constants.sandboxMode) and JS.t(RunSave.loadRunSave(Constants.activeSaveSlot))):
+		RunSave.showSavedRunPrompt(lobbyStartRun)
+		return
 	LobbyMap.stopLobbyMap()
 	var slotData = Main.getActiveSlotData()
 	if JS.t(slotData.get("wizardBuild")):

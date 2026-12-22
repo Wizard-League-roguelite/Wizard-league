@@ -3,7 +3,7 @@
 class_name GameModules
 extends RefCounted
 
-const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","Cutscene","CastleCutscene","DarkOneIntro","Animations","SpriteData","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","MapLogic","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","BetweenRuns","Sandbox","BookEditor","Library","Analytics","Main","Version","Bot"]
+const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","Cutscene","CastleCutscene","DarkOneIntro","Animations","SpriteData","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","MapLogic","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","RunSave","BetweenRuns","Sandbox","BookEditor","Library","Analytics","Main","Version","Bot"]
 
 const GLOBALS := {
 	"BASE_MAX_HP": ["Constants", "v", "BASE_MAX_HP"],
@@ -796,6 +796,20 @@ const GLOBALS := {
 	"showPassiveChoiceScreen": ["BattleReward", "f", "showPassiveChoiceScreen"],
 	"buildPassiveChoicePool": ["BattleReward", "f", "buildPassiveChoicePool"],
 	"_appendStatPad": ["BattleReward", "f", "_appendStatPad"],
+	"RUN_SAVE_KEY_BASE": ["RunSave", "v", "RUN_SAVE_KEY_BASE"],
+	"RUN_SAVE_VERSION": ["RunSave", "v", "RUN_SAVE_VERSION"],
+	"_runSaveKey": ["RunSave", "f", "_runSaveKey"],
+	"saveRun": ["RunSave", "f", "saveRun"],
+	"loadRunSave": ["RunSave", "f", "loadRunSave"],
+	"clearRunSave": ["RunSave", "f", "clearRunSave"],
+	"_restoreSpell": ["RunSave", "f", "_restoreSpell"],
+	"_restoreBook": ["RunSave", "f", "_restoreBook"],
+	"_restoreRun": ["RunSave", "f", "_restoreRun"],
+	"continueSavedRun": ["RunSave", "f", "continueSavedRun"],
+	"endSavedRun": ["RunSave", "f", "endSavedRun"],
+	"savedRunSummary": ["RunSave", "f", "savedRunSummary"],
+	"closeSavedRunPrompt": ["RunSave", "f", "closeSavedRunPrompt"],
+	"showSavedRunPrompt": ["RunSave", "f", "showSavedRunPrompt"],
 	"showBetweenRuns": ["BetweenRuns", "f", "showBetweenRuns"],
 	"lobbyStartRun": ["BetweenRuns", "f", "lobbyStartRun"],
 	"renderBrunLastRun": ["BetweenRuns", "f", "renderBrunLastRun"],

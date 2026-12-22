@@ -4,6 +4,7 @@
 function showMap(){
   // If all gyms beaten and gauntlet hasn't loaded yet, redirect into gauntlet
   if(gymDefeated && _gauntletBossIdx < GAUNTLET_ROSTER.length){
+    saveRun();
     setTimeout(_loadGauntletBoss, 400);
     return;
   }
@@ -123,6 +124,8 @@ function showMap(){
       generateZoneGraph();
     }
   }
+
+  saveRun();
 
   // ── Background sky/terrain canvas (no interactive nodes) ──
   _buildAndShowCanvas([], []);
