@@ -109,179 +109,41 @@ func _drawRuinedPortalPreview(canvas = null, content = null):
 	LobbyMap._drawRuinedPortal(ctx, W / 2.0, groundY, W * 0.34, false)
 
 # ── Veil unlock cinematic — plays when returning to lobby after Dark One defeat ──
-func playVeilUnlockAnimation(onDone = null):
-	var animTick = [null]
-	var dismissed = [null]
-	var animFrame = [null]
-	var draw = [null]
-	var overlay = document.getElementById("veil-unlock-overlay")
-	if not JS.t(overlay):
-		if JS.t(onDone):
-			onDone.call()
-		return
-	animTick[0] = 0
-	dismissed[0] = false
-	animFrame[0] = null
-	var canvas = document.getElementById("veil-unlock-canvas")
-	var titleEl = document.getElementById("veil-unlock-title")
-	var subEl = document.getElementById("veil-unlock-sub")
-	if JS.t(titleEl):
-		titleEl.textContent = "✦ VEIL UNLOCKED ✦"
-		titleEl.style.opacity = "0"
-	if JS.t(subEl):
-		subEl.textContent = "Pass through to escape the mist"
-		subEl.style.opacity = "0"
-	var size = min(window.innerWidth * 0.65, 260)
-	canvas.width = JS.round(size)
-	canvas.height = JS.round(size * 1.1)
-	canvas.style.width = JS.s(canvas.width) + "px"
-	canvas.style.height = JS.s(canvas.height) + "px"
-	overlay.style.display = "flex"
-	var ctx = canvas.getContext("2d")
-	var W = canvas.width
-	var H = canvas.height
-	var _fn2 = func():
-		if dismissed[0]:
-			return
-		dismissed[0] = true
-		if JS.t(animFrame[0]):
-			JS.cancelAnimationFrame(animFrame[0])
-			animFrame[0] = null
-		overlay.style.display = "none"
-		if JS.t(titleEl):
-			titleEl.style.opacity = "0"
-		if JS.t(subEl):
-			subEl.style.opacity = "0"
-		if JS.t(onDone):
-			onDone.call()
-	var dismiss = _fn2
-	var _fn3 = func():
-		if animTick[0] >= 100:
-			dismiss.call()
-	overlay.onclick = _fn3
-	var _fn4 = func():
-		animFrame[0] = JS.requestAnimationFrame(draw[0])
-		animTick[0] += 1
-		var t = animTick[0]
-		if t >= 400:
-			dismiss.call()
-			return
-		# Power phase: dead (0) → fully glowing (1) over frames 40–150
-		var pp = max(0, min(1, (t - 40) / 110.0))
-		# Background fade-in from black
-		var bgA = min(1, t / 15.0)
-		ctx.fillStyle = "rgba(1,0,8," + JS.s(bgA) + ")"
-		ctx.fillRect(0, 0, W, H)
-		_drawVeilAnimPortal(ctx, W / 2.0, H * 0.62, W * 0.3, pp, t)
-		if JS.t(titleEl):
-			titleEl.style.opacity = JS.s(max(0, min(1, (t - 165) / 25.0)))
-		if JS.t(subEl):
-			subEl.style.opacity = JS.s(max(0, min(1, (t - 200) / 25.0)))
-	draw[0] = _fn4
-	draw[0].call()
+func _veilUnlockScene(t = null, s = null):
+	var gy = CutsceneKit.csH * (0.62 if JS.t(CutsceneKit.csTall) else 0.74)
+	var x = CutsceneKit.csW / 2.0
+	var h = (520 if JS.t(CutsceneKit.csTall) else 460)
+	var power = CutsceneKit.csInOut(CutsceneKit.csRange(s, 1, 3.4))
+	var after = s - 3.4
+	CutsceneKit.csCam(0, 0, CutsceneKit.csLerp(1, 1.1, CutsceneKit.csInOut(t)), 0, ((5 * power) * (1 - CutsceneKit.csRange(after, 0, 0.6))) + (14 * exp((-after) * 4) if after > 0 else 0))
+	CutsceneKit.csFill([[0, "#07041a"], [0.55, "#241050"], [1, "#0a0520"]])
+	CutsceneKit.csDepth(0.1)
+	CutsceneKit.csStars(110, CutsceneKit.csH * 0.7, 0.9)
+	CutsceneKit.csDepth(1)
+	CutsceneKit.csCtx.fillStyle = "#140c2c"
+	CutsceneKit.csCtx.fillRect(-CutsceneKit.csW, gy, CutsceneKit.csW * 3, CutsceneKit.csH)
+	CutsceneKit.csHaze(gy - 70, 150, [120, 70, 200], 0.2 + (0.25 * power))
+	CutsceneKit.csCtx.save()
+	CutsceneKit.csCtx.translate(x, gy + 20)
+	CutsceneKit.csCtx.scale(1, 0.22)
+	CutsceneKit.csGlow(0, 0, 520, [170, 90, 255], 0.8 * power)
+	CutsceneKit.csCtx.restore()
+	CutsceneKit.csPortal(x, gy + 16, h, power, true)
+	# Energy drawn in from every element
+	for i in range(64):
+		var k = CutsceneKit.csFrac(CutsceneKit.csHash(i) + (CutsceneKit.csSec * 0.34))
+		var a = (CutsceneKit.csHash(i + 70) * PI) * 2
+		var r = ((1 - k) * 560) + 10
+		CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(JS.idx(CutsceneKit.CS_ELEMENTS, JS.mod(i, 8)).get("c"), (sin(k * PI) * CutsceneKit.csRange(s, 0.6, 1.4)) * (1 - CutsceneKit.csRange(after, 0, 0.5)))
+		CutsceneKit.csCtx.fillRect(x + (cos(a + (k * 2)) * r), (gy - (h * 0.45)) + ((sin(a + (k * 2)) * r) * 0.7), 6, 6)
+	if after > 0:
+		CutsceneKit.csRing(x, gy - (h * 0.45), 40 + (CutsceneKit.csOut(after / 1.4) * 820), 0.9, [236, 196, 255], 0.9 * (1 - CutsceneKit.csRange(after, 0, 1.4)), 10)
+		CutsceneKit.csBurst(x, gy - (h * 0.45), after, 60, 900, 900, 80, 1.8, [236, 196, 255], 7)
+	CutsceneKit.csFlat()
+	var a = CutsceneKit.csOut(CutsceneKit.csRange(s, 3.5, 4.1))
+	var y = CutsceneKit.csH * (0.74 if JS.t(CutsceneKit.csTall) else 0.86)
+	CutsceneKit.csTitle("VEIL UNLOCKED", y, 60, 0.84, "#ecc8ff", "#8a40ff", a, 26)
+	CutsceneKit.csTitle("Pass through to escape the mist", y + (50 if JS.t(CutsceneKit.csTall) else 46), 26, 0.86, "#c8a4f0", "#50209a", CutsceneKit.csRange(s, 4.3, 5), 8)
 
-func _drawVeilAnimPortal(ctx = null, bx = null, by = null, bs = null, pp = null, t = null):
-	var aw = bs * 1.4
-	var ah = bs * 1.5
-	var ax = bx - (aw / 2.0)
-	var pulse = 0.5 + (0.5 * sin(t * 0.08))
-	# Backdrop glow grows with power
-	if pp > 0:
-		var gA = pp * (0.25 + (pulse * 0.1))
-		var glow = ctx.createRadialGradient(bx, by - (ah * 0.5), 0, bx, by - (ah * 0.5), aw * 1.0)
-		glow.addColorStop(0, "rgba(120,40,220," + JS.s(gA) + ")")
-		glow.addColorStop(1, "rgba(0,0,0,0)")
-		ctx.fillStyle = glow
-		ctx.fillRect(ax - (aw * 0.5), by - (ah * 1.2), aw * 2, ah * 1.8)
-	# Stone colour: weathered grey → dark purple
-	var sR = JS.round(42 + ((26 - 42) * pp))
-	var sG = JS.round(37 + ((16 - 37) * pp))
-	var sB = JS.round(53 + ((32 - 53) * pp))
-	var stoneCol = "rgb(" + JS.s(sR) + "," + JS.s(sG) + "," + JS.s(sB) + ")"
-	var strokeCol = ("rgba(58,32,96," + JS.s(pp * 0.8) + ")" if pp > 0.3 else "#403040")
-	var pilW = aw * 0.18
-	var pilH = ah * 0.85
-	# Pillars
-	ctx.fillStyle = stoneCol
-	ctx.strokeStyle = strokeCol
-	ctx.lineWidth = 1
-	ctx.fillRect(ax, by - pilH, pilW, pilH)
-	ctx.strokeRect(ax, by - pilH, pilW, pilH)
-	ctx.fillRect((ax + aw) - pilW, by - pilH, pilW, pilH)
-	ctx.strokeRect((ax + aw) - pilW, by - pilH, pilW, pilH)
-	# Cracks fade out as portal powers up
-	if pp < 0.9:
-		var crA = (1 - (pp / 0.9)) * 0.55
-		ctx.strokeStyle = "rgba(0,0,0," + JS.s(crA) + ")"
-		ctx.lineWidth = 0.7
-		ctx.beginPath()
-		ctx.moveTo(ax + (pilW * 0.3), by - (pilH * 0.2))
-		ctx.lineTo(ax + (pilW * 0.6), by - (pilH * 0.4))
-		ctx.lineTo(ax + (pilW * 0.4), by - (pilH * 0.6))
-		ctx.stroke()
-		ctx.beginPath()
-		ctx.moveTo((ax + aw) - (pilW * 0.4), by - (pilH * 0.35))
-		ctx.lineTo((ax + aw) - (pilW * 0.7), by - (pilH * 0.55))
-		ctx.stroke()
-	# Arch top
-	ctx.beginPath()
-	ctx.arc(bx, (by - pilH) + (aw * 0.01), (aw * 0.5) - (pilW * 0.5), PI, 0)
-	ctx.fillStyle = stoneCol
-	ctx.fill()
-	ctx.strokeStyle = strokeCol
-	ctx.lineWidth = 1.2
-	ctx.stroke()
-	# Arch interior
-	var innerR = aw * 0.36
-	var innerGrad = ctx.createRadialGradient(bx, (by - pilH) + 2, 0, bx, by - pilH, innerR)
-	if pp > 0:
-		innerGrad.addColorStop(0, "rgba(90,20,180," + JS.s((0.5 + (pp * 0.3)) + ((pulse * 0.15) * pp)) + ")")
-		innerGrad.addColorStop(0.6, "rgba(40,8,100," + JS.s(0.6 * pp) + ")")
-		innerGrad.addColorStop(1, "rgba(0,0,0,0.5)")
-	else:
-		innerGrad.addColorStop(0, "rgba(8,4,12,0.9)")
-		innerGrad.addColorStop(1, "rgba(0,0,0,0.6)")
-	ctx.beginPath()
-	ctx.arc(bx, (by - pilH) + (aw * 0.01), innerR, PI, 0)
-	ctx.fillStyle = innerGrad
-	ctx.fill()
-	# Mist wisps appear after portal powers up
-	if pp > 0.35:
-		var mA = (pp - 0.35) / 0.65
-		for i in range(3):
-			var wx = bx + ((sin((t * 0.05) + (i * 2.1)) * aw) * 0.18)
-			var wy = ((by - (pilH * 0.3)) - ((i * ah) * 0.13)) + ((cos((t * 0.04) + i) * ah) * 0.06)
-			var wr = bs * (0.12 + (0.05 * sin((t * 0.05) + i)))
-			var mg = ctx.createRadialGradient(wx, wy, 0, wx, wy, wr)
-			mg.addColorStop(0, "rgba(160,80,255," + JS.s(mA * (0.25 + (pulse * 0.15))) + ")")
-			mg.addColorStop(1, "rgba(0,0,0,0)")
-			ctx.fillStyle = mg
-			ctx.fillRect(wx - wr, wy - wr, wr * 2, wr * 2)
-	# Keystone gem
-	var gemY = (by - pilH) - (aw * 0.12)
-	ctx.beginPath()
-	ctx.arc(bx, gemY, bs * 0.09, 0, PI * 2)
-	if pp > 0:
-		ctx.fillStyle = "rgba(180,80,255," + JS.s((0.35 + (pp * 0.55)) + ((pulse * 0.1) * pp)) + ")"
-		ctx.fill()
-		ctx.strokeStyle = ("#e0a0ff" if pp > 0.5 else "#7040b0")
-		ctx.lineWidth = 0.8
-		ctx.stroke()
-	else:
-		ctx.fillStyle = "rgba(42,34,48,0.8)"
-		ctx.fill()
-		ctx.strokeStyle = "#302838"
-		ctx.lineWidth = 0.8
-		ctx.stroke()
-	# Converging energy particles during power-up
-	if (pp > 0 and pp < 1):
-		var numP = 10
-		for i in range(ceili(numP)):
-			var angle = (((i / float(numP)) * PI) * 2) + (t * 0.04)
-			var dist = ((1 - pp) * aw) * 1.3
-			var px = bx + (cos(angle) * dist)
-			var py = (by - (pilH * 0.5)) + ((sin(angle) * dist) * 0.5)
-			ctx.fillStyle = "rgba(180,80,255," + JS.s(pp * 0.7) + ")"
-			ctx.beginPath()
-			ctx.arc(px, py, 1.5, 0, PI * 2)
-			ctx.fill()
+func playVeilUnlockAnimation(onDone = null):
+	CutsceneKit.csPlay([{"d": 8.5, "draw": _veilUnlockScene, "fadeOut": 0.8}], onDone)

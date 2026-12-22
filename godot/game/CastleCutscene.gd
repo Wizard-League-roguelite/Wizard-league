@@ -1,943 +1,693 @@
 # CastleCutscene — generated from js/rendering/castle_cutscene.js by tools/js2gd.js
 extends Node
 
-var _onComplete = null
-var _canvas = null
-var _ctx = null
-var _raf = null
-var _startTime = 0
-var _particles = null
-var _done = false
-var T = null
-var NAR = null
-var EL = null
+var OUTSIDE = null
+var CROWD = null
+var CROWD_L = null
+var FRONT = null
+var DARK = null
+var SCENES = null
 
 func _boot():
 	# ===== castle_cutscene.js =====
-	# Throne room intro — plays on first run, chained after the opening cutscene.
-	# Scenes: castle exterior → great hall → Dark One on throne →
-	# pan across 8 elemental wizards → dispatch → our wizard ejected.
-	# Click or any key to skip.
-	_particles = []
-	# ── Timeline (ms) ─────────────────────────────────────────────────────────
-	T = {
-		"exteriorEnd": 11000,
-		"hallEnd": 22000,
-		"throneEnd": 36000,
-		"panEnd": 50000,
-		"dispatchEnd": 59000,
-		"ejectEnd": 70000,
-		"totalEnd": 72500,
-	}
-	# ── Narration ──────────────────────────────────────────────────────────────
-	NAR = {
-		"exterior": [
-			{
-				"t0": 0.1,
-				"t1": 0.46,
-				"text": "He followed the crowd through the gates of the great castle at the heart of The Veil.",
-			},
-			{
-				"t0": 0.56,
-				"t1": 0.92,
-				"text": "Everyone here was a competitor.  Not one of them remembered choosing to arrive.",
-			},
-		],
-		"hall": [
-			{
-				"t0": 0.1,
-				"t1": 0.44,
-				"text": "Inside, the hall stretched into darkness.  Stone walls.  Cold torchlight.  Silence.",
-			},
-			{
-				"t0": 0.54,
-				"t1": 0.9,
-				"text": "Row upon row of wizards, every element represented.  All of them waiting for the same thing.",
-			},
-		],
-		"throne": [
-			{
-				"t0": 0.08,
-				"t1": 0.36,
-				"text": "At the far end, on a throne carved from shadow, sat the one who owned this world.",
-			},
-			{"t0": 0.44, "t1": 0.68, "text": "He had the look of a man who had never lost.  That was not luck."},
-			{"t0": 0.76, "t1": 0.95, "text": "He built the loop.  He ran the tournament.  He kept both going by design."},
-		],
-		"pan": [
-			{
-				"t0": 0.08,
-				"t1": 0.44,
-				"text": "Eight elements.  Eight gatekeepers.  Eight chances to prove you belonged here.",
-			},
-			{"t0": 0.55, "t1": 0.9, "text": "They were not obstacles.  They were the whole point."},
-		],
-		"dispatch": [
-			{"t0": 0.08, "t1": 0.44, "text": "The rules were announced once, without ceremony, without mercy."},
-			{"t0": 0.54, "t1": 0.9, "text": "Return with three badges.  Only then may you stand before the throne."},
-		],
-		"eject": [
-			{"t0": 0.08, "t1": 0.44, "text": "Our wizard had barely gotten a look at the place before he was removed."},
-			{"t0": 0.54, "t1": 0.88, "text": "He had not yet earned his right to enter.  That was about to change."},
-		],
-	}
-	# ── Element colors for wizard pan ─────────────────────────────────────────
-	EL = [
-		{"name": "Fire", "r": 255, "g": 55, "b": 0},
-		{"name": "Ice", "r": 105, "g": 205, "b": 255},
-		{"name": "Lightning", "r": 255, "g": 220, "b": 0},
-		{"name": "Earth", "r": 115, "g": 75, "b": 28},
-		{"name": "Water", "r": 0, "g": 105, "b": 255},
-		{"name": "Nature", "r": 38, "g": 175, "b": 58},
-		{"name": "Plasma", "r": 155, "g": 55, "b": 255},
-		{"name": "Air", "r": 175, "g": 220, "b": 255},
+	# Throne room intro, played the first time a wizard enters the castle.
+	# The gates → the great hall → the throne → the eight gatekeepers → dismissed → thrown out.
+	# Player, camera and drawing helpers are in cutsceneKit.js.
+	OUTSIDE = {"id": "outside", "shade": [24, 14, 48], "k": 0.42, "rim": [255, 176, 110], "side": 1}
+	CROWD = {"id": "crowd", "shade": [20, 12, 36], "k": 0.5, "rim": [255, 160, 90], "side": 1}
+	CROWD_L = {"id": "crowdL", "shade": [20, 12, 36], "k": 0.5, "rim": [255, 160, 90], "side": -1}
+	FRONT = {"id": "front", "shade": [10, 5, 20], "k": 0.82, "rim": [255, 70, 60], "side": 1}
+	DARK = {"id": "dark", "shade": [18, 4, 14], "k": 0.18, "rim": [255, 72, 52], "side": 1}
+	SCENES = [
+		{
+			"d": 11.5,
+			"draw": drawGates,
+			"fadeIn": 1.2,
+			"caps": [
+				[
+					0.06,
+					0.48,
+					"He followed the crowd through the gates of the great castle at the heart of The Veil.",
+				],
+				[0.53, 0.96, "Everyone here was a competitor.  Not one of them remembered choosing to arrive."],
+			],
+		},
+		{
+			"d": 11,
+			"draw": drawHallScene,
+			"caps": [
+				[0.06, 0.47, "Inside, the hall stretched into darkness.  Stone walls.  Cold torchlight.  Silence."],
+				[
+					0.52,
+					0.96,
+					"Row upon row of wizards, every element represented.  All of them waiting for the same thing.",
+				],
+			],
+		},
+		{
+			"d": 13.5,
+			"draw": drawThroneScene,
+			"caps": [
+				[0.05, 0.35, "At the far end, on a throne carved from shadow, sat the one who owned this world."],
+				[0.39, 0.62, "He had the look of a man who had never lost.  That was not luck."],
+				[0.66, 0.96, "He built the loop.  He ran the tournament.  He kept both going by design."],
+			],
+		},
+		{
+			"d": 14,
+			"draw": drawGatekeepers,
+			"caps": [
+				[0.05, 0.48, "Eight elements.  Eight gatekeepers.  Eight chances to prove you belonged here."],
+				[0.56, 0.95, "They were not obstacles.  They were the whole point."],
+			],
+		},
+		{
+			"d": 9.5,
+			"draw": drawDismissal,
+			"caps": [
+				[0.05, 0.46, "The rules were announced once, without ceremony, without mercy."],
+				[0.52, 0.96, "Return with three badges.  Only then may you stand before the throne."],
+			],
+		},
+		{
+			"d": 10.5,
+			"draw": drawThrownOut,
+			"fadeOut": 1,
+			"caps": [
+				[0.1, 0.48, "Our wizard had barely gotten a look at the place before he was removed."],
+				[0.54, 0.93, "He had not yet earned his right to enter.  That was about to change."],
+			],
+		},
 	]
 
-func W():
-	return _canvas.width
+# The player's own element once chosen
+func heroEl():
+	return JS.or_(State.playerElement, "Water")
 
-func H():
-	return _canvas.height
+func nightGround(gy = null):
+	CutsceneKit.csFill([[0, "#0a0a2c"], [0.45, "#231a56"], [0.75, "#5a2a63"], [1, "#140a28"]])
+	CutsceneKit.csDepth(0.08)
+	CutsceneKit.csStars(110, CutsceneKit.csH * 0.6, 0.9)
+	CutsceneKit.csMoon(CutsceneKit.csW * (0.78 if JS.t(CutsceneKit.csTall) else 0.84), CutsceneKit.csH * 0.17, 40 * CutsceneKit.csK)
+	for i in range(4):
+		CutsceneKit.csCloud(((CutsceneKit.csFrac(CutsceneKit.csHash(i + 13) + (CutsceneKit.csSec * 0.005)) * CutsceneKit.csW) * 1.4) - (CutsceneKit.csW * 0.1), CutsceneKit.csH * (0.14 + (i * 0.09)), 460, [110, 80, 160], 0.13)
+	CutsceneKit.csDepth(1)
+	var _fn1 = func(g = null, w = null, h = null):
+		var m = g.createLinearGradient(0, 0, 0, h * 0.7)
+		m.addColorStop(0, "#2c2348")
+		m.addColorStop(1, "#0a0718")
+		g.fillStyle = m
+		g.fillRect(0, 6, w, h)
+		for r in range(20):
+			var y = 8 + ((pow(r / 20.0, 1.7) * h) * 0.9)
+			var hw = 46 + ((y / float(h)) * 460)
+			var sz = 3 + (r * 1.2)
+			for i in range(12):
+				g.fillStyle = CutsceneKit.csRgb(CutsceneKit.csMix([104, 86, 132], [36, 26, 56], CutsceneKit.csHash((r * 13) + i)), 0.75)
+				g.fillRect(((w / 2.0) - hw) + ((((i + (CutsceneKit.csHash(r + (i * 5)) * 0.4)) / 12.0) * hw) * 2), y, hw / 7.4, sz)
+	CutsceneKit.csArt("yard", (-CutsceneKit.csW) * 0.3, gy - 6, CutsceneKit.csW * 1.6, CutsceneKit.csH * 0.7, _fn1)
 
-func clamp_(v = null, a = null, b = null):
-	return max(a, min(b, v))
-
-func lerp_(a = null, b = null, t = null):
-	return a + ((b - a) * clamp_(t, 0, 1))
-
-func easeOut(t = null):
-	t = clamp_(t, 0, 1)
-	return 1 - ((1 - t) * (1 - t))
-
-func easeInOut(t = null):
-	t = clamp_(t, 0, 1)
-	return ((2 * t) * t if t < 0.5 else (-1) + ((4 - (2 * t)) * t))
-
-func fadeCurve(t = null, inD = null, outS = null):
-	if t < inD:
-		return t / float(inD)
-	if t > outS:
-		return 1 - ((t - outS) / float((1 - outS)))
-	return 1
-
-func drawNarration(lines = null, t = null):
-	for l in JS.iter(lines):
-		if (t >= l.get("t0") and t <= l.get("t1")):
-			var mid = (l.get("t0") + l.get("t1")) * 0.5
-			var fade = (clamp_((t - l.get("t0")) / 0.06, 0, 1) if t < mid else clamp_((l.get("t1") - t) / 0.06, 0, 1))
-			var barH = H() * 0.115
-			var bg = _ctx.createLinearGradient(0, H() - (barH * 1.6), 0, H())
-			bg.addColorStop(0, "rgba(0,0,0,0)")
-			bg.addColorStop(0.35, "rgba(0,0,0,0.72)")
-			bg.addColorStop(1, "rgba(0,0,0,0.92)")
-			_ctx.fillStyle = bg
-			_ctx.fillRect(0, H() - (barH * 1.6), W(), barH * 1.6)
-			_ctx.save()
-			_ctx.globalAlpha = fade
-			_ctx.font = "italic " + JS.s(clamp_(H() * 0.027, 11, 22)) + "px 'Cinzel',serif"
-			_ctx.textAlign = "center"
-			_ctx.textBaseline = "alphabetic"
-			_ctx.shadowColor = "rgba(0,0,0,0.9)"
-			_ctx.shadowBlur = 8
-			_ctx.fillStyle = "#c8b890"
-			_ctx.fillText(l.get("text"), W() * 0.5, H() * 0.96)
-			_ctx.restore()
-			break
-
-func drawBars(alpha = null):
-	var bh = H() * 0.075
-	_ctx.save()
-	_ctx.globalAlpha = alpha
-	_ctx.fillStyle = "#000"
-	_ctx.fillRect(0, 0, W(), bh)
-	_ctx.fillRect(0, H() - bh, W(), bh)
-	_ctx.restore()
-
-# ── Particles ─────────────────────────────────────────────────────────────
-func spawnP(x = null, y = null, o = null):
-	_particles.append({
-		"x": x,
-		"y": y,
-		"vx": (o.get("vx") if o.get("vx") != null else (JS.vrandom() - 0.5) * 2),
-		"vy": (o.get("vy") if o.get("vy") != null else (-JS.vrandom()) * 1.4),
-		"life": 1,
-		"decay": JS.or_(o.get("decay"), 0.013),
-		"size": (o.get("size") if JS.t(o.get("size")) else (JS.vrandom() * 2) + 1),
-		"r": JS.or_(o.get("r"), 220),
-		"g": JS.or_(o.get("g"), 90),
-		"b": JS.or_(o.get("b"), 20),
-	})
-
-func tickP():
-	_particles = JS.arr(_particles).filter(func(p = null): return p.get("life") > 0)
-	for p in JS.iter(_particles):
-		p.x += p.get("vx")
-		p.y += p.get("vy")
-		p.life -= p.get("decay")
-		_ctx.save()
-		_ctx.globalAlpha = p.get("life") * 0.75
-		_ctx.fillStyle = "rgb(" + JS.s(p.get("r")) + "," + JS.s(p.get("g")) + "," + JS.s(p.get("b")) + ")"
-		_ctx.beginPath()
-		_ctx.arc(p.get("x"), p.get("y"), p.size, 0, PI * 2)
-		_ctx.fill()
-		_ctx.restore()
-
-# ── Night sky (for exterior) ───────────────────────────────────────────────
-func drawNightSky():
-	var sky = _ctx.createLinearGradient(0, 0, 0, H())
-	sky.addColorStop(0, "#030208")
-	sky.addColorStop(0.65, "#060412")
-	sky.addColorStop(1, "#0a0618")
-	_ctx.fillStyle = sky
-	_ctx.fillRect(0, 0, W(), H())
-	for i in range(55):
-		var sx = JS.mod((i * 211.3) + 41, W())
-		var sy = JS.mod((i * 127.1) + 19, H() * 0.55)
-		_ctx.fillStyle = "rgba(200,185,220," + JS.s(0.25 + (0.2 * sin(i * 1.4))) + ")"
-		_ctx.fillRect(sx, sy, 1.5, 1.5)
-
-# ── Castle exterior (matching opening cutscene style) ─────────────────────
-func drawCastle(cx = null, cy = null, s = null, alpha = null):
-	_ctx.save()
-	_ctx.globalAlpha = alpha
-	_ctx.fillStyle = "rgb(4,2,10)"
-	_ctx.fillRect(cx - (92 * s), cy - (62 * s), 184 * s, 62 * s)
-	_ctx.fillRect(cx - (122 * s), cy - (42 * s), 42 * s, 42 * s)
-	_ctx.fillRect(cx + (80 * s), cy - (42 * s), 42 * s, 42 * s)
-	_ctx.fillRect(cx - (104 * s), cy - (108 * s), 32 * s, 68 * s)
-	_ctx.fillRect(cx + (72 * s), cy - (108 * s), 32 * s, 68 * s)
-	_ctx.fillRect(cx - (24 * s), cy - (82 * s), 48 * s, 82 * s)
-	_ctx.beginPath()
-	_ctx.moveTo(cx - (22 * s), cy - (82 * s))
-	_ctx.lineTo(cx, cy - (158 * s))
-	_ctx.lineTo(cx + (22 * s), cy - (82 * s))
-	_ctx.fill()
-	for _e1 in JS.iter([[cx - (88 * s), cy - (108 * s)], [cx + (88 * s), cy - (108 * s)]]):
-		var tx = JS.idx(_e1, 0)
-		var ty = JS.idx(_e1, 1)
-		_ctx.beginPath()
-		_ctx.moveTo(tx - (16 * s), ty)
-		_ctx.lineTo(tx, ty - (38 * s))
-		_ctx.lineTo(tx + (16 * s), ty)
-		_ctx.fill()
-	for i in range(8):
-		_ctx.fillRect((cx - (88 * s)) + ((i * 24) * s), cy - (72 * s), 13 * s, 12 * s)
-	_ctx.restore()
-
-# ── Torch sconce ─────────────────────────────────────────────────────────
-func drawTorch(x = null, y = null, sec = null, idx = null):
-	var f = 0.72 + (0.28 * sin((sec * 7.1) + (idx * 2.3)))
-	# Sconce bracket
-	_ctx.fillStyle = "#1c0e06"
-	_ctx.fillRect(x - 3, y, 6, 14)
-	_ctx.fillRect(x - 6, y + 12, 12, 4)
-	# Glow
-	var grd = _ctx.createRadialGradient(x, y, 0, x, y, 32 * f)
-	grd.addColorStop(0, "rgba(255,145,20," + JS.s(0.55 * f) + ")")
-	grd.addColorStop(0.45, "rgba(200,65,8," + JS.s(0.22 * f) + ")")
-	grd.addColorStop(1, "rgba(160,30,0,0)")
-	_ctx.fillStyle = grd
-	_ctx.fillRect(x - 34, y - 34, 68, 68)
-	# Flame
-	_ctx.fillStyle = "rgba(255,190,60," + JS.s(f * 0.9) + ")"
-	_ctx.beginPath()
-	_ctx.ellipse(x, y - 7, 4, 9 * f, 0, 0, PI * 2)
-	_ctx.fill()
-
-# ── Throne room background ─────────────────────────────────────────────────
-# One-point perspective hall. vp = vanishing point.
-func drawHall(sec = null):
-	var ctx = _ctx
-	var vpX = W() * 0.5
-	var vpY = H() * 0.22
-	# Stone background
-	var bg = ctx.createLinearGradient(0, 0, 0, H())
-	bg.addColorStop(0, "#08051a")
-	bg.addColorStop(0.5, "#0d0924")
-	bg.addColorStop(1, "#060412")
-	ctx.fillStyle = bg
-	ctx.fillRect(0, 0, W(), H())
-	# Ceiling vaulting lines
-	ctx.strokeStyle = "rgba(28,18,50,0.55)"
-	ctx.lineWidth = 1
-	for i in range(10):
-		var fx = W() * (i / 9.0)
-		ctx.beginPath()
-		ctx.moveTo(lerp_(vpX, fx, 0.04), lerp_(vpY, H() * 0.04, 0.04))
-		ctx.lineTo(fx, 0)
-		ctx.stroke()
-	# Floor perspective tiles
-	ctx.strokeStyle = "rgba(30,20,55,0.5)"
-	ctx.lineWidth = 0.8
-	# Longitudinal lines
-	for i in range(14):
-		var fx = W() * (i / 13.0)
-		ctx.beginPath()
-		ctx.moveTo(lerp_(vpX, fx, 0.06), lerp_(vpY, H(), 0.06))
-		ctx.lineTo(fx, H())
-		ctx.stroke()
-	# Lateral lines
-	for i in range(1, 10):
-		var fy = lerp_(vpY, H(), i / 10.0)
-		var spread = lerp_(0.03, 0.5, i / 10.0)
-		ctx.beginPath()
-		ctx.moveTo(vpX - (W() * spread), fy)
-		ctx.lineTo(vpX + (W() * spread), fy)
-		ctx.stroke()
-	# Dark side walls
-	ctx.fillStyle = "#06040f"
-	ctx.beginPath()
-	ctx.moveTo(0, 0)
-	ctx.lineTo(W() * 0.18, vpY)
-	ctx.lineTo(W() * 0.18, H())
-	ctx.lineTo(0, H())
-	ctx.closePath()
-	ctx.fill()
-	ctx.beginPath()
-	ctx.moveTo(W(), 0)
-	ctx.lineTo(W() * 0.82, vpY)
-	ctx.lineTo(W() * 0.82, H())
-	ctx.lineTo(W(), H())
-	ctx.closePath()
-	ctx.fill()
-	# Wall stone lines (left)
-	ctx.strokeStyle = "rgba(18,12,32,0.7)"
-	ctx.lineWidth = 0.7
-	for r in range(10):
-		var ry = H() * (r / 10.0)
-		ctx.beginPath()
-		ctx.moveTo(0, ry)
-		ctx.lineTo(W() * 0.18, ry)
-		ctx.stroke()
-	# Wall stone lines (right)
-	for r in range(10):
-		var ry = H() * (r / 10.0)
-		ctx.beginPath()
-		ctx.moveTo(W() * 0.82, ry)
-		ctx.lineTo(W(), ry)
-		ctx.stroke()
-	# Pillars (left side, 3 pairs shrinking to vanishing point)
-	var pillarPositions = [[0.18, 0.9], [0.22, 0.65], [0.26, 0.45]]
-	var _arr3 = JS.iter(pillarPositions)
-	for i in range(len(_arr3)):
-		var _e2 = _arr3[i]
-		var px = JS.idx(_e2, 0)
-		var py = JS.idx(_e2, 1)
-		var pw = lerp_(32, 10, i / 2.0)
-		var ph = H() * (py - (vpY / float(H())))
-		ctx.fillStyle = "#0a0818"
-		ctx.fillRect((W() * px) - (pw / 2.0), ((H() * vpY) / float(H())) + ((H() - ((H() * vpY) / float(H()))) * (1 - (py / 1.0))), pw, H() * py)
-		# highlight edge
-		ctx.fillStyle = "rgba(35,22,60,0.25)"
-		ctx.fillRect((W() * px) - (pw / 2.0), ((H() * vpY) / float(H())) + ((H() - ((H() * vpY) / float(H()))) * (1 - (py / 1.0))), pw * 0.18, H() * py)
-	# Mirror on right
-	var _arr5 = JS.iter(pillarPositions)
-	for i in range(len(_arr5)):
-		var _e4 = _arr5[i]
-		var px = JS.idx(_e4, 0)
-		var py = JS.idx(_e4, 1)
-		var pw = lerp_(32, 10, i / 2.0)
-		ctx.fillStyle = "#0a0818"
-		ctx.fillRect((W() * (1 - px)) - (pw / 2.0), ((H() * vpY) / float(H())) + ((H() - ((H() * vpY) / float(H()))) * (1 - (py / 1.0))), pw, H() * py)
-	# Torches along walls
-	var torchPairs = [
-		[W() * 0.1, H() * 0.38],
-		[W() * 0.14, H() * 0.52],
-		[W() * 0.9, H() * 0.38],
-		[W() * 0.86, H() * 0.52],
-	]
-	var _arr7 = JS.iter(torchPairs)
-	for i in range(len(_arr7)):
-		var _e6 = _arr7[i]
-		var tx = JS.idx(_e6, 0)
-		var ty = JS.idx(_e6, 1)
-		drawTorch(tx, ty, sec, i)
-		if JS.vrandom() < 0.04:
-			spawnP(tx, ty - 8, {
-				"vx": (JS.vrandom() - 0.5) * 0.6,
-				"vy": (-JS.vrandom()) * 0.8,
-				"decay": 0.03,
-				"size": 1.2,
-				"r": 240,
-				"g": 140,
-				"b": 30,
-			})
-	# Raised dais at back
-	var daisW = W() * 0.24
-	var daisH = H() * 0.055
-	var daisX = (W() * 0.5) - (daisW * 0.5)
-	var daisY = H() * 0.29
-	ctx.fillStyle = "#0c0920"
-	ctx.fillRect(daisX, daisY, daisW, daisH)
-	ctx.fillStyle = "#100e28"
-	ctx.fillRect(daisX - (W() * 0.03), daisY + daisH, daisW + (W() * 0.06), H() * 0.022)
-	ctx.fillStyle = "#0f0c25"
-	ctx.fillRect(daisX - (W() * 0.055), (daisY + daisH) + (H() * 0.022), daisW + (W() * 0.11), H() * 0.022)
-	# Ambient dark vignette
-	var vig = ctx.createRadialGradient(W() * 0.5, H() * 0.5, H() * 0.2, W() * 0.5, H() * 0.5, H())
-	vig.addColorStop(0, "rgba(0,0,0,0)")
-	vig.addColorStop(1, "rgba(0,0,0,0.55)")
-	ctx.fillStyle = vig
-	ctx.fillRect(0, 0, W(), H())
-
-# ── Dark One throne ────────────────────────────────────────────────────────
-func drawThrone(cx = null, cy = null, s = null):
-	var ctx = _ctx
-	ctx.fillStyle = "#08050f"
-	# High throne back
-	ctx.fillRect(cx - (22 * s), cy - (72 * s), 44 * s, 72 * s)
-	# Throne crown spikes (5 pointed tips along the top)
-	for ox in JS.iter([-16, -8, 0, 8, 16]):
-		ctx.beginPath()
-		ctx.moveTo(cx + ((ox - 6) * s), cy - (72 * s))
-		ctx.lineTo(cx + (ox * s), cy - (92 * s))
-		ctx.lineTo(cx + ((ox + 6) * s), cy - (72 * s))
-		ctx.closePath()
-		ctx.fill()
-	# Armrests
-	ctx.fillRect(cx - (34 * s), cy - (28 * s), 14 * s, 28 * s)
-	ctx.fillRect(cx + (20 * s), cy - (28 * s), 14 * s, 28 * s)
-	# Seat platform
-	ctx.fillRect(cx - (24 * s), cy - (10 * s), 48 * s, 10 * s)
-	# Throne glow (dark red)
-	var tGrd = ctx.createRadialGradient(cx, cy - (50 * s), 0, cx, cy - (50 * s), 65 * s)
-	tGrd.addColorStop(0, "rgba(55,0,0,0.28)")
-	tGrd.addColorStop(1, "rgba(0,0,0,0)")
-	ctx.fillStyle = tGrd
-	ctx.fillRect(cx - (75 * s), cy - (115 * s), 150 * s, 130 * s)
-
-# ── Dark One silhouette (seated on throne) ─────────────────────────────────
-func drawDarkOne(cx = null, cy = null, s = null, sec = null):
-	var ctx = _ctx
-	# Shadow aura
-	var aura = ctx.createRadialGradient(cx, cy - (40 * s), 0, cx, cy - (40 * s), 90 * s)
-	aura.addColorStop(0, "rgba(50,0,0,0.45)")
-	aura.addColorStop(0.55, "rgba(18,0,0,0.18)")
-	aura.addColorStop(1, "rgba(0,0,0,0)")
-	ctx.fillStyle = aura
-	ctx.fillRect(cx - (100 * s), cy - (120 * s), 200 * s, 160 * s)
-	ctx.fillStyle = "rgb(6,3,10)"
-	# Crown (3 pointed prongs + band)
-	var crownBase = cy - (60 * s)
-	ctx.fillRect(cx - (16 * s), crownBase, 32 * s, 7 * s)
-	# band
-	for _e8 in JS.iter([[-11, -20], [0, -26], [11, -20]]):
-		var ox = JS.idx(_e8, 0)
-		var oy = JS.idx(_e8, 1)
-		ctx.beginPath()
-		ctx.moveTo(cx + ((ox - 5) * s), crownBase)
-		ctx.lineTo(cx + (ox * s), crownBase + (oy * s))
-		ctx.lineTo(cx + ((ox + 5) * s), crownBase)
-		ctx.closePath()
-		ctx.fill()
-	# Head
-	ctx.beginPath()
-	ctx.arc(cx, cy - (50 * s), 11 * s, 0, PI * 2)
-	ctx.fill()
-	# Red eyes (glowing)
-	for _e9 in JS.iter([[-4.5, -52], [4.5, -52]]):
-		var ox = JS.idx(_e9, 0)
-		var oy = JS.idx(_e9, 1)
-		var ex = cx + (ox * s)
-		var ey = cy + (oy * s)
-		var eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, 6 * s)
-		var flicker = 0.85 + (0.15 * sin((sec * 6.2) + (1 if ox > 0 else 2)))
-		eg.addColorStop(0, "rgba(255,40,0," + JS.s(flicker) + ")")
-		eg.addColorStop(1, "rgba(140,0,0,0)")
-		ctx.fillStyle = eg
-		ctx.fillRect(ex - (7 * s), ey - (7 * s), 14 * s, 14 * s)
-	ctx.fillStyle = "rgb(6,3,10)"
-	# Torso (seated, compact)
-	ctx.beginPath()
-	ctx.moveTo(cx - (9 * s), cy - (38 * s))
-	ctx.lineTo(cx - (22 * s), cy - (12 * s))
-	ctx.lineTo(cx + (22 * s), cy - (12 * s))
-	ctx.lineTo(cx + (9 * s), cy - (38 * s))
-	ctx.closePath()
-	ctx.fill()
-	# Wide robes fanning out on seat
-	ctx.beginPath()
-	ctx.moveTo(cx - (22 * s), cy - (12 * s))
-	ctx.lineTo(cx - (38 * s), cy + (4 * s))
-	ctx.lineTo(cx + (38 * s), cy + (4 * s))
-	ctx.lineTo(cx + (22 * s), cy - (12 * s))
-	ctx.closePath()
-	ctx.fill()
-	# Arms resting on throne armrests
-	ctx.fillRect(cx - (36 * s), cy - (20 * s), 18 * s, 7 * s)
-	ctx.fillRect(cx + (18 * s), cy - (20 * s), 18 * s, 7 * s)
-	# Lower robe drape
-	ctx.fillRect(cx - (32 * s), cy + (2 * s), 64 * s, 14 * s)
-
-# ── Wizard silhouette (generic, for crowd) ─────────────────────────────────
-func drawWizard(cx = null, cy = null, s = null):
-	var ctx = _ctx
-	ctx.fillStyle = "rgb(7,4,12)"
-	# Hat
-	ctx.beginPath()
-	ctx.moveTo(cx, cy - (82 * s))
-	ctx.lineTo(cx - (13 * s), cy - (45 * s))
-	ctx.lineTo(cx + (13 * s), cy - (45 * s))
-	ctx.closePath()
-	ctx.fill()
-	ctx.fillRect(cx - (16 * s), cy - (47 * s), 32 * s, 4 * s)
-	# Head
-	ctx.beginPath()
-	ctx.arc(cx, cy - (38 * s), 9 * s, 0, PI * 2)
-	ctx.fill()
-	# Body
-	ctx.beginPath()
-	ctx.moveTo(cx - (8 * s), cy - (30 * s))
-	ctx.lineTo(cx - (18 * s), cy - (2 * s))
-	ctx.lineTo(cx + (18 * s), cy - (2 * s))
-	ctx.lineTo(cx + (8 * s), cy - (30 * s))
-	ctx.closePath()
-	ctx.fill()
-	# Boots
-	ctx.fillRect(cx - (13 * s), cy - (4 * s), 10 * s, 5 * s)
-	ctx.fillRect(cx + (3 * s), cy - (4 * s), 10 * s, 5 * s)
-
-# ── Our wizard silhouette (with staff) ────────────────────────────────────
-func drawOurWizard(cx = null, cy = null, s = null):
-	var ctx = _ctx
-	ctx.fillStyle = "rgb(7,4,12)"
-	# Staff
-	ctx.fillRect(cx - (20 * s), cy - (95 * s), 3 * s, 95 * s)
-	# Hat
-	ctx.beginPath()
-	ctx.moveTo(cx + (2 * s), cy - (95 * s))
-	ctx.lineTo(cx - (12 * s), cy - (50 * s))
-	ctx.lineTo(cx + (15 * s), cy - (50 * s))
-	ctx.closePath()
-	ctx.fill()
-	ctx.fillRect(cx - (16 * s), cy - (52 * s), 30 * s, 4 * s)
-	# Head
-	ctx.beginPath()
-	ctx.arc(cx + (2 * s), cy - (42 * s), 9 * s, 0, PI * 2)
-	ctx.fill()
-	# Body
-	ctx.beginPath()
-	ctx.moveTo(cx - (6 * s), cy - (34 * s))
-	ctx.lineTo(cx - (16 * s), cy - (5 * s))
-	ctx.lineTo(cx + (18 * s), cy - (5 * s))
-	ctx.lineTo(cx + (10 * s), cy - (34 * s))
-	ctx.closePath()
-	ctx.fill()
-	# Boots
-	ctx.fillRect(cx - (12 * s), cy - (6 * s), 10 * s, 5 * s)
-	ctx.fillRect(cx + (4 * s), cy - (6 * s), 10 * s, 5 * s)
-	# Staff tip glow
-	var sg = ctx.createRadialGradient(cx - (19 * s), cy - (97 * s), 0, cx - (19 * s), cy - (97 * s), 9 * s)
-	sg.addColorStop(0, "rgba(185,110,255,.85)")
-	sg.addColorStop(1, "rgba(90,40,190,0)")
-	ctx.fillStyle = sg
-	ctx.fillRect(cx - (28 * s), cy - (106 * s), 18 * s, 18 * s)
-
-func drawElementWizard(cx = null, cy = null, s = null, el = null, sec = null, idx = null):
-	var ctx = _ctx
-	var pulse = 0.14 + (0.05 * sin((sec * 1.4) + (idx * 0.9)))
-	# Elemental aura
-	var aura = ctx.createRadialGradient(cx, cy - (40 * s), 0, cx, cy - (40 * s), 55 * s)
-	aura.addColorStop(0, "rgba(" + JS.s(el.get("r")) + "," + JS.s(el.get("g")) + "," + JS.s(el.get("b")) + "," + JS.s(pulse) + ")")
-	aura.addColorStop(1, "rgba(0,0,0,0)")
-	ctx.fillStyle = aura
-	ctx.fillRect(cx - (65 * s), cy - (90 * s), 130 * s, 110 * s)
-	# Wizard body
-	drawWizard(cx, cy, s)
-	# Small colored dot above hat (element indicator)
-	ctx.fillStyle = "rgba(" + JS.s(el.get("r")) + "," + JS.s(el.get("g")) + "," + JS.s(el.get("b")) + ",0.65)"
-	ctx.beginPath()
-	ctx.arc(cx, cy - (90 * s), 4 * s, 0, PI * 2)
-	ctx.fill()
-
-# ═══════════════════════════════════════════════════════════════════════════
-# SCENES
-# ═══════════════════════════════════════════════════════════════════════════
-# ── Scene 1: Castle Exterior ───────────────────────────────────────────────
-func sceneExterior(t = null, sec = null):
-	drawNightSky()
-	# Moon
-	var mx = W() * 0.72
-	var my = H() * 0.15
-	var mr = H() * 0.048
-	var mg = _ctx.createRadialGradient(mx, my, 0, mx, my, mr * 4)
-	mg.addColorStop(0, "rgba(165,155,205,.18)")
-	mg.addColorStop(1, "rgba(0,0,0,0)")
-	_ctx.fillStyle = mg
-	_ctx.fillRect(mx - (mr * 4), my - (mr * 4), mr * 8, mr * 8)
-	_ctx.fillStyle = "rgb(178,170,205)"
-	_ctx.beginPath()
-	_ctx.arc(mx, my, mr, 0, PI * 2)
-	_ctx.fill()
-	var gY = H() * 0.72
-	_ctx.fillStyle = "rgb(4,3,9)"
-	_ctx.fillRect(0, gY, W(), H() - gY)
-	# Ground mist
-	var mist = _ctx.createLinearGradient(0, gY - (H() * 0.06), 0, gY + (H() * 0.08))
-	mist.addColorStop(0, "rgba(12,6,28,0)")
-	mist.addColorStop(1, "rgba(12,6,28,.78)")
-	_ctx.fillStyle = mist
-	_ctx.fillRect(0, gY - (H() * 0.06), W(), H() * 0.14)
-	# Castle — zooms in slightly as we approach
-	var zoom = lerp_(0.55, 0.75, easeOut(t))
-	drawCastle(W() * 0.5, gY, zoom, min(1, t * 2))
-	# Castle window lights
-	_ctx.save()
-	_ctx.globalAlpha = min(1, t * 2) * (0.55 + (0.18 * sin(sec * 3.2)))
-	_ctx.fillStyle = "rgba(255,165,40,0.35)"
-	for ox in JS.iter([-28, 0, 28]):
-		_ctx.beginPath()
-		_ctx.arc((W() * 0.5) + (ox * zoom), gY - (55 * zoom), 5 * zoom, 0, PI * 2)
-		_ctx.fill()
-	_ctx.restore()
-	# Our wizard walking toward castle
-	var walkX = lerp_(-40, W() * 0.38, easeInOut(clamp_(t / 0.85, 0, 1)))
-	var bob = sin(sec * 3.6) * 2.5
-	drawOurWizard(walkX, (gY + (H() * 0.06)) + bob, H() / 640.0)
-	drawBars(1)
-	drawNarration(NAR.get("exterior"), t)
-	var ov = 1 - fadeCurve(t, 0.1, 0.88)
-	if ov > 0:
-		_ctx.fillStyle = "rgba(0,0,0," + JS.s(ov) + ")"
-		_ctx.fillRect(0, 0, W(), H())
-
-# ── Scene 2: Great Hall Interior ───────────────────────────────────────────
-func sceneHall(t = null, sec = null):
-	drawHall(sec)
-	# Crowd of wizards in two rows on either side, fading in
-	var crowdAlpha = min(1, t * 1.8)
-	var ws = H() / 720.0
-	var floorY = H() * 0.82
-	_ctx.save()
-	_ctx.globalAlpha = crowdAlpha
-	# Left row (4 wizards)
-	var _arr10 = JS.iter([0.16, 0.22, 0.28, 0.34])
-	for i in range(len(_arr10)):
-		var fx = _arr10[i]
-		drawWizard(W() * fx, floorY, ws * lerp_(0.65, 0.8, i / 3.0))
-	# Right row (4 wizards)
-	var _arr11 = JS.iter([0.84, 0.78, 0.72, 0.66])
-	for i in range(len(_arr11)):
-		var fx = _arr11[i]
-		drawWizard(W() * fx, floorY, ws * lerp_(0.65, 0.8, i / 3.0))
-	_ctx.restore()
-	# Camera slow drift forward (subtle zoom)
-	var zoom = 1 + (easeInOut(t) * 0.06)
-	_ctx.save()
-	_ctx.translate((W() * 0.5) * (1 - zoom), (H() * 0.5) * (1 - zoom))
-	_ctx.scale(zoom, zoom)
-	# Our wizard in the entrance (back of frame → moves forward)
-	var enterT = easeOut(clamp_(t * 1.4, 0, 1))
-	var charX = lerp_(W() * 0.5, W() * 0.5, enterT)
-	# centred
-	var charY = lerp_(H() * 0.5, H() * 0.78, enterT)
-	_ctx.save()
-	_ctx.globalAlpha = min(1, t * 2.2)
-	drawOurWizard(charX, charY, ws * lerp_(0.6, 0.85, enterT))
-	_ctx.restore()
-	_ctx.restore()
-	# un-zoom
-	tickP()
-	drawBars(1)
-	drawNarration(NAR.get("hall"), t)
-	var ov = 1 - fadeCurve(t, 0.08, 0.9)
-	if ov > 0:
-		_ctx.fillStyle = "rgba(0,0,0," + JS.s(ov) + ")"
-		_ctx.fillRect(0, 0, W(), H())
-
-# ── Scene 3: The Throne — Dark One speaks ──────────────────────────────────
-func sceneThrone(t = null, sec = null):
-	drawHall(sec)
-	var ws = H() / 720.0
-	var cx = W() * 0.5
-	var daisY = H() * 0.36
-	# Throne
-	drawThrone(cx, daisY, ws * 1.6)
-	# Dark One (fades in slowly)
-	_ctx.save()
-	_ctx.globalAlpha = min(1, t * 1.4)
-	drawDarkOne(cx, daisY, ws * 1.6, sec)
-	_ctx.restore()
-	# Dark energy tendrils / aura pulses
-	if t > 0.15:
-		var pulseA = (0.2 + (0.12 * sin(sec * 2.8))) * min(1, (t - 0.15) / 0.25)
-		var tGrd = _ctx.createRadialGradient(cx, daisY - (50 * ws), 0, cx, daisY - (50 * ws), H() * 0.38)
-		tGrd.addColorStop(0, "rgba(80,0,0," + JS.s(pulseA) + ")")
-		tGrd.addColorStop(0.5, "rgba(25,0,0," + JS.s(pulseA * 0.4) + ")")
-		tGrd.addColorStop(1, "rgba(0,0,0,0)")
-		_ctx.fillStyle = tGrd
-		_ctx.fillRect(0, 0, W(), H())
-	# Crowd silhouettes in the foreground (bottom)
-	_ctx.save()
-	_ctx.globalAlpha = 0.55
-	var fgS = ws * 0.9
-	for i in JS.iter([-3, -2, -1, 0, 1, 2, 3]):
-		drawWizard((W() * 0.5) + ((i * W()) * 0.11), H() * 0.96, fgS)
-	_ctx.restore()
-	tickP()
-	drawBars(1)
-	drawNarration(NAR.get("throne"), t)
-	var ov = 1 - fadeCurve(t, 0.06, 0.9)
-	if ov > 0:
-		_ctx.fillStyle = "rgba(0,0,0," + JS.s(ov) + ")"
-		_ctx.fillRect(0, 0, W(), H())
-
-# ── Scene 4: Pan Across Elemental Wizards ─────────────────────────────────
-func scenePan(t = null, sec = null):
-	# World is 3x screen wide; camera pans left→right
-	var worldW = W() * 3.0
-	var panX = easeInOut(t) * (worldW - W())
-	var floorY = H() * 0.8
-	var ws = H() / 680.0
-	var spacing = worldW / float((len(EL) + 1))
-	_ctx.save()
-	_ctx.translate(-panX, 0)
-	# Sky/background (wider)
-	var bg = _ctx.createLinearGradient(0, 0, 0, H())
-	bg.addColorStop(0, "#08051a")
-	bg.addColorStop(0.5, "#0d0924")
-	bg.addColorStop(1, "#060412")
-	_ctx.fillStyle = bg
-	_ctx.fillRect(0, 0, worldW, H())
-	# Floor
-	_ctx.fillStyle = "#060412"
-	_ctx.fillRect(0, floorY, worldW, H() - floorY)
-	_ctx.strokeStyle = "rgba(28,18,50,0.4)"
-	_ctx.lineWidth = 0.7
-	for i in range(20):
-		_ctx.beginPath()
-		_ctx.moveTo(worldW * (i / 19.0), floorY)
-		_ctx.lineTo(worldW * (i / 19.0), H())
-		_ctx.stroke()
-	for r in range(1, 5):
-		_ctx.beginPath()
-		_ctx.moveTo(0, lerp_(floorY, H(), r / 5.0))
-		_ctx.lineTo(worldW, lerp_(floorY, H(), r / 5.0))
-		_ctx.stroke()
-	# 8 elemental wizards
-	var _arr12 = JS.iter(EL)
-	for i in range(len(_arr12)):
-		var el = _arr12[i]
-		var ex = spacing * (i + 1)
-		drawElementWizard(ex, floorY, ws, el, sec, i)
-		# Name label below
-		_ctx.save()
-		_ctx.font = JS.s(clamp_(H() * 0.022, 9, 16)) + "px 'Cinzel',serif"
-		_ctx.textAlign = "center"
-		_ctx.fillStyle = "rgba(" + JS.s(el.get("r")) + "," + JS.s(el.get("g")) + "," + JS.s(el.get("b")) + ",0.45)"
-		_ctx.fillText(el.get("name"), ex, floorY + (18 * ws))
-		_ctx.restore()
-	_ctx.restore()
-	# Vignette edges
-	var vigL = _ctx.createLinearGradient(0, 0, W() * 0.18, 0)
-	vigL.addColorStop(0, "rgba(0,0,0,0.75)")
-	vigL.addColorStop(1, "rgba(0,0,0,0)")
-	_ctx.fillStyle = vigL
-	_ctx.fillRect(0, 0, W() * 0.18, H())
-	var vigR = _ctx.createLinearGradient(W() * 0.82, 0, W(), 0)
-	vigR.addColorStop(0, "rgba(0,0,0,0)")
-	vigR.addColorStop(1, "rgba(0,0,0,0.75)")
-	_ctx.fillStyle = vigR
-	_ctx.fillRect(W() * 0.82, 0, W() * 0.18, H())
-	drawBars(1)
-	drawNarration(NAR.get("pan"), t)
-	var ov = 1 - fadeCurve(t, 0.06, 0.9)
-	if ov > 0:
-		_ctx.fillStyle = "rgba(0,0,0," + JS.s(ov) + ")"
-		_ctx.fillRect(0, 0, W(), H())
-
-# ── Scene 5: Dark One Dispatches ──────────────────────────────────────────
-func sceneDispatch(t = null, sec = null):
-	drawHall(sec)
-	var ws = H() / 720.0
-	var cx = W() * 0.5
-	var daisY = H() * 0.36
-	drawThrone(cx, daisY, ws * 1.6)
-	drawDarkOne(cx, daisY, ws * 1.6, sec)
-	# Crowd of wizards starting to move/disperse
-	var moveT = easeInOut(clamp_((t - 0.35) / 0.55, 0, 1))
-	_ctx.save()
-	_ctx.globalAlpha = max(0, 1 - (moveT * 0.8))
-	var floorY = H() * 0.82
-	var _arr13 = JS.iter([-3, -2, -1, 1, 2, 3])
-	for idx in range(len(_arr13)):
-		var i = _arr13[idx]
-		var drift = ((moveT * W()) * (-0.22 if i < 0 else 0.22)) * (0.6 + (idx * 0.08))
-		drawWizard(((W() * 0.5) + ((i * W()) * 0.1)) + drift, floorY, ws * 0.82)
-	_ctx.restore()
-	# Dark One's hand gesture — arm extending outward (t > .3)
-	if t > 0.25:
-		var gestA = min(1, (t - 0.25) / 0.2)
-		_ctx.save()
-		_ctx.globalAlpha = gestA
-		_ctx.strokeStyle = "rgba(120,20,20,0.55)"
-		_ctx.lineWidth = 3 * ws
-		_ctx.beginPath()
-		_ctx.moveTo(cx + ((22 * ws) * 1.6), daisY - ((18 * ws) * 1.6))
-		_ctx.lineTo((cx + ((22 * ws) * 1.6)) + ((35 * ws) * gestA), daisY - ((16 * ws) * 1.6))
-		_ctx.stroke()
-		_ctx.restore()
-	# Dark energy pulse when dispatching
-	if t > 0.28:
-		var pa = (0.15 + (0.1 * sin(sec * 4.5))) * min(1, (t - 0.28) / 0.18)
-		var pg = _ctx.createRadialGradient(cx, daisY - (40 * ws), 0, cx, daisY - (40 * ws), H() * 0.3)
-		pg.addColorStop(0, "rgba(60,0,0," + JS.s(pa) + ")")
-		pg.addColorStop(1, "rgba(0,0,0,0)")
-		_ctx.fillStyle = pg
-		_ctx.fillRect(0, 0, W(), H())
-	tickP()
-	drawBars(1)
-	drawNarration(NAR.get("dispatch"), t)
-	var ov = 1 - fadeCurve(t, 0.06, 0.88)
-	if ov > 0:
-		_ctx.fillStyle = "rgba(0,0,0," + JS.s(ov) + ")"
-		_ctx.fillRect(0, 0, W(), H())
-
-# ── Scene 6: Our Wizard Ejected ───────────────────────────────────────────
-func sceneEject(t = null, sec = null):
-	drawNightSky()
-	var gY = H() * 0.72
-	_ctx.fillStyle = "rgb(4,3,9)"
-	_ctx.fillRect(0, gY, W(), H() - gY)
-	var mist = _ctx.createLinearGradient(0, gY - (H() * 0.05), 0, gY + (H() * 0.08))
-	mist.addColorStop(0, "rgba(12,6,28,0)")
-	mist.addColorStop(1, "rgba(12,6,28,.75)")
-	_ctx.fillStyle = mist
-	_ctx.fillRect(0, gY - (H() * 0.05), W(), H() * 0.13)
-	# Castle
-	drawCastle(W() * 0.5, gY, 0.72, 1)
-	# Castle gate/door opening then closing
-	var doorOpen = clamp_(t / 0.18, 0, 1)
-	var doorClose = easeInOut(clamp_((t - 0.38) / 0.35, 0, 1))
-	var doorW = W() * 0.055
-	var doorH = H() * 0.072
-	var doorX = (W() * 0.5) - (doorW * 0.5)
-	var doorY = gY - doorH
-	# Door gap (light spills out when open)
-	if doorOpen > 0:
-		var openW = (doorW * doorOpen) * max(0, 1 - (doorClose * 0.95))
-		var hallLight = _ctx.createRadialGradient(W() * 0.5, gY, 0, W() * 0.5, gY, H() * 0.12)
-		hallLight.addColorStop(0, "rgba(90,50,20," + JS.s((0.35 * doorOpen) * (1 - (doorClose * 0.9))) + ")")
-		hallLight.addColorStop(1, "rgba(0,0,0,0)")
-		_ctx.fillStyle = hallLight
-		_ctx.fillRect(0, 0, W(), H())
-		_ctx.fillStyle = "rgba(80,42,8," + JS.s((0.55 * doorOpen) * (1 - (doorClose * 0.95))) + ")"
-		_ctx.fillRect((W() * 0.5) - (openW * 0.5), doorY, openW, doorH)
-	# Our wizard being ejected — tumbles out
-	var throwT = easeOut(clamp_((t - 0.05) / 0.4, 0, 1))
-	var landT = easeInOut(clamp_((t - 0.45) / 0.3, 0, 1))
-	var wS = H() / 640.0
-	var charX = null
-	var charY = null
-	var rot = 0
-	if t < 0.45:
-		charX = lerp_(W() * 0.5, W() * 0.28, throwT)
-		charY = lerp_(gY, gY + (H() * 0.04), throwT)
-		rot = lerp_(0, -0.22, throwT)
-	else:
-		# Landed, straightens up
-		charX = W() * 0.28
-		charY = gY + (H() * 0.04)
-		rot = lerp_(-0.22, 0, landT)
-	_ctx.save()
-	_ctx.translate(charX, charY)
-	_ctx.rotate(rot)
-	_ctx.translate(-charX, -charY)
-	drawOurWizard(charX, charY, wS)
-	_ctx.restore()
-	# Dust puff on landing
-	if ((t > 0.44 and t < 0.52) and JS.vrandom() < 0.35):
-		spawnP(charX, charY, {
-			"vx": (JS.vrandom() - 0.5) * 3.5,
-			"vy": (-JS.vrandom()) * 1.8,
-			"decay": 0.025,
-			"size": 2.2,
-			"r": 60,
-			"g": 45,
-			"b": 80,
+# ── 1. The gates ────────────────────────────────────────────────────────────
+func drawGates(t = null, s = null):
+	var gy = CutsceneKit.csH * (0.56 if JS.t(CutsceneKit.csTall) else 0.66)
+	var cs = (0.95 if JS.t(CutsceneKit.csTall) else 1.12)
+	CutsceneKit.csCam(0, CutsceneKit.csLerp((-CutsceneKit.csH) * 0.14, 0, CutsceneKit.csInOut(CutsceneKit.csRange(s, 0, 4))), CutsceneKit.csLerp(1, 1.18, CutsceneKit.csInOut(t)), 0, 0)
+	nightGround(gy)
+	CutsceneKit.csCastle(CutsceneKit.csW / 2.0, gy + 4, cs, 1)
+	CutsceneKit.csCtx.save()
+	CutsceneKit.csCtx.translate(CutsceneKit.csW / 2.0, gy + 30)
+	CutsceneKit.csCtx.scale(1, 0.22)
+	CutsceneKit.csGlow(0, 0, 430, [255, 150, 70], 0.55)
+	CutsceneKit.csCtx.restore()
+	# Competitors stream in from both sides; the hero walks up the middle
+	var walkers = []
+	for i in range(12):
+		var k = CutsceneKit.csFrac((i / 12.0) + (s * 0.055))
+		var sd = (1 if JS.t(JS.mod(i, 2)) else -1)
+		walkers.append({
+			"y": CutsceneKit.csLerp(CutsceneKit.csH * (0.72 if JS.t(CutsceneKit.csTall) else 0.84), gy + 14, k),
+			"x": (CutsceneKit.csW / 2.0) + (sd * CutsceneKit.csLerp(CutsceneKit.csW * 0.56, 12, pow(k, 0.8))),
+			"px": CutsceneKit.csLerp(4.6, 1.9, k) * CutsceneKit.csK,
+			"el": JS.idx(CutsceneKit.CS_ELEMENTS, JS.mod(i * 3, 8)).get("el"),
+			"k": k,
+			"id": "crowd",
 		})
-	# Wizard looks back at castle (t > .55) — we add a small head-turn glow
-	if t > 0.58:
-		var lookA = min(1, (t - 0.58) / 0.15) * 0.35
-		var lookG = _ctx.createRadialGradient(charX + (12 * wS), charY - (42 * wS), 0, charX + (12 * wS), charY - (42 * wS), 18 * wS)
-		lookG.addColorStop(0, "rgba(180,100,255," + JS.s(lookA) + ")")
-		lookG.addColorStop(1, "rgba(0,0,0,0)")
-		_ctx.fillStyle = lookG
-		_ctx.fillRect(charX - (8 * wS), charY - (60 * wS), 36 * wS, 36 * wS)
-	tickP()
-	drawBars(1)
-	drawNarration(NAR.get("eject"), t)
-	# Fade out at end
-	if t > 0.8:
-		_ctx.fillStyle = "rgba(0,0,0," + JS.s((t - 0.8) / 0.2) + ")"
-		_ctx.fillRect(0, 0, W(), H())
-	var ov = 1 - fadeCurve(t, 0.08, 0.88)
-	if ov > 0:
-		_ctx.fillStyle = "rgba(0,0,0," + JS.s(ov) + ")"
-		_ctx.fillRect(0, 0, W(), H())
+	var hk = CutsceneKit.csRange(s, 1, 11)
+	walkers.append({
+		"y": CutsceneKit.csLerp(CutsceneKit.csH * (0.72 if JS.t(CutsceneKit.csTall) else 0.88), gy + 34, hk),
+		"x": CutsceneKit.csW / 2.0,
+		"px": CutsceneKit.csLerp(5.6, 2.6, hk) * CutsceneKit.csK,
+		"el": heroEl(),
+		"k": 0.5,
+		"id": "hero",
+	})
+	JS.sort(walkers, func(a = null, b = null): return a.get("y") - b.get("y"))
+	var _arr2 = JS.iter(walkers)
+	for i in range(len(_arr2)):
+		var w = _arr2[i]
+		CutsceneKit.csShadow(w.get("x"), w.get("y"), w.get("px") * 11, 0.4)
+		CutsceneKit.csFig(w.id, w.get("el"), OUTSIDE, w.get("x"), w.get("y") + CutsceneKit.csBob(2.6, w.get("px"), true), w.get("px"), {
+			"step": CutsceneKit.csStep(5.2, true),
+			"flip": w.get("x") > (CutsceneKit.csW / 2.0),
+			"a": (1 if w.get("id") == "hero" else CutsceneKit.csRange(1 - w.get("k"), 0, 0.08) * CutsceneKit.csRange(w.get("k"), 0, 0.06)),
+		})
+	CutsceneKit.csDrift(26, 9, 0, gy - 240, CutsceneKit.csW, 420, 6, -20, [255, 190, 110], 4, 0.8)
 
-# ── Main loop ─────────────────────────────────────────────────────────────
-func tick(ts = null):
-	if JS.t(_done):
-		return
-	var el = ts - _startTime
-	var sec = el / 1000.0
-	_ctx.clearRect(0, 0, W(), H())
-	if el < T.get("exteriorEnd"):
-		sceneExterior(el / float(T.get("exteriorEnd")), sec)
-	elif el < T.get("hallEnd"):
-		sceneHall((el - T.get("exteriorEnd")) / float((T.get("hallEnd") - T.get("exteriorEnd"))), sec)
-	elif el < T.get("throneEnd"):
-		sceneThrone((el - T.get("hallEnd")) / float((T.get("throneEnd") - T.get("hallEnd"))), sec)
-	elif el < T.get("panEnd"):
-		scenePan((el - T.get("throneEnd")) / float((T.get("panEnd") - T.get("throneEnd"))), sec)
-	elif el < T.get("dispatchEnd"):
-		sceneDispatch((el - T.get("panEnd")) / float((T.get("dispatchEnd") - T.get("panEnd"))), sec)
-	elif el < T.get("ejectEnd"):
-		sceneEject((el - T.get("dispatchEnd")) / float((T.get("ejectEnd") - T.get("dispatchEnd"))), sec)
-	else:
-		endCutscene()
-		return
-	_raf = JS.requestAnimationFrame(tick)
+# ── The great hall, shared by scenes 2, 3 and 5 ─────────────────────────────
+# cold: 0 = warm torchlight, 1 = the torches have turned red. The far wall is at depth 0.75.
+func drawHall(gy = null, cold = null):
+	var flame = CutsceneKit.csMix([255, 156, 62], [255, 46, 34], cold)
+	CutsceneKit.csFill([[0, "#0c0718"], [0.5, "#1f1432"], [1, "#0a0614"]])
+	CutsceneKit.csDepth(0.75)
+	var ww = min(CutsceneKit.csW * 1.1, 980)
+	var top = gy - (CutsceneKit.csH * 0.78)
+	var _fn3 = func(g = null, w = null, h = null):
+		CutsceneKit.csBricks(g, 0, 0, w, h, 24, [52, 40, 74], 7)
+		var m = g.createLinearGradient(0, 0, 0, h)
+		m.addColorStop(0, "rgba(6,3,14,0.9)")
+		m.addColorStop(0.6, "rgba(6,3,14,0.25)")
+		m.addColorStop(1, "rgba(6,3,14,0.5)")
+		g.fillStyle = m
+		g.fillRect(0, 0, w, h)
+		# Tall window behind the throne
+		g.fillStyle = "#1a0f24"
+		CutsceneKit.csArchPath(g, w / 2.0, h * 0.78, 250, h * 0.66)
+		g.fill()
+		var wg = g.createLinearGradient(0, h * 0.1, 0, h * 0.78)
+		wg.addColorStop(0, "#7a1c44")
+		wg.addColorStop(1, "#2c0c2c")
+		g.fillStyle = wg
+		CutsceneKit.csArchPath(g, w / 2.0, h * 0.77, 222, h * 0.63)
+		g.fill()
+		g.fillStyle = "#1a0f24"
+		for o in JS.iter([-56, 0, 56]):
+			g.fillRect(((w / 2.0) + o) - 4, h * 0.14, 8, h * 0.64)
+		for o in JS.iter([0.34, 0.54]):
+			g.fillRect((w / 2.0) - 111, h * o, 222, 8)
+	CutsceneKit.csArt("hallback", (CutsceneKit.csW / 2.0) - (ww / 2.0), top, ww, gy - top, _fn3)
+	CutsceneKit.csGlow(CutsceneKit.csW / 2.0, gy - 250, 300, CutsceneKit.csMix([190, 50, 110], [255, 40, 40], cold), 0.35)
+	CutsceneKit.csDepth(1)
+	# Floor, carpet and steps
+	var _fn4 = func(g = null, w = null, h = null):
+		var m = g.createLinearGradient(0, 0, 0, h)
+		m.addColorStop(0, "#3a2c50")
+		m.addColorStop(0.5, "#1c1430")
+		m.addColorStop(1, "#0a0614")
+		g.fillStyle = m
+		g.fillRect(0, 0, w, h)
+		g.strokeStyle = "rgba(8,4,18,0.65)"
+		g.lineWidth = 2
+		for i in range(-14, 14 + 1):
+			g.beginPath()
+			g.moveTo((w / 2.0) + (i * 34), 0)
+			g.lineTo((w / 2.0) + (i * 150), h)
+			g.stroke()
+		for i in range(1, 9):
+			var y = pow(i / 9.0, 1.8) * h
+			g.beginPath()
+			g.moveTo(0, y)
+			g.lineTo(w, y)
+			g.stroke()
+		var c = g.createLinearGradient(0, 0, 0, h)
+		c.addColorStop(0, "#8a1630")
+		c.addColorStop(1, "#3c0a1c")
+		g.fillStyle = "#b8863a"
+		g.beginPath()
+		g.moveTo((w / 2.0) - 62, 0)
+		g.lineTo((w / 2.0) + 62, 0)
+		g.lineTo((w / 2.0) + 226, h)
+		g.lineTo((w / 2.0) - 226, h)
+		g.closePath()
+		g.fill()
+		g.fillStyle = c
+		g.beginPath()
+		g.moveTo((w / 2.0) - 56, 0)
+		g.lineTo((w / 2.0) + 56, 0)
+		g.lineTo((w / 2.0) + 206, h)
+		g.lineTo((w / 2.0) - 206, h)
+		g.closePath()
+		g.fill()
+	CutsceneKit.csArt("hallfloor", (-CutsceneKit.csW) * 0.2, gy - 4, CutsceneKit.csW * 1.4, CutsceneKit.csH * 0.6, _fn4)
+	var _fn5 = func(g = null, w = null, h = null):
+		for d in JS.iter([[70, 0, "#5d4a78"], [36, 18, "#4d3c66"], [0, 36, "#3e3054"]]):
+			g.fillStyle = JS.idx(d, 2)
+			g.fillRect(JS.idx(d, 0), JS.idx(d, 1), 400 - (JS.un(JS.idx(d, 0)) * 2), 20)
+			g.fillStyle = "rgba(255,220,255,0.14)"
+			g.fillRect(JS.idx(d, 0), JS.idx(d, 1), 400 - (JS.un(JS.idx(d, 0)) * 2), 3)
+		g.fillStyle = "#8a1630"
+		g.fillRect(146, 0, 108, 60)
+		g.fillStyle = "rgba(0,0,0,0.3)"
+		g.fillRect(146, 17, 108, 3)
+		g.fillRect(146, 35, 108, 3)
+	CutsceneKit.csArt("dais", (CutsceneKit.csW / 2.0) - 200, gy - 46, 400, 60, _fn5)
+	# Pillars, banners and torches, nearer pairs further out
+	var _arr6 = JS.iter([[190, 0.62], [300, 0.85], [450, 1.2], [650, 1.6]])
+	for i in range(len(_arr6)):
+		var p = _arr6[i]
+		var w = 54 * JS.un(JS.idx(p, 1))
+		var foot = gy + ((JS.un(JS.idx(p, 1)) - 0.62) * 150)
+		var h = CutsceneKit.csH * 1.2
+		if (JS.un(JS.idx(p, 0)) - w) > (CutsceneKit.csW * 0.62):
+			continue
+		var _fn7 = func(g = null, aw = null, ah = null):
+			CutsceneKit.csBricks(g, w * 0.5, 0, w, ah - (20 * JS.un(JS.idx(p, 1))), 26 * JS.un(JS.idx(p, 1)), [82, 66, 108], 50 + i)
+			var e = g.createLinearGradient(w * 0.5, 0, w * 1.5, 0)
+			e.addColorStop(0, "rgba(0,0,0,0.6)")
+			e.addColorStop(0.6, "rgba(0,0,0,0.05)")
+			e.addColorStop(1, "rgba(0,0,0,0.4)")
+			g.fillStyle = e
+			g.fillRect(w * 0.5, 0, w, ah)
+			g.fillStyle = "#4a3a62"
+			g.fillRect(w * 0.3, ah - (34 * JS.un(JS.idx(p, 1))), w * 1.4, 34 * JS.un(JS.idx(p, 1)))
+		CutsceneKit.csArt("pillar" + JS.s(i), ((CutsceneKit.csW / 2.0) - JS.un(JS.idx(p, 0))) - w, foot - h, w * 2, h + (20 * JS.un(JS.idx(p, 1))), _fn7)
+		var _fn8 = func(g = null, aw = null, ah = null):
+			CutsceneKit.csBricks(g, w * 0.5, 0, w, ah - (20 * JS.un(JS.idx(p, 1))), 26 * JS.un(JS.idx(p, 1)), [82, 66, 108], 60 + i)
+			var e = g.createLinearGradient(w * 0.5, 0, w * 1.5, 0)
+			e.addColorStop(0, "rgba(0,0,0,0.4)")
+			e.addColorStop(0.4, "rgba(0,0,0,0.05)")
+			e.addColorStop(1, "rgba(0,0,0,0.6)")
+			g.fillStyle = e
+			g.fillRect(w * 0.5, 0, w, ah)
+			g.fillStyle = "#4a3a62"
+			g.fillRect(w * 0.3, ah - (34 * JS.un(JS.idx(p, 1))), w * 1.4, 34 * JS.un(JS.idx(p, 1)))
+		CutsceneKit.csArt("pillarR" + JS.s(i), ((CutsceneKit.csW / 2.0) + JS.un(JS.idx(p, 0))) - w, foot - h, w * 2, h + (20 * JS.un(JS.idx(p, 1))), _fn8)
+		for sd in JS.iter([-1, 1]):
+			var x = (CutsceneKit.csW / 2.0) + (sd * JS.un(JS.idx(p, 0)))
+			var e = JS.idx(CutsceneKit.CS_ELEMENTS, (i * 2) + (1 if sd > 0 else 0))
+			var bw = w * 0.5
+			var by = foot - (330 * JS.un(JS.idx(p, 1)))
+			var sway = sin(((CutsceneKit.csSec * 1.1) + i) + sd) * 3
+			CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(CutsceneKit.csMix(e.get("c"), [30, 10, 30], 0.45), 1)
+			CutsceneKit.csCtx.beginPath()
+			CutsceneKit.csCtx.moveTo(x - (bw / 2.0), by)
+			CutsceneKit.csCtx.lineTo(x + (bw / 2.0), by)
+			CutsceneKit.csCtx.lineTo((x + (bw / 2.0)) + sway, by + (116 * JS.un(JS.idx(p, 1))))
+			CutsceneKit.csCtx.lineTo(x + sway, by + (98 * JS.un(JS.idx(p, 1))))
+			CutsceneKit.csCtx.lineTo((x - (bw / 2.0)) + sway, by + (116 * JS.un(JS.idx(p, 1))))
+			CutsceneKit.csCtx.closePath()
+			CutsceneKit.csCtx.fill()
+			CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(e.get("c"), 1)
+			CutsceneKit.csCtx.beginPath()
+			CutsceneKit.csCtx.arc(x + (sway * 0.4), by + (44 * JS.un(JS.idx(p, 1))), bw * 0.2, 0, PI * 2)
+			CutsceneKit.csCtx.fill()
+			# Torch
+			var ty = foot - (158 * JS.un(JS.idx(p, 1)))
+			var f = 0.82 + (0.18 * sin(((CutsceneKit.csSec * 9) + (i * 2)) + sd))
+			var z = JS.idx(p, 1)
+			CutsceneKit.csGlow(x, ty - (12 * z), 170 * z, flame, 0.6 * f)
+			CutsceneKit.csCtx.fillStyle = "#2a1a16"
+			CutsceneKit.csCtx.fillRect(x - (5 * z), ty, 10 * z, 30 * z)
+			CutsceneKit.csCtx.fillRect(x - (11 * z), ty - (4 * z), 22 * z, 7 * z)
+			var _arr9 = JS.iter([[9, 34, flame], [6, 23, CutsceneKit.csMix(flame, [255, 230, 150], 0.6)], [3, 12, [255, 250, 226]]])
+			for n in range(len(_arr9)):
+				var q = _arr9[n]
+				CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(JS.idx(q, 2), 0.95)
+				CutsceneKit.csCtx.beginPath()
+				CutsceneKit.csCtx.moveTo(x - (JS.un(JS.idx(q, 0)) * z), ty - (4 * z))
+				CutsceneKit.csCtx.quadraticCurveTo(x - (JS.un(JS.idx(q, 0)) * z), ty - ((JS.un(JS.idx(q, 1)) * z) * 0.6), x + ((sin(((CutsceneKit.csSec * 7) + i) + n) * 4) * z), ty - ((4 + (JS.un(JS.idx(q, 1)) * f)) * z))
+				CutsceneKit.csCtx.quadraticCurveTo(x + (JS.un(JS.idx(q, 0)) * z), ty - ((JS.un(JS.idx(q, 1)) * z) * 0.6), x + (JS.un(JS.idx(q, 0)) * z), ty - (4 * z))
+				CutsceneKit.csCtx.closePath()
+				CutsceneKit.csCtx.fill()
+			CutsceneKit.csDrift(5, (i * 9) + (sd * 3), x - (14 * z), ty - (130 * z), 28 * z, 120 * z, 0, -46, flame, 3 * z, 0.9)
 
-func endCutscene():
-	if JS.t(_done):
-		return
-	_done = true
-	JS.cancelAnimationFrame(_raf)
-	_particles = []
-	var screen = document.getElementById("cutscene-screen")
-	if JS.t(screen):
-		screen.style.transition = "opacity 1s"
-		screen.style.opacity = "0"
-		var _fn14 = func():
-			screen.style.display = "none"
-			screen.style.opacity = "1"
-			screen.style.transition = ""
-			if JS.t(_onComplete):
-				_onComplete.call()
-		JS.setTimeout(_fn14, 1000)
+func drawThrone(x = null, y = null, s = null):
+	var _fn10 = func(g = null, w = null, h = null):
+		g.scale(s, s)
+		g.fillStyle = "#170c1f"
+		for p in JS.iter([[-52, 0.3], [-28, 0.7], [0, 1], [28, 0.7], [52, 0.3]]):
+			g.beginPath()
+			g.moveTo((90 + JS.un(JS.idx(p, 0))) - 16, 90)
+			g.lineTo(90 + JS.un(JS.idx(p, 0)), 70 - (JS.un(JS.idx(p, 1)) * 68))
+			g.lineTo((90 + JS.un(JS.idx(p, 0))) + 16, 90)
+			g.closePath()
+			g.fill()
+		CutsceneKit.csBricks(g, 24, 74, 132, 140, 20, [46, 28, 56], 90)
+		g.fillStyle = "#5c1024"
+		g.fillRect(46, 92, 88, 110)
+		g.fillStyle = "rgba(255,90,90,0.16)"
+		g.fillRect(46, 92, 88, 4)
+		CutsceneKit.csBricks(g, 6, 140, 30, 74, 18, [66, 44, 76], 91)
+		CutsceneKit.csBricks(g, 144, 140, 30, 74, 18, [66, 44, 76], 92)
+		g.fillStyle = "#b8863a"
+		g.fillRect(4, 134, 34, 7)
+		g.fillRect(142, 134, 34, 7)
+		g.fillRect(24, 72, 132, 4)
+	CutsceneKit.csArt("throne" + JS.s(s), x - (90 * s), y - (214 * s), 180 * s, 216 * s, _fn10)
+
+# Two rows of wizards along the carpet
+func drawCrowd(gy = null, part = null, moving = null):
+	for r in range(4):
+		var px = CutsceneKit.csLerp(2.5, (4 if JS.t(CutsceneKit.csTall) else 4.8), r / 3.0)
+		var y = ((gy + 34) + ((r * r) * (13 if JS.t(CutsceneKit.csTall) else 15))) + (r * 10)
+		for sd in JS.iter([-1, 1]):
+			for i in range(3):
+				var x = (CutsceneKit.csW / 2.0) + (sd * (((112 + (r * (22 if JS.t(CutsceneKit.csTall) else 38))) + ((i * px) * 23)) + (part * ((260 + (i * 60)) + (r * 50)))))
+				if (x < (-90) or x > (CutsceneKit.csW + 90)):
+					continue
+				CutsceneKit.csShadow(x, y, px * 10, 0.4)
+				CutsceneKit.csFig("crowd", JS.idx(CutsceneKit.CS_ELEMENTS, JS.mod(((r * 3) + (i * 2)) + (4 if sd > 0 else 0), 8)).get("el"), (CROWD if sd < 0 else CROWD_L), x, y + CutsceneKit.csBob(2.6, px, moving), px, {
+					"flip": (sd < 0 if JS.t(moving) else sd > 0),
+					"step": (CutsceneKit.csStep(5.2 + (i * 0.3), true) if JS.t(moving) else 0),
+				})
+
+# ── 2. The great hall ───────────────────────────────────────────────────────
+func drawHallScene(t = null, s = null):
+	var gy = CutsceneKit.csH * (0.48 if JS.t(CutsceneKit.csTall) else 0.53)
+	var k = CutsceneKit.csInOut(CutsceneKit.csRange(s, 0.6, 9.5))
+	CutsceneKit.csCam(0, CutsceneKit.csLerp(-90, 10, CutsceneKit.csInOut(CutsceneKit.csRange(s, 0, 4))), CutsceneKit.csLerp(1, 1.16, CutsceneKit.csInOut(t)), 0, 0)
+	drawHall(gy, 0)
+	drawThrone(CutsceneKit.csW / 2.0, gy - 44, 1)
+	CutsceneKit.csGlow(CutsceneKit.csW / 2.0, gy - 130, 130, [10, 2, 16], 0.9)
+	drawCrowd(gy, 0, false)
+	var moving = (s > 0.6 and s < 9.5)
+	var px = CutsceneKit.csLerp((6.4 if JS.t(CutsceneKit.csTall) else 6), 3.4, k)
+	var y = CutsceneKit.csLerp(CutsceneKit.csH * (0.7 if JS.t(CutsceneKit.csTall) else 0.86), gy + 62, k)
+	CutsceneKit.csShadow(CutsceneKit.csW / 2.0, y, px * 11, 0.45)
+	CutsceneKit.csFig("hero", heroEl(), CROWD, CutsceneKit.csW / 2.0, y + CutsceneKit.csBob(2.4, px, moving), px, {"step": CutsceneKit.csStep(4.8, moving)})
+	CutsceneKit.csDrift(30, 61, 0, CutsceneKit.csH * 0.1, CutsceneKit.csW, CutsceneKit.csH * 0.7, 4, 9, [255, 206, 150], 3, 0.5)
+
+# ── 3. The throne ───────────────────────────────────────────────────────────
+func drawThroneScene(t = null, s = null):
+	var gy = CutsceneKit.csH * (0.56 if JS.t(CutsceneKit.csTall) else 0.66)
+	var wake = CutsceneKit.csInOut(CutsceneKit.csRange(s, 1.2, 3.4))
+	var loop = CutsceneKit.csInOut(CutsceneKit.csRange(s, 8.6, 10.6))
+	CutsceneKit.csCam(0, CutsceneKit.csLerp(-20, (-40 if JS.t(CutsceneKit.csTall) else -70), CutsceneKit.csInOut(t)), CutsceneKit.csLerp(1.05, (1.4 if JS.t(CutsceneKit.csTall) else 1.5), CutsceneKit.csInOut(CutsceneKit.csRange(s, 0, 12))), 0, 1.6 * wake)
+	drawHall(gy, wake)
+	var x = CutsceneKit.csW / 2.0
+	var y = gy - 44
+	CutsceneKit.csDial(x, y - 120, 190, [255, 96, 84], 0.8 * loop, (-CutsceneKit.csSec) * 0.3)
+	CutsceneKit.csGlow(x, y - 90, 380, [220, 24, 34], (0.5 * wake) + ((0.1 * sin(CutsceneKit.csSec * 2.4)) * wake))
+	drawThrone(x, y, 1.15)
+	# Smoke curling off him
+	for i in range(12):
+		var k = CutsceneKit.csFrac((i / 12.0) + (CutsceneKit.csSec * 0.13))
+		var a = i * 2.1
+		CutsceneKit.csGlow(x + (sin(a + (CutsceneKit.csSec * 0.7)) * (40 + (k * 70))), (y - 20) - (k * 210), 30 + (k * 50), [26, 4, 26], (0.6 * sin(k * PI)) * wake)
+	CutsceneKit.csFig("dark", "", DARK, x, y + 2, 5.2, {"a": 0.35 + (0.65 * wake)})
+	var f = wake * (0.85 + (0.15 * sin(CutsceneKit.csSec * 5)))
+	for sd in JS.iter([-1, 1]):
+		CutsceneKit.csGlow(x + ((sd * 3.5) * 5.2), (y + 2) - (22.5 * 5.2), 26, [255, 70, 24], f * 0.55)
+	CutsceneKit.csDrift(24, 14, x - 230, y - 300, 460, 340, 0, -34, [255, 80, 50], 3, 0.9 * wake)
+	# Heads of the crowd in front
+	CutsceneKit.csDepth(1.25)
+	var fp = (5 if JS.t(CutsceneKit.csTall) else 5.6)
+	for i in range(-4, 4 + 1):
+		if not JS.t(i):
+			continue
+		CutsceneKit.csFig("crowd", JS.idx(CutsceneKit.CS_ELEMENTS, JS.mod(i + 8, 8)).get("el"), FRONT, (CutsceneKit.csW / 2.0) + ((i * fp) * 25), (CutsceneKit.csH * (0.86 if JS.t(CutsceneKit.csTall) else 1.06)) + (abs(i) * 5), fp, {})
+
+# ── 4. The eight gatekeepers ────────────────────────────────────────────────
+# Each one's element, moving around them
+func elementFx(e = null, i = null, x = null, y = null, s = null):
+	var c = e.get("c")
+	var ctx = CutsceneKit.csCtx
+	if JS.eq(e.get("el"), "Fire"):
+		CutsceneKit.csDrift(22, 100, x - 90, y - 240, 180, 240, 0, -90, [255, 130, 40], 6, 1)
+		CutsceneKit.csDrift(10, 130, x - 70, y - 200, 140, 200, 0, -120, [255, 226, 130], 4, 1)
+	elif JS.eq(e.get("el"), "Ice"):
+		CutsceneKit.csDrift(26, 140, x - 110, y - 280, 220, 280, 12, 42, [226, 246, 255], 5, 1)
+		ctx.fillStyle = "rgba(178,232,255,0.75)"
+		for k in range(6):
+			var sx = (x - 100) + (k * 40)
+			var h = 26 + (CutsceneKit.csHash(k) * 44)
+			ctx.beginPath()
+			ctx.moveTo(sx - 9, y + 6)
+			ctx.lineTo(sx + ((CutsceneKit.csHash(k + 4) - 0.5) * 12), y - h)
+			ctx.lineTo(sx + 9, y + 6)
+			ctx.closePath()
+			ctx.fill()
+	elif JS.eq(e.get("el"), "Lightning"):
+		var n = floori(CutsceneKit.csSec * 7)
+		for sd in JS.iter([-1, 1]):
+			if CutsceneKit.csHash(n + (sd * 3)) < 0.35:
+				continue
+			ctx.strokeStyle = "rgba(255,248,190,0.95)"
+			ctx.lineWidth = 4
+			ctx.beginPath()
+			ctx.moveTo(x + (sd * 96), y - 270)
+			for k in range(1, 6 + 1):
+				ctx.lineTo(x + (sd * (74 + (CutsceneKit.csHash((n + (k * 5)) + sd) * 48))), (y - 270) + (k * 45))
+			ctx.stroke()
+			CutsceneKit.csGlow(x + (sd * 96), y - 130, 120, c, 0.4)
+	elif JS.eq(e.get("el"), "Earth"):
+		for k in range(7):
+			var a = (((k / 7.0) * PI) * 2) + (CutsceneKit.csSec * 0.7)
+			var z = 16 + (CutsceneKit.csHash(k) * 18)
+			ctx.fillStyle = CutsceneKit.csRgb(CutsceneKit.csMix([150, 112, 62], [70, 48, 28], CutsceneKit.csHash(k + 2)), 1)
+			ctx.fillRect((x + (cos(a) * 108)) - (z / 2.0), ((y - 110) + (sin(a) * 50)) + (sin((CutsceneKit.csSec * 2) + k) * 7), z, z * 0.8)
+	elif JS.eq(e.get("el"), "Water"):
+		for k in range(3):
+			var a = (CutsceneKit.csSec * 1.7) + (k * 2.1)
+			ctx.lineCap = "round"
+			ctx.strokeStyle = CutsceneKit.csRgb(([110, 184, 255] if JS.t(k) else [206, 232, 255]), 0.75)
+			ctx.lineWidth = 9 - (k * 2)
+			ctx.beginPath()
+			ctx.ellipse(x, (y - 60) - (k * 46), 106 - (k * 9), 25, 0, a, a + 3.3)
+			ctx.stroke()
+			ctx.lineCap = "butt"
+	elif JS.eq(e.get("el"), "Nature"):
+		for k in range(14):
+			var v = CutsceneKit.csFrac(CutsceneKit.csHash(k) + (CutsceneKit.csSec * 0.13))
+			var a = (k * 1.9) + (CutsceneKit.csSec * 1.1)
+			ctx.save()
+			ctx.translate(x + (cos(a) * 98), (y - 250) + (v * 250))
+			ctx.rotate(a)
+			ctx.fillStyle = CutsceneKit.csRgb(([130, 226, 110] if JS.t(JS.mod(k, 2)) else [70, 168, 80]), sin(v * PI))
+			ctx.beginPath()
+			ctx.ellipse(0, 0, 11, 5, 0, 0, PI * 2)
+			ctx.fill()
+			ctx.restore()
+	elif JS.eq(e.get("el"), "Plasma"):
+		for k in range(4):
+			var a = (CutsceneKit.csSec * 2.1) + ((k * PI) / 2.0)
+			var ox = x + (cos(a) * 104)
+			var oy = (y - 110) + (sin(a) * 74)
+			CutsceneKit.csGlow(ox, oy, 52, c, 0.95)
+			ctx.fillStyle = "#ffe9ff"
+			ctx.beginPath()
+			ctx.arc(ox, oy, 8, 0, PI * 2)
+			ctx.fill()
+		CutsceneKit.csRing(x, y - 110, 104, 0.71, c, 0.4, 2)
 	else:
-		if JS.t(_onComplete):
-			_onComplete.call()
+		for k in range(6):
+			var a = (CutsceneKit.csSec * (2.2 + (k * 0.18))) + (k * 1.4)
+			ctx.lineCap = "round"
+			ctx.strokeStyle = CutsceneKit.csRgb([222, 244, 250], 0.6)
+			ctx.lineWidth = 3
+			ctx.beginPath()
+			ctx.ellipse(x, (y - 16) - (k * 40), 46 + (k * 15), 11 + (k * 2), 0, a, a + 2.6)
+			ctx.stroke()
+			ctx.lineCap = "butt"
+
+func drawGatekeepers(t = null, s = null):
+	var gap = (430 if JS.t(CutsceneKit.csTall) else 440)
+	var gy = CutsceneKit.csH * (0.62 if JS.t(CutsceneKit.csTall) else 0.76)
+	var px = (7.6 if JS.t(CutsceneKit.csTall) else 6.6)
+	var pos = CutsceneKit.csLerp(-0.35, 7.35, CutsceneKit.csRange(s, 0.2, 13.4))
+	# The camera lingers on each one in turn
+	var base = floori(pos)
+	var eased = base + CutsceneKit.csInOut(CutsceneKit.csInOut(pos - base))
+	var camX = (eased * gap if JS.t(CutsceneKit.csTall) else CutsceneKit.csLerp(0.9, 6.1, CutsceneKit.csRange(pos, 0, 7)) * gap)
+	var near = CutsceneKit.csClamp(JS.round(pos), 0, 7)
+	CutsceneKit.csCam(camX, 0, 1, 0, 0)
+	CutsceneKit.csFill([[0, "#0b0718"], [0.6, "#22163a"], [1, "#0a0614"]])
+	CutsceneKit.csDepth(0.4)
+	var _fn11 = func(g = null, w = null, h = null):
+		CutsceneKit.csBricks(g, 0, 0, w, h, 34, [44, 34, 64], 33)
+		var m = g.createLinearGradient(0, 0, 0, h)
+		m.addColorStop(0, "rgba(6,3,14,0.92)")
+		m.addColorStop(1, "rgba(6,3,14,0.35)")
+		g.fillStyle = m
+		g.fillRect(0, 0, w, h)
+	CutsceneKit.csArt("pwall", -40, 0, (CutsceneKit.csW + ((gap * 7) * 0.4)) + 80, gy + 10, _fn11)
+	CutsceneKit.csDepth(1)
+	var f = CutsceneKit.csCtx.createLinearGradient(0, gy - 10, 0, CutsceneKit.csH)
+	f.addColorStop(0, "#382a50")
+	f.addColorStop(1, "#0a0614")
+	CutsceneKit.csCtx.fillStyle = f
+	CutsceneKit.csCtx.fillRect(camX - 60, gy - 10, CutsceneKit.csW + 120, CutsceneKit.csH)
+	var _arr12 = JS.iter(CutsceneKit.CS_ELEMENTS)
+	for i in range(len(_arr12)):
+		var e = _arr12[i]
+		var x = (CutsceneKit.csW / 2.0) + (i * gap)
+		if abs((x - camX) - (CutsceneKit.csW / 2.0)) > ((CutsceneKit.csW / 2.0) + 260):
+			continue
+		var on = CutsceneKit.csInOut(CutsceneKit.csRange(pos, i - 0.75, i - 0.2))
+		var rgb = e.get("c")
+		var y = gy + 26
+		var top = (gy - (px * 30)) - 146
+		CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(CutsceneKit.csMix(rgb, [24, 12, 34], 0.62), 1)
+		CutsceneKit.csCtx.beginPath()
+		CutsceneKit.csCtx.moveTo(x - 58, 0)
+		CutsceneKit.csCtx.lineTo(x + 58, 0)
+		CutsceneKit.csCtx.lineTo(x + 58, top)
+		CutsceneKit.csCtx.lineTo(x, top + 44)
+		CutsceneKit.csCtx.lineTo(x - 58, top)
+		CutsceneKit.csCtx.closePath()
+		CutsceneKit.csCtx.fill()
+		CutsceneKit.csShaft(x, -20, 90, 330, gy + 50, 0, CutsceneKit.csMix(rgb, [255, 255, 255], 0.35), 0.4 * on)
+		CutsceneKit.csGlow(x, y - 100, 240, rgb, 0.12 + (0.42 * on))
+		CutsceneKit.csCtx.save()
+		CutsceneKit.csCtx.translate(x, y)
+		CutsceneKit.csCtx.scale(1, 0.2)
+		CutsceneKit.csGlow(0, 0, 220, rgb, 0.7 * on)
+		CutsceneKit.csCtx.restore()
+		CutsceneKit.csShadow(x, y, 74, 0.5)
+		CutsceneKit.csFig("guard", e.get("el"), {
+			"id": "g" + JS.s(e.get("el")) + JS.s((1 if on > 0.5 else 0)),
+			"shade": [12, 8, 26],
+			"k": (0.1 if on > 0.5 else 0.72),
+			"rim": CutsceneKit.csMix(rgb, [255, 255, 255], 0.45),
+			"side": 1,
+		}, x, y, px, {})
+		if on > 0.5:
+			elementFx(e, i, x, y, s)
+		CutsceneKit.csCtx.globalAlpha = on
+		CutsceneKit.csCtx.font = "bold 32px 'Cinzel', serif"
+		CutsceneKit.csCtx.textAlign = "center"
+		CutsceneKit.csCtx.textBaseline = "middle"
+		CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb(CutsceneKit.csMix(rgb, [255, 255, 255], 0.35), 1)
+		CutsceneKit.csCtx.fillText(e.get("el").to_upper(), x, ((gy - (px * 30)) - 74) + ((46 * (1 - on)) * 0.3))
+		CutsceneKit.csCtx.globalAlpha = 1
+	# Badge row fills in as each gatekeeper is shown
+	CutsceneKit.csFlat()
+	var _arr13 = JS.iter(CutsceneKit.CS_ELEMENTS)
+	for i in range(len(_arr13)):
+		var e = _arr13[i]
+		var x = (CutsceneKit.csW / 2.0) + ((i - 3.5) * 34)
+		var y = CutsceneKit.csH * 0.09
+		var on = (i <= near and pos > (i - 0.4))
+		if on:
+			CutsceneKit.csGlow(x, y, 26, e.get("c"), 0.7)
+		CutsceneKit.csCtx.fillStyle = (CutsceneKit.csRgb(e.get("c"), 1) if on else "rgba(120,104,150,0.4)")
+		CutsceneKit.csCtx.beginPath()
+		CutsceneKit.csCtx.moveTo(x, y - 9)
+		CutsceneKit.csCtx.lineTo(x + 9, y)
+		CutsceneKit.csCtx.lineTo(x, y + 9)
+		CutsceneKit.csCtx.lineTo(x - 9, y)
+		CutsceneKit.csCtx.closePath()
+		CutsceneKit.csCtx.fill()
+
+# ── 5. Dismissed ────────────────────────────────────────────────────────────
+func drawDismissal(t = null, s = null):
+	var gy = CutsceneKit.csH * (0.52 if JS.t(CutsceneKit.csTall) else 0.6)
+	var hit = 2.4
+	var after = s - hit
+	var part = CutsceneKit.csInOut(CutsceneKit.csRange(s, hit + 0.3, 8.6))
+	CutsceneKit.csCam(0, -20, CutsceneKit.csLerp(1.14, 1, CutsceneKit.csInOut(CutsceneKit.csRange(s, 1.8, 4))), 0, (13 * exp((-after) * 2.6) if after > 0 else 0))
+	drawHall(gy, 1)
+	var x = CutsceneKit.csW / 2.0
+	var y = gy - 44
+	var lift = CutsceneKit.csInOut(CutsceneKit.csRange(s, 1, hit)) * (1 - CutsceneKit.csInOut(CutsceneKit.csRange(s, 6.5, 8)))
+	CutsceneKit.csGlow(x, y - 90, 380, [220, 24, 34], 0.5)
+	drawThrone(x, y, 1)
+	CutsceneKit.csFig("dark", "", DARK, x, y + 2, 4.6, {})
+	for sd in JS.iter([-1, 1]):
+		CutsceneKit.csGlow(x + (sd * 15.6), (y + 2) - (22.5 * 4.6), 22, [255, 70, 24], 0.55)
+	# Raised arm
+	var p = 4.6
+	var hx = (x + (9 * p)) + (lift * 34)
+	var hy = (y - (13 * p)) - (lift * 46)
+	for i in range(0, 8 + 1):
+		CutsceneKit.csCtx.fillStyle = ("#8d7f8c" if i > 6 else ("#1c1024" if JS.t(JS.mod(i, 2)) else "#39203f"))
+		CutsceneKit.csCtx.fillRect(CutsceneKit.csLerp(x + (8 * p), hx, i / 8.0) - (p * 1.4), CutsceneKit.csLerp(y - (14 * p), hy, i / 8.0) - (p * 1.4), p * 2.8, p * 2.8)
+	CutsceneKit.csGlow(hx, hy, 80 * lift, [255, 50, 40], 0.95 * lift)
+	drawCrowd(gy, part, s > (hit + 0.3))
+	if after > 0:
+		CutsceneKit.csRing(x, gy - 10, 30 + (CutsceneKit.csOut(after / 1.5) * 760), 0.3, [255, 90, 70], 0.9 * (1 - CutsceneKit.csRange(after, 0, 1.5)), 12)
+		CutsceneKit.csRing(x, gy - 10, 10 + (CutsceneKit.csOut(after / 1.9) * 560), 0.3, [255, 190, 130], 0.6 * (1 - CutsceneKit.csRange(after, 0, 1.9)), 5)
+		CutsceneKit.csBurst(hx, hy, after, 36, 700, 560, 90, 1.7, [255, 110, 70], 6)
+	var hpx = (5.2 if JS.t(CutsceneKit.csTall) else 5)
+	CutsceneKit.csShadow(x, gy + (150 if JS.t(CutsceneKit.csTall) else 158), hpx * 11, 0.45)
+	CutsceneKit.csFig("hero", heroEl(), CROWD, x, gy + (150 if JS.t(CutsceneKit.csTall) else 158), hpx, {})
+	# Three badges to earn
+	CutsceneKit.csFlat()
+	for i in range(3):
+		var on = CutsceneKit.csOut(CutsceneKit.csRange(s, 5.2 + (i * 0.35), 5.7 + (i * 0.35)))
+		var bx = (CutsceneKit.csW / 2.0) + ((i - 1) * 104)
+		var by = CutsceneKit.csH * (0.16 if JS.t(CutsceneKit.csTall) else 0.17)
+		var z = 32 * CutsceneKit.csLerp(2.2, 1, on)
+		if on <= 0:
+			continue
+		CutsceneKit.csGlow(bx, by, 86, [255, 196, 90], 0.55 * on)
+		CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb([232, 176, 72], on)
+		CutsceneKit.csCtx.beginPath()
+		CutsceneKit.csCtx.moveTo(bx - z, by - z)
+		CutsceneKit.csCtx.lineTo(bx + z, by - z)
+		CutsceneKit.csCtx.lineTo(bx + z, by + (z * 0.3))
+		CutsceneKit.csCtx.lineTo(bx, by + (z * 1.25))
+		CutsceneKit.csCtx.lineTo(bx - z, by + (z * 0.3))
+		CutsceneKit.csCtx.closePath()
+		CutsceneKit.csCtx.fill()
+		var q = z * 0.78
+		CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb([54, 24, 48], on)
+		CutsceneKit.csCtx.beginPath()
+		CutsceneKit.csCtx.moveTo(bx - q, by - q)
+		CutsceneKit.csCtx.lineTo(bx + q, by - q)
+		CutsceneKit.csCtx.lineTo(bx + q, by + (q * 0.28))
+		CutsceneKit.csCtx.lineTo(bx, by + (q * 1.2))
+		CutsceneKit.csCtx.lineTo(bx - q, by + (q * 0.28))
+		CutsceneKit.csCtx.closePath()
+		CutsceneKit.csCtx.fill()
+		CutsceneKit.csCtx.font = "bold " + JS.s(JS.round(z)) + "px serif"
+		CutsceneKit.csCtx.textAlign = "center"
+		CutsceneKit.csCtx.textBaseline = "middle"
+		CutsceneKit.csCtx.fillStyle = CutsceneKit.csRgb([255, 222, 140], on)
+		CutsceneKit.csCtx.fillText(JS.idx(CutsceneKit.CS_RUNES, (i * 3) + 1), bx, by)
+
+# ── 6. Thrown out ───────────────────────────────────────────────────────────
+func drawThrownOut(t = null, s = null):
+	var gy = CutsceneKit.csH * (0.56 if JS.t(CutsceneKit.csTall) else 0.66)
+	var cs = (0.95 if JS.t(CutsceneKit.csTall) else 1.12)
+	var out = 0.9
+	var hit = 1.9
+	var stop = 2.6
+	var slam = 3.7
+	var open = CutsceneKit.csOut(CutsceneKit.csRange(s, 0.5, 0.8)) * (1 - pow(CutsceneKit.csRange(s, slam - 0.25, slam), 3))
+	var jolt = (11 * exp((-(s - hit)) * 5) if s > hit else 0) + (13 * exp((-(s - slam)) * 5) if s > slam else 0)
+	CutsceneKit.csCam(0, 0, CutsceneKit.csLerp(1.24, 1.06, CutsceneKit.csInOut(CutsceneKit.csRange(s, 0.6, 3))) + (0.1 * CutsceneKit.csInOut(CutsceneKit.csRange(s, 6, 10))), 0, jolt)
+	nightGround(gy)
+	CutsceneKit.csCastle(CutsceneKit.csW / 2.0, gy + 4, cs, open)
+	CutsceneKit.csCtx.save()
+	CutsceneKit.csCtx.translate(CutsceneKit.csW / 2.0, gy + 34)
+	CutsceneKit.csCtx.scale(1, 0.26)
+	CutsceneKit.csGlow(0, 0, 420, [255, 150, 70], 0.7 * open)
+	CutsceneKit.csCtx.restore()
+	CutsceneKit.csDust(CutsceneKit.csW / 2.0, gy + 10, s - slam, 150, [150, 120, 160])
+	var x1 = CutsceneKit.csW * (0.36 if JS.t(CutsceneKit.csTall) else 0.36)
+	var y1 = gy + (CutsceneKit.csH * (0.1 if JS.t(CutsceneKit.csTall) else 0.17))
+	var px = CutsceneKit.csLerp(2.4, 5 * CutsceneKit.csK, CutsceneKit.csRange(s, out, hit))
+	if s > out:
+		var k = CutsceneKit.csRange(s, out, hit)
+		var sl = CutsceneKit.csOut(CutsceneKit.csRange(s, hit, stop))
+		var x = CutsceneKit.csLerp(CutsceneKit.csW / 2.0, x1 + 50, k) - (50 * sl)
+		var y = CutsceneKit.csLerp(gy, y1, k) - (sin(k * PI) * 180)
+		var rise = CutsceneKit.csInOut(CutsceneKit.csRange(s, 5, 6))
+		var look = s > 6.6
+		var rot = ((-k) * 8.0 if k < 1 else (-1.55) * (1 - rise))
+		CutsceneKit.csShadow(x, y1, px * 11, 0.4)
+		CutsceneKit.csFig("hero", heroEl(), OUTSIDE, x, (y if k < 1 else y1 + (((1 - rise) * px) * 9)), px, {"rot": rot, "flip": (not look), "bare": s < 7.6})
+		CutsceneKit.csDust(x1 + 40, y1, s - hit, 190, [150, 124, 170])
+		CutsceneKit.csBurst(x1 + 40, y1, s - hit, 16, 820, 300, 200, 1, [190, 160, 200], 6)
+		# The staff follows him out a moment later
+		var sk = CutsceneKit.csRange(s, 2.9, 3.6)
+		var lie = s < 7.6
+		if (sk > 0 and lie):
+			var sx = CutsceneKit.csLerp(CutsceneKit.csW / 2.0, x1 + 150, sk)
+			var sy = CutsceneKit.csLerp(gy, y1 + 12, sk) - (sin(sk * PI) * 130)
+			CutsceneKit.csCtx.save()
+			CutsceneKit.csCtx.translate(sx, sy)
+			CutsceneKit.csCtx.rotate(1.5 + ((1 - sk) * 9))
+			CutsceneKit.csCtx.fillStyle = "#8a5a2c"
+			CutsceneKit.csCtx.fillRect((-px) * 0.5, (-px) * 14, px, px * 28)
+			CutsceneKit.csCtx.fillStyle = "#f2ccff"
+			CutsceneKit.csCtx.fillRect(-px, (-px) * 16, px * 2, px * 2)
+			CutsceneKit.csCtx.restore()
+		if not lie:
+			CutsceneKit.csBurst(x, y1 - (px * 18), s - 7.6, 26, 860, 330, 60, 1.2, CutsceneKit.csHex(JS.idx(Sprites.getElemPal(heroEl()), 2)), 5)
+		if not lie:
+			CutsceneKit.csGlow(x, y1 - (px * 18), 210, CutsceneKit.csHex(JS.idx(Sprites.getElemPal(heroEl()), 0)), 0.4)
+	CutsceneKit.csDrift(24, 9, 0, gy - 240, CutsceneKit.csW, 420, 6, -20, [255, 190, 110], 4, 0.7)
 
 func playThroneRoomCutscene(onComplete = null):
-	_onComplete = onComplete
-	_done = false
-	_particles = []
-	var screen = document.getElementById("cutscene-screen")
-	if not JS.t(screen):
-		if JS.t(onComplete):
-			onComplete.call()
-		return
-	screen.style.display = "flex"
-	screen.style.opacity = "1"
-	screen.style.transition = ""
-	_canvas = document.getElementById("cutscene-canvas")
-	_canvas.width = window.innerWidth
-	_canvas.height = window.innerHeight
-	_ctx = _canvas.getContext("2d")
-	screen.addEventListener("click", func(): return endCutscene(), {"once": true})
-	document.addEventListener("keydown", func(): return endCutscene(), {"once": true})
-	_startTime = JS.now()
-	_raf = JS.requestAnimationFrame(tick)
+	CutsceneKit.csPlay(SCENES, onComplete)
