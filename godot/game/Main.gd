@@ -94,7 +94,7 @@ func showSaveSelect():
 	var masterCard = document.createElement("div")
 	masterCard.className = "save-slot-card has-data"
 	masterCard.style.cssText = "border-color:#5a4010;background:linear-gradient(160deg,#14100a,#0c0805);"
-	masterCard.innerHTML = "\n    <div class=\"save-slot-left\">\n      <div class=\"save-slot-name\" style=\"color:#e8c060;\">✦ Full Unlock</div>\n      <div class=\"save-slot-stats\" style=\"color:#6a5020;\">All spells · All books · All talents · All artifacts</div>\n    </div>\n    <div style=\"display:flex;align-items:center;gap:.5rem;\">\n      <div class=\"save-slot-right has-data\" style=\"color:#c8a060;border-color:#5a4010;\">MASTER</div>\n    </div>\n    <div style=\"margin-top:.5rem;border-top:1px solid #2a1a08;padding-top:.45rem;display:flex;gap:.4rem;\">\n      <button onclick=\"event.stopPropagation();selectFullUnlockSlot(false)\" style=\"flex:1;background:#1a1005;border:1px solid #5a3a0a;color:#e8c060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">⚔ Play</button>\n      <button onclick=\"event.stopPropagation();selectFullUnlockSlot(true)\" style=\"flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">🔬 Sandbox</button>\n    </div>"
+	masterCard.innerHTML = "\n    <div class=\"save-slot-left\">\n      <div class=\"save-slot-name\" style=\"color:#e8c060;\">✦ Full Unlock</div>\n      <div class=\"save-slot-stats\" style=\"color:#6a5020;\">All spells · All books · All talents · All staffs</div>\n    </div>\n    <div style=\"display:flex;align-items:center;gap:.5rem;\">\n      <div class=\"save-slot-right has-data\" style=\"color:#c8a060;border-color:#5a4010;\">MASTER</div>\n    </div>\n    <div style=\"margin-top:.5rem;border-top:1px solid #2a1a08;padding-top:.45rem;display:flex;gap:.4rem;\">\n      <button onclick=\"event.stopPropagation();selectFullUnlockSlot(false)\" style=\"flex:1;background:#1a1005;border:1px solid #5a3a0a;color:#e8c060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">⚔ Play</button>\n      <button onclick=\"event.stopPropagation();selectFullUnlockSlot(true)\" style=\"flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">🔬 Sandbox</button>\n    </div>"
 	masterCard.onclick = func(): return selectFullUnlockSlot(false)
 	container.appendChild(masterCard)
 	UI.showScreen("save-select-screen")
@@ -161,9 +161,10 @@ func selectFullUnlockSlot(sandbox = null):
 	var bookSlotUpgrades = {}
 	for id in JS.iter(allBookIds):
 		bookUpgradeLevels[id] = 4
-	# ── All artifacts at star 3 ──
-	var allArtifactIds = Artifacts.ARTIFACT_ORDER
-	var artifacts = JS.arr(allArtifactIds).map(func(id = null): return {"id": id, "star": 3, "roomsUsed": 0})
+	# ── All staff parts at level 3, and every staff ──
+	var staffParts = {}
+	for id in JS.iter(Staffs.STAFF_PART_IDS):
+		staffParts[id] = Staffs.STAFF_PART_MAX
 	# ── All talents at max level ──
 	var talents = {}
 	for tree in JS.iter(JS.values(Talents.TALENT_TREE)):
@@ -175,9 +176,14 @@ func selectFullUnlockSlot(sandbox = null):
 		"totalRuns": 50,
 		"bestLevel": 99,
 		"gymsBeaten": 20,
-		"artifacts": artifacts,
-		"activeArtifactId": JS.or_(JS.idx(allArtifactIds, 0), null),
-		"unseenArtifacts": [],
+		"staffParts": staffParts,
+		"staffSlots": {},
+		"staffId": "old",
+		"staffs": JS.slice(Staffs.STAFF_ORDER, 1),
+		"unseenParts": [],
+		"planted": 1,
+		"treeAge": 0,
+		"grudges": {},
 		"ownedBookIds": JS.arr(allBookIds),
 		"bookUpgradeLevels": bookUpgradeLevels,
 		"bookSlotUpgrades": bookSlotUpgrades,
@@ -422,12 +428,12 @@ func beginRun():
 		"_blockStart": 0,
 		"_extraStartSpell": false,
 		"_rerolls": 0,
-		"_rhythmStar": -1,
-		"_quickHandsStar": -1,
-		"_gritHealOnRevive": 0,
 		"_healBonus": 0,
 		"basicDmgFlat": 0,
-		"_bannerStar": -1,
+		"_staff": null,
+		"_rarityChanceKindled": 0,
+		"_rarityChanceBlazing": 0,
+		"_rarityChanceRadiant": 0,
 		"_talentReviveBonus": 0,
 		"_goldBonus": 0,
 		"_talentBurnDmg": 0,
@@ -490,13 +496,14 @@ func beginRun():
 	Encounters.initGymRoster()
 	MapCanvas.initZoneSpecial()
 	Characters.applyCharacterBuff()
-	Artifacts.applyArtifactBonuses()
 	Mist.applyMistModifiers()
 	# mist before talents so _mistTalentReduction is set
 	Talents.applyTalentBonuses()
 	# legacy talent tree (honours existing saves)
 	KnowledgeTree.applyKnowledgeTreeCards()
 	# equipped KT cards for this run
+	Staffs.startRunStaff()
+	# after talents and cards, which set some of the same fields
 	State.initSpellbooksForRun()
 	# create starting spellbook before spells/passives are added
 	Spells.giveStarterSpell()

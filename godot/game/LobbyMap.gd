@@ -47,7 +47,13 @@ func _boot():
 	LOBBY_LOCATIONS = [
 		{"id": "castle", "label": "Begin Run", "desc": "Cross the drawbridge — start a new run", "x": 0.5, "y": 0.42},
 		{"id": "archive", "label": "History", "desc": "Review past adventures", "x": 0.09, "y": 0.67},
-		{"id": "vault", "label": "Artifacts", "desc": "Artifacts earned from Gym Leaders", "x": 0.83, "y": 0.82},
+		{
+			"id": "vault",
+			"label": "Staff Workshop",
+			"desc": "Build your staff from the parts you have won",
+			"x": 0.83,
+			"y": 0.82,
+		},
 		{"id": "library", "label": "Spell Decks", "desc": "Manage your deck upgrades", "x": 0.23, "y": 0.91},
 		{"id": "talents", "label": "Talent Tree", "desc": "Spend Phos on permanent upgrades", "x": 0.74, "y": 0.91},
 		{
@@ -1106,7 +1112,10 @@ func _drawLobbyMap(ctx = null, W = null, H = null):
 		sc.fill()
 		sc.restore()
 	_drawLobbycastle(sc, W, H)
-	_drawLobbyFountain(sc, W, H)
+	if Staffs.isNewGamePlus():
+		_drawLobbyTree(sc, W, H)
+	else:
+		_drawLobbyFountain(sc, W, H)
 	for loc in JS.iter(LOBBY_LOCATIONS):
 		if loc.get("id") == "castle":
 			continue
@@ -1475,6 +1484,99 @@ func _drawLobbycastle(ctx = null, W = null, H = null):
 		ctx.restore()
 	ctx.restore()
 
+# New game plus: the tree that grew from the planted staff stands where the fountain was.
+# A staff hangs in it for each one you have unlocked, and it is taller each time you plant.
+func _drawLobbyTree(ctx = null, W = null, H = null):
+	var x = LOBBY_FOUNTAIN.get("x") * W
+	var y = _lobbyMY(LOBBY_FOUNTAIN.get("y"), W, H) * H
+	var size = max(70, min(W * 0.15, H * 0.24)) * (1 + (0.06 * min(4, (JS.or_(Staffs.staffMeta().get("planted"), 1)) - 1)))
+	var sway = (sin(_lobbyTick * 0.012) * size) * 0.012
+	ctx.save()
+	# Light on the ground
+	var pool = ctx.createRadialGradient(x, y, 0, x, y, size * 0.62)
+	pool.addColorStop(0, "rgba(226,170,255,0.34)")
+	pool.addColorStop(1, "rgba(226,170,255,0)")
+	ctx.fillStyle = pool
+	ctx.beginPath()
+	ctx.ellipse(x, y, size * 0.62, size * 0.22, 0, 0, PI * 2)
+	ctx.fill()
+	# Roots, trunk and branches
+	ctx.strokeStyle = "#4a3040"
+	ctx.lineCap = "round"
+	for _e11 in JS.iter([[-0.24, 0.04], [0.22, 0.05], [-0.1, 0.08], [0.1, 0.09]]):
+		var dx = JS.idx(_e11, 0)
+		var dy = JS.idx(_e11, 1)
+		ctx.lineWidth = size * 0.035
+		ctx.beginPath()
+		ctx.moveTo(x, y - (size * 0.08))
+		ctx.lineTo(x + (dx * size), y + (dy * size))
+		ctx.stroke()
+	ctx.fillStyle = "#5a3c4c"
+	ctx.beginPath()
+	ctx.moveTo(x - (size * 0.085), y + (size * 0.03))
+	ctx.lineTo(x - (size * 0.045), y - (size * 0.55))
+	ctx.lineTo(x + (size * 0.045), y - (size * 0.55))
+	ctx.lineTo(x + (size * 0.085), y + (size * 0.03))
+	ctx.closePath()
+	ctx.fill()
+	for _e12 in JS.iter([[-0.36, -0.62], [0.36, -0.64], [-0.2, -0.82], [0.2, -0.84]]):
+		var dx = JS.idx(_e12, 0)
+		var dy = JS.idx(_e12, 1)
+		ctx.lineWidth = size * 0.04
+		ctx.beginPath()
+		ctx.moveTo(x, y - (size * 0.4))
+		ctx.lineTo(x + (dx * size), y + (dy * size))
+		ctx.stroke()
+	# The line of light up the trunk where the staff went in
+	ctx.strokeStyle = "rgba(244,214,255," + JS.s(0.55 + (0.25 * sin(_lobbyTick * 0.04))) + ")"
+	ctx.lineWidth = max(1.5, size * 0.016)
+	ctx.beginPath()
+	ctx.moveTo(x, y)
+	ctx.lineTo(x, y - (size * 0.5))
+	ctx.stroke()
+	# Leaves, darkest at the back
+	for _e13 in JS.iter([["#4a2f6a", 0, 0.23], ["#7a4a94", -0.03, 0.19], ["#a870c0", -0.07, 0.13]]):
+		var col = JS.idx(_e13, 0)
+		var up = JS.idx(_e13, 1)
+		var r = JS.idx(_e13, 2)
+		ctx.fillStyle = col
+		for _e14 in JS.iter([[-0.36, -0.62], [0.36, -0.64], [-0.18, -0.78], [0.2, -0.8], [0, -0.92], [0, -0.68]]):
+			var dx = JS.idx(_e14, 0)
+			var dy = JS.idx(_e14, 1)
+			ctx.beginPath()
+			ctx.arc((x + (dx * size)) + sway, y + ((dy + up) * size), r * size, 0, PI * 2)
+			ctx.fill()
+	# Hanging staffs
+	var _arr15 = JS.iter(JS.arr(Staffs.STAFF_ORDER).filter(func(id = null): return Staffs.isStaffUnlocked(id)))
+	for i in range(len(_arr15)):
+		var id = _arr15[i]
+		var sx = (x + (JS.un(JS.idx([0.24, -0.26, 0.42, -0.44, 0.09], i)) * size)) + sway
+		var sy = y - (JS.un(JS.idx([0.5, 0.52, 0.5, 0.48, 0.5], i)) * size)
+		var len_ = size * 0.2
+		var w = max(2, size * 0.022)
+		ctx.fillStyle = "#b08a58"
+		ctx.fillRect(sx - (w / 2.0), sy, w, len_)
+		var _arr16 = JS.iter(JS.slice(JS.idx(Staffs.STAFF_LAYOUTS, id).get("slots"), 0, 2))
+		for k in range(len(_arr16)):
+			var color = _arr16[k]
+			ctx.fillStyle = JS.idx(Staffs.STAFF_COLORS, color).get("hex")
+			ctx.beginPath()
+			ctx.arc(sx, sy + ((k * w) * 2), w * (0.9 if JS.t(k) else 1.3), 0, PI * 2)
+			ctx.fill()
+	# Falling leaves
+	for i in range(7):
+		var p = JS.mod((_lobbyTick * 0.0022) + (i / 7.0), 1)
+		ctx.globalAlpha = 0.8 * sin(p * PI)
+		ctx.fillStyle = ("#d8a0f0" if JS.t(JS.mod(i, 2)) else "#a870c0")
+		ctx.fillRect(x + ((sin((i * 2.4) + (p * 5)) * size) * 0.42), y - (size * (0.7 - (p * 0.72))), 2, 2)
+	ctx.globalAlpha = 0.75
+	ctx.font = JS.s(JS.round(W * 0.014)) + "px 'Cinzel', serif"
+	ctx.textAlign = "center"
+	ctx.textBaseline = "alphabetic"
+	ctx.fillStyle = "#c0a0e0"
+	ctx.fillText("✦ The Staff Tree ✦", x, (y + (size * 0.12)) + (W * 0.018))
+	ctx.restore()
+
 func _drawLobbyFountain(ctx = null, W = null, H = null):
 	var cx = LOBBY_FOUNTAIN.get("x") * W
 	var cy = _lobbyMY(LOBBY_FOUNTAIN.get("y"), W, H) * H
@@ -1584,24 +1686,24 @@ func _drawLobbyPathsActual(ctx = null, W = null, H = null):
 	var plazaRX = max(30, W * 0.076)
 	var plazaRY = plazaRX * 0.36
 	# Helper: point on the plaza ellipse edge toward a given world point
-	var _fn11 = func(lx = null, ly = null):
+	var _fn17 = func(lx = null, ly = null):
 		var a = atan2(ly - fcy, lx - fcx)
 		return [fcx + (cos(a) * plazaRX), fcy + (sin(a) * plazaRY)]
-	var edgePt = _fn11
+	var edgePt = _fn17
 	# Helper: point on a quadratic bezier at parameter t
-	var _fn12 = func(x0 = null, y0 = null, cpx = null, cpy = null, x1 = null, y1 = null, t = null):
+	var _fn18 = func(x0 = null, y0 = null, cpx = null, cpy = null, x1 = null, y1 = null, t = null):
 		var mt = 1 - t
 		return [
 			(((mt * mt) * x0) + (((2 * mt) * t) * cpx)) + ((t * t) * x1),
 			(((mt * mt) * y0) + (((2 * mt) * t) * cpy)) + ((t * t) * y1),
 		]
-	var bezPt = _fn12
+	var bezPt = _fn18
 	# ── LEFT TRUNK: fountain → archive (farthest left) ──────────────────────
 	var archLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "archive")
 	var guildLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "guild")
-	var _d13 = edgePt.call(archLoc.get("x") * W, my.call(archLoc.get("y")))
-	var ls0x = JS.idx(_d13, 0)
-	var ls0y = JS.idx(_d13, 1)
+	var _d19 = edgePt.call(archLoc.get("x") * W, my.call(archLoc.get("y")))
+	var ls0x = JS.idx(_d19, 0)
+	var ls0y = JS.idx(_d19, 1)
 	var ls_cpx = 0.14 * W
 	var ls_cpy = my.call(0.79)
 	# trunk control point
@@ -1609,45 +1711,45 @@ func _drawLobbyPathsActual(ctx = null, W = null, H = null):
 	var ls_ey = my.call(archLoc.get("y"))
 	_drawCobblestonePath(ctx, ls0x, ls0y, ls_cpx, ls_cpy, ls_ex, ls_ey, pathW)
 	# Branch off trunk at t≈0.40 → guild
-	var _d14 = bezPt.call(ls0x, ls0y, ls_cpx, ls_cpy, ls_ex, ls_ey, 0.4)
-	var ljx = JS.idx(_d14, 0)
-	var ljy = JS.idx(_d14, 1)
+	var _d20 = bezPt.call(ls0x, ls0y, ls_cpx, ls_cpy, ls_ex, ls_ey, 0.4)
+	var ljx = JS.idx(_d20, 0)
+	var ljy = JS.idx(_d20, 1)
 	var gl_ex = guildLoc.get("x") * W
 	var gl_ey = my.call(guildLoc.get("y"))
 	_drawCobblestonePath(ctx, ljx, ljy, ((ljx + gl_ex) * 0.5) + (W * 0.02), (ljy + gl_ey) * 0.5, gl_ex, gl_ey, branchW)
 	# ── RIGHT TRUNK: fountain → vault (farthest right) ──────────────────────
 	var vaultLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "vault")
 	var tailorLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "tailor")
-	var _d15 = edgePt.call(vaultLoc.get("x") * W, my.call(vaultLoc.get("y")))
-	var rs0x = JS.idx(_d15, 0)
-	var rs0y = JS.idx(_d15, 1)
+	var _d21 = edgePt.call(vaultLoc.get("x") * W, my.call(vaultLoc.get("y")))
+	var rs0x = JS.idx(_d21, 0)
+	var rs0y = JS.idx(_d21, 1)
 	var rs_cpx = 0.86 * W
 	var rs_cpy = my.call(0.79)
 	var rs_ex = vaultLoc.get("x") * W
 	var rs_ey = my.call(vaultLoc.get("y"))
 	_drawCobblestonePath(ctx, rs0x, rs0y, rs_cpx, rs_cpy, rs_ex, rs_ey, pathW)
 	# Branch off trunk at t≈0.40 → tailor
-	var _d16 = bezPt.call(rs0x, rs0y, rs_cpx, rs_cpy, rs_ex, rs_ey, 0.4)
-	var rjx = JS.idx(_d16, 0)
-	var rjy = JS.idx(_d16, 1)
+	var _d22 = bezPt.call(rs0x, rs0y, rs_cpx, rs_cpy, rs_ex, rs_ey, 0.4)
+	var rjx = JS.idx(_d22, 0)
+	var rjy = JS.idx(_d22, 1)
 	var tl_ex = tailorLoc.get("x") * W
 	var tl_ey = my.call(tailorLoc.get("y"))
 	_drawCobblestonePath(ctx, rjx, rjy, ((rjx + tl_ex) * 0.5) - (W * 0.02), (rjy + tl_ey) * 0.5, tl_ex, tl_ey, branchW)
 	# ── BOTTOM PATHS: direct from plaza edge ────────────────────────────────
-	var _arr17 = JS.iter(["library", "talents"])
-	for i in range(len(_arr17)):
-		var id = _arr17[i]
+	var _arr23 = JS.iter(["library", "talents"])
+	for i in range(len(_arr23)):
+		var id = _arr23[i]
 		var loc = JS.find(LOBBY_LOCATIONS, func(l = null): return JS.eq(l.id, id))
-		var _d18 = edgePt.call(loc.get("x") * W, my.call(loc.get("y")))
-		var sx = JS.idx(_d18, 0)
-		var sy = JS.idx(_d18, 1)
+		var _d24 = edgePt.call(loc.get("x") * W, my.call(loc.get("y")))
+		var sx = JS.idx(_d24, 0)
+		var sy = JS.idx(_d24, 1)
 		var cpx = (0.22 * W if JS.eq(i, 0) else 0.76 * W)
 		_drawCobblestonePath(ctx, sx, sy, cpx, my.call(0.96), loc.get("x") * W, my.call(loc.get("y")), pathW)
 	# ── BRIDGE PATH: plaza top edge → drawbridge bottom ─────────────────────
 	var castleLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "castle")
-	var _d19 = edgePt.call(castleLoc.get("x") * W, my.call(castleLoc.get("y")))
-	var bp0x = JS.idx(_d19, 0)
-	var bp0y = JS.idx(_d19, 1)
+	var _d25 = edgePt.call(castleLoc.get("x") * W, my.call(castleLoc.get("y")))
+	var bp0x = JS.idx(_d25, 0)
+	var bp0y = JS.idx(_d25, 1)
 	var bridgeBotX = 0.5 * W
 	var bridgeBotY = _lobbyBridgeBotY(W, H)
 	_drawCobblestonePath(ctx, bp0x, bp0y, 0.5 * W, (bp0y + bridgeBotY) * 0.5, bridgeBotX, bridgeBotY, pathW)
@@ -1655,9 +1757,9 @@ func _drawLobbyPathsActual(ctx = null, W = null, H = null):
 	var veilLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "veil")
 	# Branch starts partway along bridge path (t≈0.55, near the lower portion)
 	var bpCPy = (bp0y + bridgeBotY) * 0.5
-	var _d20 = bezPt.call(bp0x, bp0y, 0.5 * W, bpCPy, bridgeBotX, bridgeBotY, 0.55)
-	var vjx = JS.idx(_d20, 0)
-	var vjy = JS.idx(_d20, 1)
+	var _d26 = bezPt.call(bp0x, bp0y, 0.5 * W, bpCPy, bridgeBotX, bridgeBotY, 0.55)
+	var vjx = JS.idx(_d26, 0)
+	var vjy = JS.idx(_d26, 1)
 	var vl_ex = veilLoc.get("x") * W
 	var vl_ey = my.call(veilLoc.get("y"))
 	_drawCobblestonePath(ctx, vjx, vjy, (vjx + vl_ex) * 0.5, ((vjy + vl_ey) * 0.5) - (H * 0.01), vl_ex, vl_ey, branchW)
@@ -1668,10 +1770,10 @@ func _drawLobbyPathsActual(ctx = null, W = null, H = null):
 func _cobblePrng(seed_ = null):
 	var s = [null]
 	s[0] = int(seed_)
-	var _fn21 = func():
+	var _fn27 = func():
 		s[0] = int(JS.imul(s[0], 1664525) + 1013904223)
 		return (JS.ushr(s[0], 0)) / 4294967295.0
-	return _fn21
+	return _fn27
 
 # Draws an irregular polygon cobblestone centred at (cx,cy) with avg radius r
 func _drawCobbleStone(ctx = null, cx = null, cy = null, r = null, seed_ = null):
@@ -1742,9 +1844,9 @@ func _drawCobblestonePath(ctx = null, x0 = null, y0 = null, cpx = null, cpy = nu
 		var ny = dtx / float(tLen)
 		# Three lanes across full path width
 		var lanes = [-0.4, 0, 0.4]
-		var _arr22 = JS.iter(lanes)
-		for li in range(len(_arr22)):
-			var lane = _arr22[li]
+		var _arr28 = JS.iter(lanes)
+		for li in range(len(_arr28)):
+			var lane = _arr28[li]
 			var lRng = _cobblePrng((baseSeed + (s * 97)) + (li * 1009))
 			var across = (lane * pathW) + (((lRng.call() - 0.5) * pathW) * 0.18)
 			var sr = stoneR * (0.78 + (lRng.call() * 0.44))
@@ -1800,7 +1902,7 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 		[1.02 * W, my.call(0.634)],
 	]
 	# Draw river: dark shadow, water body, shimmer, bank edges
-	var _fn23 = func(col = null, lw = null, off = null):
+	var _fn29 = func(col = null, lw = null, off = null):
 		ctx.strokeStyle = col
 		ctx.lineWidth = lw
 		ctx.lineCap = "round"
@@ -1813,7 +1915,7 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 			]
 			ctx.quadraticCurveTo(JS.idx(mp, 0), JS.idx(mp, 1), JS.un(JS.idx(spts[i], 0)) + off, JS.idx(spts[i], 1))
 		ctx.stroke()
-	var drawStream = _fn23
+	var drawStream = _fn29
 	drawStream.call("#050a12", 44, 0)
 	# bank/shadow
 	drawStream.call("#081426", 32, 0)
@@ -1851,11 +1953,11 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 		[0.11, 0.86],
 		[0.89, 0.82],
 	]
-	var _arr25 = JS.iter(tufts)
-	for i in range(len(_arr25)):
-		var _e24 = _arr25[i]
-		var fx = JS.idx(_e24, 0)
-		var fy = JS.idx(_e24, 1)
+	var _arr31 = JS.iter(tufts)
+	for i in range(len(_arr31)):
+		var _e30 = _arr31[i]
+		var fx = JS.idx(_e30, 0)
+		var fy = JS.idx(_e30, 1)
 		var gx = fx * W
 		var gy = my.call(fy)
 		var gs = max(4, W * 0.006)
@@ -1870,11 +1972,11 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 			ctx.stroke()
 	# ── Small rocks scattered here and there ──────────────────────────────
 	var rocks = [[0.09, 0.67], [0.38, 0.74], [0.62, 0.81], [0.88, 0.7], [0.23, 0.88]]
-	var _arr27 = JS.iter(rocks)
-	for i in range(len(_arr27)):
-		var _e26 = _arr27[i]
-		var fx = JS.idx(_e26, 0)
-		var fy = JS.idx(_e26, 1)
+	var _arr33 = JS.iter(rocks)
+	for i in range(len(_arr33)):
+		var _e32 = _arr33[i]
+		var fx = JS.idx(_e32, 0)
+		var fy = JS.idx(_e32, 1)
 		var rx = fx * W
 		var ry = my.call(fy)
 		var rs = max(2, W * 0.005)
@@ -1913,11 +2015,11 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 		ctx.fill()
 	# ── Small wildflowers along river banks ────────────────────────────────
 	var flowers = [[0.08, 0.65], [0.2, 0.66], [0.42, 0.64], [0.62, 0.65], [0.78, 0.66], [0.92, 0.65]]
-	var _arr29 = JS.iter(flowers)
-	for i in range(len(_arr29)):
-		var _e28 = _arr29[i]
-		var fx = JS.idx(_e28, 0)
-		var fy = JS.idx(_e28, 1)
+	var _arr35 = JS.iter(flowers)
+	for i in range(len(_arr35)):
+		var _e34 = _arr35[i]
+		var fx = JS.idx(_e34, 0)
+		var fy = JS.idx(_e34, 1)
 		var flx = fx * W
 		var fly = my.call(fy)
 		var flr = max(1, W * 0.004)
@@ -1939,7 +2041,7 @@ func _lobbyBuildingHasNotif(id = null):
 	var meta = Artifacts.getMeta()
 	var phos = JS.or_(meta.get("phos"), 0)
 	if JS.eq(id, "vault"):
-		return len(JS.or_(meta.get("unseenArtifacts"), [])) > 0
+		return Staffs.hasUnseenPart()
 	if JS.eq(id, "library"):
 		if len(JS.or_(meta.get("unseenBookIds"), [])) > 0:
 			return true
@@ -2007,17 +2109,17 @@ func _drawLobbyBuilding(ctx = null, loc = null, W = null, H = null):
 		var dotX = bx + JS.round(bs * 0.85)
 		var dotY = by - JS.round(bs * 1.15)
 		var pulse = 0.65 + (0.35 * sin(t * 0.09))
-		var isArtifact = loc.get("id") == "vault"
+		var isStaff = loc.get("id") == "vault"
 		ctx.save()
 		# Glow ring
 		ctx.globalAlpha = pulse * 0.4
-		ctx.fillStyle = ("#a080ff" if isArtifact else "#c8a060")
+		ctx.fillStyle = ("#a080ff" if isStaff else "#c8a060")
 		ctx.beginPath()
 		ctx.arc(dotX, dotY, dotR + 2, 0, PI * 2)
 		ctx.fill()
 		# Solid dot
 		ctx.globalAlpha = 0.95
-		ctx.fillStyle = ("#9060ee" if isArtifact else "#c8a030")
+		ctx.fillStyle = ("#9060ee" if isStaff else "#c8a030")
 		ctx.beginPath()
 		ctx.arc(dotX, dotY, dotR, 0, PI * 2)
 		ctx.fill()
@@ -2098,7 +2200,7 @@ func _drawBuildingArchive(ctx = null, bx = null, by = null, bs = null, hov = nul
 		ctx.lineWidth = 1.5
 		ctx.strokeRect(JS.round(bx - (bw / 2.0)), JS.round(by - bh), JS.round(bw), JS.round(bh))
 
-# ── Vault — heavily fortified treasury ────────────────────────────────────
+# ── Staff workshop — stone hall with a staff above the door ────────────────────────────────────
 func _drawBuildingVault(ctx = null, bx = null, by = null, bs = null, hov = null, t = null):
 	var bw = bs * 1.8
 	var bh = bs * 1.1
@@ -2151,22 +2253,25 @@ func _drawBuildingVault(ctx = null, bx = null, by = null, bs = null, hov = null,
 	ctx.arc(JS.round(bx), JS.round(by - (dh * 0.38)), max(2, bs * 0.05), 0, PI * 2)
 	ctx.fill()
 	ctx.fillRect(JS.round(bx - (bs * 0.03)), JS.round(by - (dh * 0.38)), JS.round(bs * 0.06), JS.round(bs * 0.1))
-	# Crest above door
-	ctx.strokeStyle = "#382808"
-	ctx.lineWidth = 1
+	# A staff mounted above the door
+	var sw = max(2, bs * 0.07)
+	var sh = bs * 1.0
+	var st = (by - bh) - (bs * 0.62)
+	ctx.fillStyle = "#7a5a34"
+	ctx.fillRect(JS.round(bx - (sw / 2.0)), JS.round(st), JS.round(sw), JS.round(sh))
+	var orbGlow = 0.25 + (0.12 * sin(t * 0.05))
+	ctx.fillStyle = "rgba(90,154,232," + JS.s(orbGlow) + ")"
 	ctx.beginPath()
-	ctx.arc(JS.round(bx), JS.round((by - dh) - (bs * 0.14)), JS.round(max(4, bs * 0.12)), 0, PI * 2)
-	ctx.stroke()
-	ctx.strokeStyle = "#2a2008"
-	ctx.lineWidth = 0.8
+	ctx.arc(bx, st, bs * 0.26, 0, PI * 2)
+	ctx.fill()
+	ctx.fillStyle = "#7ab4f4"
 	ctx.beginPath()
-	ctx.moveTo(bx, (by - dh) - (bs * 0.26))
-	ctx.lineTo(bx, (by - dh) - (bs * 0.02))
-	ctx.stroke()
-	ctx.beginPath()
-	ctx.moveTo(bx - (bs * 0.12), (by - dh) - (bs * 0.14))
-	ctx.lineTo(bx + (bs * 0.12), (by - dh) - (bs * 0.14))
-	ctx.stroke()
+	ctx.arc(bx, st, max(2, bs * 0.11), 0, PI * 2)
+	ctx.fill()
+	ctx.fillStyle = "#e0605a"
+	ctx.fillRect(JS.round(bx - sw), JS.round(st + (bs * 0.18)), JS.round(sw * 2), JS.round(max(2, bs * 0.07)))
+	ctx.fillStyle = "#e8c050"
+	ctx.fillRect(JS.round(bx - sw), JS.round(st + (bs * 0.42)), JS.round(sw * 2), JS.round(max(2, bs * 0.07)))
 	if JS.t(hov):
 		ctx.strokeStyle = "#c8a060"
 		ctx.lineWidth = 1.5
@@ -2336,11 +2441,11 @@ func _drawBuildingTalentTree(ctx = null, bx = null, by = null, bs = null, hov = 
 		[bx - (bs * 0.44), canopyY + (bs * 0.15)],
 		[bx + (bs * 0.46), canopyY + (bs * 0.18)],
 	]
-	var _arr31 = JS.iter(orbPos)
-	for i in range(len(_arr31)):
-		var _e30 = _arr31[i]
-		var ox = JS.idx(_e30, 0)
-		var oy = JS.idx(_e30, 1)
+	var _arr37 = JS.iter(orbPos)
+	for i in range(len(_arr37)):
+		var _e36 = _arr37[i]
+		var ox = JS.idx(_e36, 0)
+		var oy = JS.idx(_e36, 1)
 		var pulse = 0.55 + (0.45 * sin((t * 0.038) + (i * 1.13)))
 		var orbR = max(2, bs * 0.065)
 		var og = ctx.createRadialGradient(ox, oy, 0, ox, oy, orbR * 2.8)
@@ -2809,7 +2914,7 @@ func _lobbyBuildColorMap():
 	var glowClr = JS.find(Characters.WIZ_STAFF_GLOWS, func(g = null): return JS.eq(g.id, b.get("staffGlow")))
 	var eyeClr = JS.find(Characters.WIZ_EYE_COLORS, func(e = null): return JS.eq(e.id, b.get("eyeColor")))
 	var showBeard = not JS.eq(b.get("beardStyle"), "none")
-	return {
+	return Staffs.withStaffTints({
 		".": null,
 		"1": (outClr.get("p0") if JS.t(outClr) else "#aa6622"),
 		"2": (outClr.get("p1") if JS.t(outClr) else "#cc8833"),
@@ -2822,7 +2927,7 @@ func _lobbyBuildColorMap():
 		"w": (beardClr.get("color") if (showBeard and JS.t(beardClr)) else null),
 		"f": (staffClr.get("color") if JS.t(staffClr) else "#8b5a2b"),
 		"g": (glowClr.get("color") if JS.t(glowClr) else null),
-	}
+	})
 
 func _lobbyHover(e = null):
 	var hit = [null]
@@ -2857,11 +2962,11 @@ func _lobbyHover(e = null):
 func _nearestPathNode(x = null, y = null):
 	var best = "plaza"
 	var bestDist = INF
-	for _e32 in JS.iter(JS.entries(_PNODES)):
-		var id = JS.idx(_e32, 0)
-		var _d33 = JS.idx(_e32, 1)
-		var nx = JS.idx(_d33, 0)
-		var ny = JS.idx(_d33, 1)
+	for _e38 in JS.iter(JS.entries(_PNODES)):
+		var id = JS.idx(_e38, 0)
+		var _d39 = JS.idx(_e38, 1)
+		var nx = JS.idx(_d39, 0)
+		var ny = JS.idx(_d39, 1)
 		var d = (pow(x - nx, 2)) + (pow(y - ny, 2))
 		if d < bestDist:
 			bestDist = d
@@ -2874,9 +2979,9 @@ func _bfsLobbyPath(from = null, to = null):
 	var visited = JSSet.new([from])
 	var queue = [[from, [from]]]
 	while len(queue) > 0:
-		var _d34 = queue.pop_front()
-		var node = JS.idx(_d34, 0)
-		var path = JS.idx(_d34, 1)
+		var _d40 = queue.pop_front()
+		var node = JS.idx(_d40, 0)
+		var path = JS.idx(_d40, 1)
 		for nb in JS.iter(JS.or_(JS.idx(_PEDGES, node), [])):
 			if not visited.has(nb):
 				visited.add(nb)
@@ -2890,12 +2995,12 @@ func _buildLobbyRoute(destId = null, destX = null, destY = null):
 	var destNode = ("bridge" if JS.eq(destId, "castle") else destId)
 	var startNode = _nearestPathNode(_lobbyPlayerX, _lobbyPlayerY)
 	var nodePath = _bfsLobbyPath(startNode, destNode)
-	var _fn36 = func(id = null, i = null, arr = null):
-		var _d35 = JS.idx(_PNODES, id)
-		var nx = JS.idx(_d35, 0)
-		var ny = JS.idx(_d35, 1)
+	var _fn42 = func(id = null, i = null, arr = null):
+		var _d41 = JS.idx(_PNODES, id)
+		var nx = JS.idx(_d41, 0)
+		var ny = JS.idx(_d41, 1)
 		return ({"x": nx, "y": ny, "finalDest": destId} if i == (len(arr) - 1) else {"x": nx, "y": ny})
-	return JS.map(JS.slice(nodePath, 1), _fn36)
+	return JS.map(JS.slice(nodePath, 1), _fn42)
 
 func _lobbyClick(e = null):
 	var hit = [null]
@@ -2978,9 +3083,7 @@ func _openLobbyLocation(id = null):
 		content.innerHTML = html
 		panel.style.display = "block"
 	elif JS.eq(id, "vault"):
-		Artifacts.markArtifactsSeen()
-		BetweenRuns.renderArtifactVaultTab(content, meta, "_openLobbyLocation('vault')")
-		content.insertAdjacentHTML("afterbegin", "<div class=\"lobby-panel-title\">" + JS.s(title) + "</div>")
+		StaffWorkshop.openStaffWorkshop(content, title)
 		panel.style.display = "block"
 	elif JS.eq(id, "library"):
 		Artifacts.markBooksSeen()

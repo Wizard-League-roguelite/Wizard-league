@@ -217,7 +217,7 @@ function rollSpellRarity() {
   // Radiant: 2% base → up to 12% at max talent
   const radiantChance  = (player._rarityChanceRadiant  || 0) + 0.02;
   const blazingChance  = (player._rarityChanceBlazing  || 0) + 0.04;
-  const kindledChance  = (player._rarityChanceKindled  || 0) + 0.08;
+  const kindledChance  = (player._rarityChanceKindled  || 0) + 0.08 + fittedValue('keen_eye');
   if (r < radiantChance)                           return 'radiant';
   if (r < radiantChance + blazingChance)           return 'blazing';
   if (r < radiantChance + blazingChance + kindledChance) return 'kindled';

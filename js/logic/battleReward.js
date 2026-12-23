@@ -160,9 +160,10 @@ let _pendingLootInProgress = false;
 let _lootGoldClaimed   = false;
 let _lootItemClaimed   = false;
 let _lootRewardClaimed = false;
+let _lootPartClaimed   = true;
 
 function _checkPblAllClaimed() {
-  if (_lootGoldClaimed && _lootItemClaimed && _lootRewardClaimed) {
+  if (_lootGoldClaimed && _lootItemClaimed && _lootRewardClaimed && _lootPartClaimed) {
     const btn = document.getElementById('pbl-continue-btn');
     if (btn) btn.style.display = 'block';
   }
@@ -185,12 +186,42 @@ function _claimPblCard(card, onClaim) {
   if (onClaim) onClaim();
 }
 
-function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId) {
+// Staff parts on the loot screen: the part a carrier held, or a choice of parts after a gym
+function _addStaffLootCards(cards, loot) {
+  loot.news.forEach(n => {
+    const card = document.createElement('div');
+    card.className = 'pbl-card pbl-card-staff-news';
+    card.innerHTML = `<div class="pbl-card-icon">🪄</div><div class="pbl-card-body"><div class="pbl-card-label">${n.title}</div><div class="pbl-card-sub">${n.text}</div></div>`;
+    cards.appendChild(card);
+  });
+  if (!loot.won && !loot.offer.length) return;
+
+  _lootPartClaimed = false;
+  const part = loot.won ? STAFF_PARTS[loot.won.id] : null;
+  const card = document.createElement('div');
+  card.className = 'pbl-card pbl-card-reward pbl-card-staff';
+  card.innerHTML = `<div class="pbl-card-icon">${part ? partIconSVG(part.id, 30) : '🪄'}</div><div class="pbl-card-body">
+    <div class="pbl-card-label">${part ? part.name + ' · Level ' + loot.won.level : 'Staff Part'}</div>
+    <div class="pbl-card-sub">${part ? partText(part.id, loot.won.level) + '. Click to collect' : 'Click to choose'}</div></div><div class="pbl-card-arrow">›</div>`;
+  card.onclick = () => {
+    if (part) { _claimPblCard(card, () => { _lootPartClaimed = true; _checkPblAllClaimed(); }); return; }
+    showPartChoice(loot.offer, id => {
+      const won = takeStaffReward(loot.reward, id);
+      const label = card.querySelector('.pbl-card-label');
+      if (label && won) label.textContent = `${STAFF_PARTS[id].name} · Level ${won.level}`;
+      _claimPblCard(card, () => { _lootPartClaimed = true; _checkPblAllClaimed(); });
+    });
+  };
+  cards.appendChild(card);
+}
+
+function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId, staffLoot) {
   window._lastBattleWasGym = !!isGym;
   _pendingLootInProgress = true;
   _lootGoldClaimed   = false;
   _lootItemClaimed   = !itemId; // no item = auto-claimed
   _lootRewardClaimed = false;
+  _lootPartClaimed   = true;  // set to false if there is a part to collect
 
   const cards = document.getElementById('pbl-cards');
   if (!cards) { showBattleRewardScreen(isGym, isSpellBattle, isRival); return; }
@@ -212,6 +243,8 @@ function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId) {
     itemCard.onclick = () => _claimPblCard(itemCard, () => { _lootItemClaimed = true; _checkPblAllClaimed(); });
     cards.appendChild(itemCard);
   }
+
+  if (staffLoot) _addStaffLootCards(cards, staffLoot);
 
   // Reward card (interactive — click to open choice screen)
   const rewardType = isGym ? 'gym' : isRival ? 'rival'

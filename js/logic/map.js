@@ -1,5 +1,6 @@
 // ===============================
 function showGameOver(){
+  noteDefeat();
   _lastRunPhos = saveRunStats();
   sendRunAnalytics('loss');
   showBetweenRuns();  // routes to between-runs-screen
@@ -134,14 +135,8 @@ function showRunVictory() {
   sendRunAnalytics('win');
 
   // Unlock the Mistgate on non-sandbox wins (Game Master defeated)
-  let showEnding = false;
   if (!sandboxMode) {
     const _vm = getMeta();
-    if (!_vm.seenEnding && typeof playEndingCutscene === 'function') {
-      _vm.seenEnding = true;
-      saveMeta();
-      showEnding = true;
-    }
     if (!_vm.darkOneDefeated) {
       _vm.darkOneDefeated = true;
       saveMeta();
@@ -166,17 +161,19 @@ function showRunVictory() {
       `</div>`;
   }
 
-  const showResults = () => {
+  // A planted staff can't be carried on into freeplay
+  const showResults = (planted) => {
+    const freeplay = document.getElementById('victory-freeplay-btn');
+    if (freeplay) freeplay.style.display = planted ? 'none' : '';
     showScreen('run-victory-screen');
     _startVictoryCanvas();
   };
-  // The first win ends with the staff being planted, then the results
-  if (showEnding) {
+  if (sandboxMode) { showResults(false); return; }
+  showEndingChoice(() => showResults(false), () => {
+    plantStaff();
     musicStopAll();
-    playEndingCutscene(showResults);
-  } else {
-    showResults();
-  }
+    playEndingCutscene(() => showResults(true));
+  });
 }
 
 function _startVictoryCanvas() {
@@ -610,6 +607,16 @@ function renderRunInfo(target){
     row('Lives', player.revives) +
     (player.bonusActions ? row('Bonus Actions', `+${player.bonusActions}`) : '')
   );
+
+  // ── Staff
+  if(player._staff){
+    const fitted = player._staff.slots.filter(id => !!id);
+    section(STAFF_LAYOUTS[player._staff.id].name, fitted.map(id =>
+      `<div style="padding:.25rem 0; border-bottom:1px solid #111; font-size:.72rem;">
+        <div style="color:#c8a060;font-family:'Cinzel',serif;font-size:.7rem;display:flex;align-items:center;gap:.3rem;">${partIconSVG(id, 14)} ${STAFF_PARTS[id].name}</div>
+        <div style="color:#6a5a40;font-size:.62rem;margin-top:.1rem;line-height:1.4;">${partText(id, runPartLevel(id))}</div>
+      </div>`).join('') || '<div style="color:#333;font-size:.68rem;">No parts fitted</div>');
+  }
 
   // ── Passives
   if(player.passives && player.passives.length){

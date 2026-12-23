@@ -187,6 +187,8 @@ func performHit(attackerSide = null, defenderSide = null, pkg = null):
 			var def = max(0, Helpers.defenseFor(defenderSide))
 			if def > 0:
 				dmg = max(0, dmg - def)
+		if JS.eq(attackerSide, "player"):
+			dmg = Staffs.staffFirstHit(dmg, pkg)
 		# ── Frozen 1.5× damage on Ice hits — consumes 10 stacks and breaks freeze ──
 		var defIsFrozen = JS.idx(State.status, defenderSide).get("frozen")
 		if (JS.t(defIsFrozen) and JS.eq(pkg.get("abilityElement"), "Ice")):

@@ -32,6 +32,7 @@ function charToColor(c, pal) {
     case 'w': return BEARD_C;   // white beard
     case 'f': return STAFF_C;   // wooden staff
     case 'g': return pal[3];    // staff glow — matches element highlight
+    case 'A': case 'B': case 'C': case 'D': case 'E': case 'G': return staffTint(c); // staff parts
     default:  return null;
   }
 }
@@ -533,9 +534,10 @@ function drawBattleBG(ctx, W, H) {
 function getPlayerCharSprite(charId) {
   const id = charId !== undefined ? charId
            : (typeof playerCharId !== 'undefined' ? playerCharId : 'arcanist');
-  if (id === 'battlemage' || id === 'warrior') return SPRITE_CHAR_WARRIOR;
-  if (id === 'hexblade'   || id === 'rogue')   return SPRITE_CHAR_ROGUE;
-  return SPRITE_CHAR_MAGE;
+  // The staff's parts are stamped onto the sprite
+  if (id === 'battlemage' || id === 'warrior') return staffSprite(SPRITE_CHAR_WARRIOR, false);
+  if (id === 'hexblade'   || id === 'rogue')   return staffSprite(SPRITE_CHAR_ROGUE, true);
+  return staffSprite(SPRITE_CHAR_MAGE, false);
 }
 
 // ═══ POSITIONS ════════════════════════════════════════════════════════════════
@@ -589,6 +591,26 @@ function summonSpritePos(idx, W, H) {
   // Summons stand just to the right of player, on same foreground plane
   const groundBottom = Math.round(H * 0.90);
   return { x: Math.round(W * 0.26 + idx * (sw + 6)), y: groundBottom - sh, w: sw, h: sh };
+}
+
+// The staff held by a wizard who carries a part you can win
+function _drawCarriedStaff(ctx, x, y, h, partId, t) {
+  const part = STAFF_PARTS[partId], s = E_SCALE, top = y + s * 4;
+  const cx = x + s;
+  ctx.fillStyle = STAFF_C;
+  ctx.fillRect(cx, top, s, h - s * 4);
+  ctx.save();
+  ctx.globalAlpha = 0.28 + 0.12 * Math.sin(t * 0.08);
+  ctx.fillStyle = STAFF_COLORS[part.color].hex;
+  ctx.beginPath(); ctx.arc(cx + s / 2, top + s * 2, s * 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  part.look.forEach((line, r) => {
+    for (let c = 0; c < 3; c++) {
+      if (line[c] === '.') continue;
+      ctx.fillStyle = line[c] === '+' ? '#fff4d0' : part.tint;
+      ctx.fillRect(cx + (c - 1) * s, top + (r + 0.5) * s, s, s);
+    }
+  });
 }
 
 // ═══ HIT FLASH ════════════════════════════════════════════════════════════════
@@ -1143,6 +1165,7 @@ function renderBattlefield() {
     ctx.save();
     if (!e.alive) ctx.globalAlpha = 0.15;
     drawSprite(ctx, getEnemySprite(e), ex, ey, E_SCALE, ePal, 24);
+    if (e._staffPart) _drawCarriedStaff(ctx, ex, ey, ep.h, e._staffPart, t);
     ctx.restore();
 
     if (e.alive) {

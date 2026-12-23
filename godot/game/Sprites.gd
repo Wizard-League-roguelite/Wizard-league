@@ -57,18 +57,21 @@ func charToColor(c = null, pal = null):
 		"g":
 			# wooden staff
 			return JS.idx(pal, 3)
-		_:
+		"A", "B", "C", "D", "E", "G":
 			# staff glow — matches element highlight
+			return Staffs.staffTint(c)
+		_:
+			# staff parts
 			return null
 
 # Hand-optimised: sprites are cached as textures instead of being drawn pixel by pixel each frame.
 func drawSprite(ctx = null, rows = null, x = null, y = null, scale_ = null, pal = null, cols = null, flipH = null):
 	cols = JS.or_(cols, 12)
-	var key = hash(pal)
+	var key = hash([pal, Staffs.currentStaff().slots])   # staff parts have their own tints
 	var colors = _sprite_pal_cache.get(key)
 	if colors == null:
 		colors = {}
-		for ch in ["1", "2", "3", "4", "h", "s", "e", "b", "w", "f", "g"]:
+		for ch in ["1", "2", "3", "4", "h", "s", "e", "b", "w", "f", "g", "A", "B", "C", "D", "E", "G"]:
 			var c = charToColor(ch, pal)
 			if JS.t(c): colors[ch] = c
 		if _sprite_pal_cache.size() > 200: _sprite_pal_cache.clear()
@@ -657,11 +660,12 @@ func drawBattleBG(ctx = null, W = null, H = null):
 # ═══ CHARACTER SPRITE SELECTOR ════════════════════════════════════════════════
 func getPlayerCharSprite(charId = null):
 	var id = (charId if charId != null else Characters.playerCharId)
+	# The staff's parts are stamped onto the sprite
 	if (JS.eq(id, "battlemage") or JS.eq(id, "warrior")):
-		return SpriteData.SPRITE_CHAR_WARRIOR
+		return Staffs.staffSprite(SpriteData.SPRITE_CHAR_WARRIOR, false)
 	if (JS.eq(id, "hexblade") or JS.eq(id, "rogue")):
-		return SpriteData.SPRITE_CHAR_ROGUE
-	return SpriteData.SPRITE_CHAR_MAGE
+		return Staffs.staffSprite(SpriteData.SPRITE_CHAR_ROGUE, true)
+	return Staffs.staffSprite(SpriteData.SPRITE_CHAR_MAGE, false)
 
 # Ground line is at H * 0.55 (hf in BG functions).
 # Player stands close-left: bottom at H * 0.90 (deep foreground).
@@ -706,6 +710,30 @@ func summonSpritePos(idx = null, W = null, H = null):
 	# Summons stand just to the right of player, on same foreground plane
 	var groundBottom = JS.round(H * 0.9)
 	return {"x": JS.round((W * 0.26) + (idx * (sw + 6))), "y": groundBottom - sh, "w": sw, "h": sh}
+
+# The staff held by a wizard who carries a part you can win
+func _drawCarriedStaff(ctx = null, x = null, y = null, h = null, partId = null, t = null):
+	var part = JS.idx(Staffs.STAFF_PARTS, partId)
+	var s = E_SCALE
+	var top = y + (s * 4)
+	var cx = x + s
+	ctx.fillStyle = SpriteData.STAFF_C
+	ctx.fillRect(cx, top, s, h - (s * 4))
+	ctx.save()
+	ctx.globalAlpha = 0.28 + (0.12 * sin(t * 0.08))
+	ctx.fillStyle = JS.idx(Staffs.STAFF_COLORS, part.get("color")).get("hex")
+	ctx.beginPath()
+	ctx.arc(cx + (s / 2.0), top + (s * 2), s * 4.5, 0, PI * 2)
+	ctx.fill()
+	ctx.restore()
+	var _arr7 = JS.iter(part.get("look"))
+	for r in range(len(_arr7)):
+		var line = _arr7[r]
+		for c in range(3):
+			if JS.eq(JS.idx(line, c), "."):
+				continue
+			ctx.fillStyle = ("#fff4d0" if JS.eq(JS.idx(line, c), "+") else part.get("tint"))
+			ctx.fillRect(cx + ((c - 1) * s), top + ((r + 0.5) * s), s, s)
 
 # ═══ HIT FLASH ════════════════════════════════════════════════════════════════
 func triggerHitFlash(defenderSide = null, enemyIdx = null):
@@ -779,9 +807,9 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.fillStyle = "rgba(255," + JS.s(JS.round(80 + (60 * glow))) + ",0," + JS.toFixed(glow * 0.6, 2) + ")"
 				ctx.fillRect(cx - 1, cy - 1, 3, 3)
 			# Foreground volcanic rocks
-			for _e7 in JS.iter([[W * 0.22, pY - 6], [W * 0.5, pY - 8], [W * 0.75, pY - 5], [W * 0.88, pY - 7]]):
-				var rx = JS.idx(_e7, 0)
-				var ry = JS.idx(_e7, 1)
+			for _e8 in JS.iter([[W * 0.22, pY - 6], [W * 0.5, pY - 8], [W * 0.75, pY - 5], [W * 0.88, pY - 7]]):
+				var rx = JS.idx(_e8, 0)
+				var ry = JS.idx(_e8, 1)
 				ctx.fillStyle = "#1c0806"
 				ctx.fillRect(JS.round(rx) - 7, JS.round(ry) - 4, 14, 7)
 				ctx.fillStyle = "#280e08"
@@ -828,11 +856,11 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 					if sin((x * 0.05) + phase) > 0.75:
 						ctx.fillRect(x, wy, 1, 2)
 			# Shells and pebbles
-			var _arr9 = JS.iter([[W * 0.15, pY - 5], [W * 0.38, pY - 4], [W * 0.55, pY - 6], [W * 0.7, pY - 4], [W * 0.85, pY - 5]])
-			for i in range(len(_arr9)):
-				var _e8 = _arr9[i]
-				var rx = JS.idx(_e8, 0)
-				var ry = JS.idx(_e8, 1)
+			var _arr10 = JS.iter([[W * 0.15, pY - 5], [W * 0.38, pY - 4], [W * 0.55, pY - 6], [W * 0.7, pY - 4], [W * 0.85, pY - 5]])
+			for i in range(len(_arr10)):
+				var _e9 = _arr10[i]
+				var rx = JS.idx(_e9, 0)
+				var ry = JS.idx(_e9, 1)
 				ctx.fillStyle = ("#c8b060" if (JS.mod(i, 2)) == 0 else "#e0c880")
 				ctx.beginPath()
 				ctx.ellipse(JS.round(rx), JS.round(ry), 4 + (JS.mod(i, 3)), 2, 0, 0, PI * 2)
@@ -871,9 +899,9 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.lineTo(icx + (14 if JS.t(JS.mod(i, 2)) else -12), (icy + 5) + (JS.mod(i, 4)))
 				ctx.stroke()
 			# Foreground snow drifts
-			for _e10 in JS.iter([[W * 0.1, pY], [W * 0.4, pY], [W * 0.65, pY], [W * 0.9, pY]]):
-				var dx = JS.idx(_e10, 0)
-				var dy = JS.idx(_e10, 1)
+			for _e11 in JS.iter([[W * 0.1, pY], [W * 0.4, pY], [W * 0.65, pY], [W * 0.9, pY]]):
+				var dx = JS.idx(_e11, 0)
+				var dy = JS.idx(_e11, 1)
 				var dg = ctx.createRadialGradient(JS.round(dx), JS.round(dy), 2, JS.round(dx), JS.round(dy), JS.round(W * 0.09))
 				dg.addColorStop(0, "rgba(240,250,255,0.5)")
 				dg.addColorStop(1, "transparent")
@@ -906,9 +934,9 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 					ctx.fillStyle = "rgba(220,200,60," + JS.toFixed(glow * 0.7, 2) + ")"
 					ctx.fillRect(vx - 1, vy - 1, 3, 3)
 			# Broken rubble
-			for _e11 in JS.iter([[W * 0.18, pY - 6], [W * 0.45, pY - 9], [W * 0.68, pY - 6], [W * 0.84, pY - 7]]):
-				var rx = JS.idx(_e11, 0)
-				var ry = JS.idx(_e11, 1)
+			for _e12 in JS.iter([[W * 0.18, pY - 6], [W * 0.45, pY - 9], [W * 0.68, pY - 6], [W * 0.84, pY - 7]]):
+				var rx = JS.idx(_e12, 0)
+				var ry = JS.idx(_e12, 1)
 				ctx.fillStyle = "#1a1630"
 				ctx.fillRect(JS.round(rx) - 6, JS.round(ry) - 3, 12, 6)
 				ctx.fillStyle = "#24203c"
@@ -946,11 +974,11 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.lineTo(W * (0.7 + (0.2 * sin(i * 1.9))), sy)
 				ctx.stroke()
 			# Foreground rocks
-			var _arr13 = JS.iter([[W * 0.12, pY - 7], [W * 0.35, pY - 10], [W * 0.6, pY - 7], [W * 0.8, pY - 9], [W * 0.92, pY - 6]])
-			for i in range(len(_arr13)):
-				var _e12 = _arr13[i]
-				var rx = JS.idx(_e12, 0)
-				var ry = JS.idx(_e12, 1)
+			var _arr14 = JS.iter([[W * 0.12, pY - 7], [W * 0.35, pY - 10], [W * 0.6, pY - 7], [W * 0.8, pY - 9], [W * 0.92, pY - 6]])
+			for i in range(len(_arr14)):
+				var _e13 = _arr14[i]
+				var rx = JS.idx(_e13, 0)
+				var ry = JS.idx(_e13, 1)
 				var rw2 = 10 + (i * 3)
 				var rh2 = 5 + (i * 2)
 				ctx.fillStyle = ("#5a3818" if (JS.mod(i, 2)) == 0 else "#4a2c10")
@@ -997,9 +1025,9 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.fillRect(gx + 2, gy - JS.round(gh * 0.8), 1, JS.round(gh * 0.8))
 				ctx.fillRect(gx + 4, gy - JS.round(gh * 1.1), 1, JS.round(gh * 1.1))
 			# Mossy stones
-			for _e14 in JS.iter([[W * 0.08, pY - 5], [W * 0.3, pY - 6], [W * 0.52, pY - 5], [W * 0.72, pY - 7], [W * 0.9, pY - 5]]):
-				var sx = JS.idx(_e14, 0)
-				var sy = JS.idx(_e14, 1)
+			for _e15 in JS.iter([[W * 0.08, pY - 5], [W * 0.3, pY - 6], [W * 0.52, pY - 5], [W * 0.72, pY - 7], [W * 0.9, pY - 5]]):
+				var sx = JS.idx(_e15, 0)
+				var sy = JS.idx(_e15, 1)
 				ctx.fillStyle = "#2a3e18"
 				ctx.fillRect(JS.round(sx) - 5, JS.round(sy) - 3, 10, 6)
 				ctx.fillStyle = "#3a5824"
@@ -1052,11 +1080,11 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.fillStyle = "rgba(" + JS.s((200 if JS.t(JS.mod(i, 2)) else 140)) + ",40,255," + JS.toFixed(oa, 2) + ")"
 				ctx.fillRect(ox, oy, 3, 3)
 			# Foreground crystal spires
-			var _arr16 = JS.iter([[W * 0.1, pY - 4], [W * 0.38, pY - 6], [W * 0.62, pY - 5], [W * 0.88, pY - 4]])
-			for ci in range(len(_arr16)):
-				var _e15 = _arr16[ci]
-				var cx = JS.idx(_e15, 0)
-				var cy = JS.idx(_e15, 1)
+			var _arr17 = JS.iter([[W * 0.1, pY - 4], [W * 0.38, pY - 6], [W * 0.62, pY - 5], [W * 0.88, pY - 4]])
+			for ci in range(len(_arr17)):
+				var _e16 = _arr17[ci]
+				var cx = JS.idx(_e16, 0)
+				var cy = JS.idx(_e16, 1)
 				var cg = 0.5 + (0.4 * sin((tk * 0.005) + ci))
 				ctx.fillStyle = "rgba(" + JS.s((180 if JS.t(JS.mod(ci, 2)) else 140)) + ",60,255," + JS.toFixed(cg, 2) + ")"
 				for row in range(8):
@@ -1286,9 +1314,9 @@ func renderBattlefield():
 	var colorMap = Characters.getWizColorMap()
 	JS.drawPixelRows(ctx, rows, px, py, P_SCALE, colorMap, 24)
 	# ── Enemies ──
-	var _arr17 = JS.iter(allE)
-	for i in range(len(_arr17)):
-		var e = _arr17[i]
+	var _arr18 = JS.iter(allE)
+	for i in range(len(_arr18)):
+		var e = _arr18[i]
 		var ep = enemySpritePos(i, allE, W, H)
 		var ePal = getElemPal(JS.or_(e.get("element"), "Neutral"))
 		# Enemy sway — out of phase with player, slightly faster, each enemy offset
@@ -1309,6 +1337,8 @@ func renderBattlefield():
 		if not JS.t(e.get("alive")):
 			ctx.globalAlpha = 0.15
 		drawSprite(ctx, getEnemySprite(e), ex, ey, E_SCALE, ePal, 24)
+		if JS.t(e.get("_staffPart")):
+			_drawCarriedStaff(ctx, ex, ey, ep.get("h"), e.get("_staffPart"), t)
 		ctx.restore()
 		if JS.t(e.get("alive")):
 			# Target arrow
@@ -1320,8 +1350,8 @@ func renderBattlefield():
 				ctx.fillText("▼", ep.get("x") + (ep.get("w") / 2.0), ep.get("y") - 5)
 				ctx.restore()
 	# ── Summons ──
-	var _arr18 = JS.iter(JS.arr(JS.or_(State.combat.get("summons"), [])).filter(func(s = null): return s.get("hp") > 0))
-	for i in range(len(_arr18)):
+	var _arr19 = JS.iter(JS.arr(JS.or_(State.combat.get("summons"), [])).filter(func(s = null): return s.get("hp") > 0))
+	for i in range(len(_arr19)):
 		var sp = summonSpritePos(i, W, H)
 		ctx.save()
 		ctx.globalAlpha = 0.22
@@ -1351,10 +1381,10 @@ func startBattleLoop():
 	if JS.t(_battleRAF):
 		JS.cancelAnimationFrame(_battleRAF)
 	var loop = [null]
-	var _fn19 = func():
+	var _fn20 = func():
 		renderBattlefield()
 		_battleRAF = JS.requestAnimationFrame(loop[0])
-	loop[0] = _fn19
+	loop[0] = _fn20
 	loop[0].call()
 
 func stopBattleLoop():
@@ -1376,14 +1406,14 @@ func initBattleCanvas():
 	canvas.style.height = "100%"
 	# Re-size on container resize (mobile orientation change, browser bar show/hide)
 	if (JS.t(arena) and not JS.t(arena.get("_battleResizeObserver"))):
-		var _fn20 = func():
+		var _fn21 = func():
 			var nw = JS.or_(arena.get("offsetWidth"), 480)
 			var nh = max(160, (arena.get("offsetHeight") if JS.t(arena.get("offsetHeight")) else JS.round(nw * 0.38)))
 			if (nw != canvas.width or nh != canvas.height):
 				canvas.width = nw
 				canvas.height = nh
 				UI.renderEnemyCards()
-		arena._battleResizeObserver = JSResizeObserver.new(_fn20)
+		arena._battleResizeObserver = JSResizeObserver.new(_fn21)
 		arena.get("_battleResizeObserver").observe(arena)
 
 var _sprite_pal_cache := {}

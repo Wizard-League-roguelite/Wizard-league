@@ -86,7 +86,7 @@ function showSaveSelect() {
   masterCard.innerHTML = `
     <div class="save-slot-left">
       <div class="save-slot-name" style="color:#e8c060;">✦ Full Unlock</div>
-      <div class="save-slot-stats" style="color:#6a5020;">All spells · All books · All talents · All artifacts</div>
+      <div class="save-slot-stats" style="color:#6a5020;">All spells · All books · All talents · All staffs</div>
     </div>
     <div style="display:flex;align-items:center;gap:.5rem;">
       <div class="save-slot-right has-data" style="color:#c8a060;border-color:#5a4010;">MASTER</div>
@@ -164,9 +164,9 @@ function selectFullUnlockSlot(sandbox) {
   const bookSlotUpgrades  = {};
   allBookIds.forEach(id => { bookUpgradeLevels[id] = 4; });
 
-  // ── All artifacts at star 3 ──
-  const allArtifactIds = typeof ARTIFACT_ORDER !== 'undefined' ? ARTIFACT_ORDER : [];
-  const artifacts = allArtifactIds.map(id => ({ id, star: 3, roomsUsed: 0 }));
+  // ── All staff parts at level 3, and every staff ──
+  const staffParts = {};
+  STAFF_PART_IDS.forEach(id => { staffParts[id] = STAFF_PART_MAX; });
 
   // ── All talents at max level ──
   const talents = {};
@@ -182,9 +182,14 @@ function selectFullUnlockSlot(sandbox) {
     totalRuns:        50,
     bestLevel:        99,
     gymsBeaten:       20,
-    artifacts,
-    activeArtifactId: allArtifactIds[0] || null,
-    unseenArtifacts:  [],
+    staffParts,
+    staffSlots:       {},
+    staffId:          'old',
+    staffs:           STAFF_ORDER.slice(1),
+    unseenParts:      [],
+    planted:          1,
+    treeAge:          0,
+    grudges:          {},
     ownedBookIds:     [...allBookIds],
     bookUpgradeLevels,
     bookSlotUpgrades,
@@ -462,8 +467,8 @@ function beginRun(){
     revives:0, bonusActions:0,
     basicUpgrade:0, basicDmgMult:1.0,
     _hasteStart:false, _blockStart:0, _extraStartSpell:false, _rerolls:0,
-    _rhythmStar:-1, _quickHandsStar:-1, _gritHealOnRevive:0, _healBonus:0,
-    basicDmgFlat:0, _bannerStar:-1,
+    _healBonus:0, basicDmgFlat:0, _staff:null,
+    _rarityChanceKindled:0, _rarityChanceBlazing:0, _rarityChanceRadiant:0,
     _talentReviveBonus:0, _goldBonus:0,
     _talentBurnDmg:0, _talentBurnStart:0, _talentFireDmgMult:1.0,
     _talentFoamStart:0, _talentWaterDmgMult:1.0,
@@ -488,10 +493,10 @@ function beginRun(){
   initZoneSpecial();
 
   applyCharacterBuff();
-  applyArtifactBonuses();
   applyMistModifiers();  // mist before talents so _mistTalentReduction is set
   applyTalentBonuses(); // legacy talent tree (honours existing saves)
   applyKnowledgeTreeCards(); // equipped KT cards for this run
+  startRunStaff();  // after talents and cards, which set some of the same fields
   initSpellbooksForRun();  // create starting spellbook before spells/passives are added
   giveStarterSpell();
   ktApplyStarterSpells();

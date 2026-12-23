@@ -408,7 +408,7 @@ func _csFigArt(id = null, el = null, look = null, step_ = null, bare = null):
 		if ((JS.t(step_) and r == (n - 1)) and (c < 10 if JS.eq(step_, 1) else c >= 10)):
 			return "."
 		var ch = JS.or_(JS.idx(JS.idx(face, r), c), ".")
-		return ("." if (JS.t(bare) and ch == "f") else ch)
+		return ("." if (JS.t(bare) and JS.indexOf("fABCDEG", ch) >= 0) else ch)
 	var at = _fn3
 	var cv = document.createElement("canvas")
 	cv.width = cols * cell

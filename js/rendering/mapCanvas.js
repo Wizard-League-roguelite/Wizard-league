@@ -640,6 +640,7 @@ function generateZoneGraph(){
     }
   }
 
+  placeStaffCarrier(nodes);
   _zoneGraph = {nodes, edges};
 
   // Zone 2+: player hasn't picked a starting tile yet — hide wizard until they choose
@@ -809,12 +810,32 @@ function drawZoneMap(){
       circle.appendChild(chk);
     }
 
+    // A wizard who carries a staff shows the part you would win
+    const part = node.enc && node.enc._staffPart ? STAFF_PARTS[node.enc._staffPart] : null;
+    if(part){
+      const hex = STAFF_COLORS[part.color].hex;
+      const badge = document.createElement('div');
+      badge.className = 'zn-staff-part';
+      badge.style.borderColor = hex;
+      badge.innerHTML = partIconSVG(part.id, 20);
+      circle.appendChild(badge);
+      circle.style.borderColor = hex;
+      circle.style.setProperty('--zn-glow', hex+'bb');
+    }
+
     const lbl = document.createElement('div');
     lbl.className = 'zn-label';
     lbl.textContent = cfg.label;
 
     el.appendChild(circle);
     el.appendChild(lbl);
+    if(part && !isDone){
+      const pl = document.createElement('div');
+      pl.className = 'zn-label zn-part-label';
+      pl.style.color = STAFF_COLORS[part.color].hex;
+      pl.textContent = `Staff: ${part.name}`;
+      el.appendChild(pl);
+    }
 
     if(isAvail) el.onclick = () => _startNodeEncounter(node.id);
     stage.appendChild(el);

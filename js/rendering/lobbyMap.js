@@ -9,7 +9,7 @@ const LOBBY_PLAZA = { x: 0.50, y: 0.97 };
 const LOBBY_LOCATIONS = [
   { id:'castle',   label:'Begin Run',        desc:'Cross the drawbridge — start a new run',  x:0.50, y:0.42 },
   { id:'archive',  label:'History',          desc:'Review past adventures',                   x:0.09, y:0.67 },
-  { id:'vault',    label:'Artifacts',        desc:'Artifacts earned from Gym Leaders',        x:0.83, y:0.82 },
+  { id:'vault',    label:'Staff Workshop',   desc:'Build your staff from the parts you have won', x:0.83, y:0.82 },
   { id:'library',  label:'Spell Decks',       desc:'Manage your deck upgrades',               x:0.23, y:0.91 },
   { id:'talents',  label:'Talent Tree',      desc:'Spend Phos on permanent upgrades',        x:0.74, y:0.91 },
   { id:'guild',    label:'Library',           desc:'Browse your discovered spells and passives', x:0.17, y:0.82 },
@@ -1003,7 +1003,8 @@ function _drawLobbyMap(ctx, W, H) {
   }
 
   _drawLobbycastle(sc, W, H);
-  _drawLobbyFountain(sc, W, H);
+  if (isNewGamePlus()) _drawLobbyTree(sc, W, H);
+  else _drawLobbyFountain(sc, W, H);
   LOBBY_LOCATIONS.forEach(loc => {
     if (loc.id === 'castle') return;
     _drawLobbyBuilding(sc, loc, W, H);
@@ -1395,6 +1396,79 @@ function _drawLobbycastle(ctx, W, H) {
     ctx.restore();
   }
 
+  ctx.restore();
+}
+
+// New game plus: the tree that grew from the planted staff stands where the fountain was.
+// A staff hangs in it for each one you have unlocked, and it is taller each time you plant.
+function _drawLobbyTree(ctx, W, H) {
+  const x = LOBBY_FOUNTAIN.x * W;
+  const y = _lobbyMY(LOBBY_FOUNTAIN.y, W, H) * H;
+  const size = Math.max(70, Math.min(W * 0.15, H * 0.24)) * (1 + 0.06 * Math.min(4, (staffMeta().planted || 1) - 1));
+  const sway = Math.sin(_lobbyTick * 0.012) * size * 0.012;
+
+  ctx.save();
+  // Light on the ground
+  const pool = ctx.createRadialGradient(x, y, 0, x, y, size * 0.62);
+  pool.addColorStop(0, 'rgba(226,170,255,0.34)');
+  pool.addColorStop(1, 'rgba(226,170,255,0)');
+  ctx.fillStyle = pool;
+  ctx.beginPath(); ctx.ellipse(x, y, size * 0.62, size * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Roots, trunk and branches
+  ctx.strokeStyle = '#4a3040';
+  ctx.lineCap = 'round';
+  [[-0.24, 0.04], [0.22, 0.05], [-0.1, 0.08], [0.1, 0.09]].forEach(([dx, dy]) => {
+    ctx.lineWidth = size * 0.035;
+    ctx.beginPath(); ctx.moveTo(x, y - size * 0.08); ctx.lineTo(x + dx * size, y + dy * size); ctx.stroke();
+  });
+  ctx.fillStyle = '#5a3c4c';
+  ctx.beginPath();
+  ctx.moveTo(x - size * 0.085, y + size * 0.03); ctx.lineTo(x - size * 0.045, y - size * 0.55);
+  ctx.lineTo(x + size * 0.045, y - size * 0.55); ctx.lineTo(x + size * 0.085, y + size * 0.03);
+  ctx.closePath(); ctx.fill();
+  [[-0.36, -0.62], [0.36, -0.64], [-0.2, -0.82], [0.2, -0.84]].forEach(([dx, dy]) => {
+    ctx.lineWidth = size * 0.04;
+    ctx.beginPath(); ctx.moveTo(x, y - size * 0.4); ctx.lineTo(x + dx * size, y + dy * size); ctx.stroke();
+  });
+  // The line of light up the trunk where the staff went in
+  ctx.strokeStyle = `rgba(244,214,255,${0.55 + 0.25 * Math.sin(_lobbyTick * 0.04)})`;
+  ctx.lineWidth = Math.max(1.5, size * 0.016);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - size * 0.5); ctx.stroke();
+
+  // Leaves, darkest at the back
+  [['#4a2f6a', 0, 0.23], ['#7a4a94', -0.03, 0.19], ['#a870c0', -0.07, 0.13]].forEach(([col, up, r]) => {
+    ctx.fillStyle = col;
+    [[-0.36, -0.62], [0.36, -0.64], [-0.18, -0.78], [0.2, -0.8], [0, -0.92], [0, -0.68]].forEach(([dx, dy]) => {
+      ctx.beginPath(); ctx.arc(x + dx * size + sway, y + (dy + up) * size, r * size, 0, Math.PI * 2); ctx.fill();
+    });
+  });
+
+  // Hanging staffs
+  STAFF_ORDER.filter(id => isStaffUnlocked(id)).forEach((id, i) => {
+    const sx = x + [0.24, -0.26, 0.42, -0.44, 0.09][i] * size + sway, sy = y - [0.5, 0.52, 0.5, 0.48, 0.5][i] * size;
+    const len = size * 0.2, w = Math.max(2, size * 0.022);
+    ctx.fillStyle = '#b08a58';
+    ctx.fillRect(sx - w / 2, sy, w, len);
+    STAFF_LAYOUTS[id].slots.slice(0, 2).forEach((color, k) => {
+      ctx.fillStyle = STAFF_COLORS[color].hex;
+      ctx.beginPath(); ctx.arc(sx, sy + k * w * 2, w * (k ? 0.9 : 1.3), 0, Math.PI * 2); ctx.fill();
+    });
+  });
+
+  // Falling leaves
+  for (let i = 0; i < 7; i++) {
+    const p = (_lobbyTick * 0.0022 + i / 7) % 1;
+    ctx.globalAlpha = 0.8 * Math.sin(p * Math.PI);
+    ctx.fillStyle = i % 2 ? '#d8a0f0' : '#a870c0';
+    ctx.fillRect(x + Math.sin(i * 2.4 + p * 5) * size * 0.42, y - size * (0.7 - p * 0.72), 2, 2);
+  }
+  ctx.globalAlpha = 0.75;
+  ctx.font = `${Math.round(W * 0.014)}px 'Cinzel', serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#c0a0e0';
+  ctx.fillText('✦ The Staff Tree ✦', x, y + size * 0.12 + W * 0.018);
   ctx.restore();
 }
 
@@ -1797,7 +1871,7 @@ function _lobbyBuildingHasNotif(id) {
   try {
     const meta = getMeta();
     const phos = meta.phos || 0;
-    if (id === 'vault') return (meta.unseenArtifacts || []).length > 0;
+    if (id === 'vault') return hasUnseenPart();
     if (id === 'library') {
       if ((meta.unseenBookIds || []).length > 0) return true;
       if (typeof SPELLBOOK_CATALOGUE === 'undefined') return false;
@@ -1862,15 +1936,15 @@ function _drawLobbyBuilding(ctx, loc, W, H) {
     const dotX = bx + Math.round(bs * 0.85);
     const dotY = by - Math.round(bs * 1.15);
     const pulse = 0.65 + 0.35 * Math.sin(t * 0.09);
-    const isArtifact = loc.id === 'vault';
+    const isStaff = loc.id === 'vault';
     ctx.save();
     // Glow ring
     ctx.globalAlpha = pulse * 0.4;
-    ctx.fillStyle = isArtifact ? '#a080ff' : '#c8a060';
+    ctx.fillStyle = isStaff ? '#a080ff' : '#c8a060';
     ctx.beginPath(); ctx.arc(dotX, dotY, dotR + 2, 0, Math.PI*2); ctx.fill();
     // Solid dot
     ctx.globalAlpha = 0.95;
-    ctx.fillStyle = isArtifact ? '#9060ee' : '#c8a030';
+    ctx.fillStyle = isStaff ? '#9060ee' : '#c8a030';
     ctx.beginPath(); ctx.arc(dotX, dotY, dotR, 0, Math.PI*2); ctx.fill();
     // White highlight
     ctx.globalAlpha = 0.7;
@@ -1926,7 +2000,7 @@ function _drawBuildingArchive(ctx, bx, by, bs, hov, t) {
   if (hov) { ctx.strokeStyle='#c8a060'; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(bx-bw/2),Math.round(by-bh),Math.round(bw),Math.round(bh)); }
 }
 
-// ── Vault — heavily fortified treasury ────────────────────────────────────
+// ── Staff workshop — stone hall with a staff above the door ────────────────────────────────────
 function _drawBuildingVault(ctx, bx, by, bs, hov, t) {
   const bw = bs*1.8, bh = bs*1.1;
   // Battered walls (slightly wider at base)
@@ -1973,12 +2047,19 @@ function _drawBuildingVault(ctx, bx, by, bs, hov, t) {
   ctx.fillStyle = '#0c0a08';
   ctx.beginPath(); ctx.arc(Math.round(bx), Math.round(by-dh*0.38), Math.max(2,bs*0.05), 0, Math.PI*2); ctx.fill();
   ctx.fillRect(Math.round(bx-bs*0.03), Math.round(by-dh*0.38), Math.round(bs*0.06), Math.round(bs*0.10));
-  // Crest above door
-  ctx.strokeStyle = '#382808'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.arc(Math.round(bx), Math.round(by-dh-bs*0.14), Math.round(Math.max(4,bs*0.12)), 0, Math.PI*2); ctx.stroke();
-  ctx.strokeStyle = '#2a2008'; ctx.lineWidth=0.8;
-  ctx.beginPath(); ctx.moveTo(bx, by-dh-bs*0.26); ctx.lineTo(bx, by-dh-bs*0.02); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(bx-bs*0.12, by-dh-bs*0.14); ctx.lineTo(bx+bs*0.12, by-dh-bs*0.14); ctx.stroke();
+  // A staff mounted above the door
+  const sw = Math.max(2, bs*0.07), sh = bs*1.0, st = by-bh-bs*0.62;
+  ctx.fillStyle = '#7a5a34';
+  ctx.fillRect(Math.round(bx-sw/2), Math.round(st), Math.round(sw), Math.round(sh));
+  const orbGlow = 0.25 + 0.12*Math.sin(t*0.05);
+  ctx.fillStyle = `rgba(90,154,232,${orbGlow})`;
+  ctx.beginPath(); ctx.arc(bx, st, bs*0.26, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#7ab4f4';
+  ctx.beginPath(); ctx.arc(bx, st, Math.max(2,bs*0.11), 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#e0605a';
+  ctx.fillRect(Math.round(bx-sw), Math.round(st+bs*0.18), Math.round(sw*2), Math.round(Math.max(2,bs*0.07)));
+  ctx.fillStyle = '#e8c050';
+  ctx.fillRect(Math.round(bx-sw), Math.round(st+bs*0.42), Math.round(sw*2), Math.round(Math.max(2,bs*0.07)));
   if (hov) {
     ctx.strokeStyle='#c8a060'; ctx.lineWidth=1.5;
     ctx.beginPath(); ctx.moveTo(bx-bw/2-bs*0.10,by); ctx.lineTo(bx-bw/2,by-bh); ctx.lineTo(bx+bw/2,by-bh); ctx.lineTo(bx+bw/2+bs*0.10,by); ctx.stroke();
@@ -2464,7 +2545,7 @@ function _lobbyBuildColorMap() {
   const glowClr  = (typeof WIZ_STAFF_GLOWS   !== 'undefined' ? WIZ_STAFF_GLOWS   : []).find(g => g.id === b.staffGlow);
   const eyeClr   = (typeof WIZ_EYE_COLORS    !== 'undefined' ? WIZ_EYE_COLORS    : []).find(e => e.id === b.eyeColor);
   const showBeard = b.beardStyle !== 'none';
-  return {
+  return withStaffTints({
     '.': null,
     '1': outClr   ? outClr.p0    : '#aa6622',
     '2': outClr   ? outClr.p1    : '#cc8833',
@@ -2477,7 +2558,7 @@ function _lobbyBuildColorMap() {
     'w': (showBeard && beardClr) ? beardClr.color : null,
     'f': staffClr ? staffClr.color : '#8b5a2b',
     'g': glowClr  ? glowClr.color  : null,
-  };
+  });
 }
 
 let _lobbyHoveredId = null;
@@ -2686,9 +2767,7 @@ function _openLobbyLocation(id) {
     content.innerHTML = html;
     panel.style.display = 'block';
   } else if (id === 'vault') {
-    markArtifactsSeen();
-    renderArtifactVaultTab(content, meta, `_openLobbyLocation('vault')`);
-    content.insertAdjacentHTML('afterbegin', `<div class="lobby-panel-title">${title}</div>`);
+    openStaffWorkshop(content, title);
     panel.style.display = 'block';
   } else if (id === 'library') {
     markBooksSeen();

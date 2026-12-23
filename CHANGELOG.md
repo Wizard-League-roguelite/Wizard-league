@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Staffs (replace Artifacts)
+- Your staff has five components (Crown, Orb, Grip, Shaft, Foot). Each holds a red, blue or yellow part
+- 15 parts with three levels each: the 11 artifacts, plus Bulwark, Loaded Dice, Scavenger and Keen Eye
+- Build your staff in the Staff Workshop, and change it after each gym
+- Beating a gym leader lets you pick one of three parts. One wizard in each zone also carries a part, marked on the map
+- Winning a part you own raises its level. Parts change how your wizard's staff looks
+- Artifacts in existing saves become parts: no stars is level 1, one or two stars level 2, three stars level 3
+- Fixed: Survivor's Grit gave no extra life, and most swaps between zones did nothing until the next run
+- Fixed: the chance of rarer spells from talents and cards kept adding up from run to run until the game was reloaded
+
+### New Game Plus
+- Beating the Game Master is now a choice: take the hood and play on as before, or plant your staff
+- Planting it grows a tree in the town square. Each run, build one of five staffs or take a random one from the tree
+- Beat Ignis, Volta, Florae and Zephyr in new game plus to unlock their staffs
+- Enemies are tougher and grow between runs, up to a limit. A leader who beats you comes back stronger
+
 ## v0.01.13
 
 ### Air Element Released

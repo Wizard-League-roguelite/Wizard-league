@@ -294,7 +294,7 @@ function startRound(){
   combat.turnInBattle++;
   combat.actionQueue=[];
   combat._aoPriorityShift=0;
-  combat.actionsLeft=actionsPerTurnFor('player') + artifactExtraActions();
+  combat.actionsLeft=actionsPerTurnFor('player') + staffExtraActions();
   // ── Air: Slipstream talent — bonus action every N turns ──
   if(playerElement==='Air' && player._slipstreamInterval && combat.turnInBattle % player._slipstreamInterval === 0){
     combat.actionsLeft++;
@@ -1165,12 +1165,14 @@ function endBattle(won){
     const isGym=combat.enemies.some(e=>e.isGym);
     log(`⚔ Victory!`,"win");
     if(player._ktRecoveryPct) applyHeal('player', Math.floor(maxHPFor('player') * player._ktRecoveryPct), '💊 Recovery');
+    staffWinRewards();
     const goldBase=combat.totalGold||0;
     const gold=Math.round(goldBase*(1+(player._goldBonus||0)));
     player.gold+=gold;
     if(gold>0) log(`✦ Gained ${gold} gold${player._goldBonus>0?' ('+Math.round(player._goldBonus*100)+'% bonus)':''}.`,"item");
     let _lootItemId=null;
-    if(Math.random()<ITEM_DROP_CHANCE){
+    const staffLoot={ won:null, offer:[], reward:'', news:[] };  // staff parts for the loot screen
+    if(Math.random()<ITEM_DROP_CHANCE + fittedValue('scavenger')){
       _lootItemId=ITEM_DROP_POOL[Math.floor(Math.random()*ITEM_DROP_POOL.length)];
       addItem(_lootItemId); log(`✦ Item dropped: ${ITEM_CATALOGUE[_lootItemId].emoji} ${ITEM_CATALOGUE[_lootItemId].name}!`,"item");
     }
@@ -1185,12 +1187,7 @@ function endBattle(won){
       const beatenGym = currentGymDef();
       const gymIdx = currentGymIdx;
       if(beatenGym) log('🏆 Gym '+(currentGymIdx+1)+' — '+beatenGym.name+' defeated!','win');
-      // Artifact discovery (65% chance)
-      const newArt = onGymDefeated(gymIdx);
-      if(newArt){
-        const def = ARTIFACT_CATALOGUE[newArt.id];
-        if(def) log('🏺 Artifact Discovered: '+def.emoji+' '+def.name+' — check the Vault!', 'item');
-      }
+      staffLoot.news = onGymDefeated(gymIdx);
       const _beatenGymIdx = currentGymIdx; // capture before advancing
 
       // Gauntlet boss victory — not a zone gym
@@ -1207,7 +1204,10 @@ function endBattle(won){
         return;
       }
 
+      staffLoot.reward = 'gym'+gymIdx;
+      if(!sandboxMode && !staffRewardTaken(staffLoot.reward)) staffLoot.offer = gymPartOffer();
       advanceToNextGym(); // resets zoneBattleCount and gymSkips
+      if(!gymDefeated) staffZoneStart();
       // After the final zone gym — arm the gauntlet sequence.
       // showMap() will detect gymDefeated and redirect into the gauntlet after rewards.
       // Non-sandbox: 3 released-element gyms (indices 0-2) → Game Master (GAUNTLET_ROSTER index 2).
@@ -1231,23 +1231,18 @@ function endBattle(won){
       zoneBattleCount++; // track progress through this gym's zone
       if(typeof checkBattleRecord === 'function') checkBattleRecord();
     }
-    // Warlord's Banner reward on every win
-    applyBannerReward();
-    // Increment active artifact room counter for non-gym battles
-    if(!isGym){
-      const artUpgrade = incrementArtifactRooms();
-      if(artUpgrade){
-        const def = ARTIFACT_CATALOGUE[artUpgrade.id];
-        if(def) log(`🏺 ${def.emoji} ${def.name} ${'★'.repeat(artUpgrade.star)} — Artifact leveled up!`, 'item');
-      }
+    // Beating a wizard who carries a staff wins their part
+    if(combat._staffPart){
+      staffLoot.won = takeStaffReward('zone'+currentGymIdx, combat._staffPart);
+      if(staffLoot.won) log(`🪄 Staff part won: ${STAFF_PARTS[combat._staffPart].name}!`, 'item');
     }
-    setTimeout(()=>{ showPostBattleLoot(isGym, combat._isSpellBattle||false, isRival, gold, _lootItemId); }, 900);
+    setTimeout(()=>{ showPostBattleLoot(isGym, combat._isSpellBattle||false, isRival, gold, _lootItemId, staffLoot); }, 900);
   } else {
     if(player.revives > 0){
       player.revives--;
       const revivePct = Math.min(1.0, 0.75 + (player._talentReviveBonus||0));
       const reviveHP = Math.floor(maxHPFor('player') * revivePct);
-      player.hp = reviveHP + (player._gritHealOnRevive||0);
+      player.hp = reviveHP + staffReviveHeal();
       player.hp = Math.min(player.hp, maxHPFor('player'));
       // Clear all negative debuffs on revive
       status.player.burnStacks = 0;

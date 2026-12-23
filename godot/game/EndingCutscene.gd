@@ -16,7 +16,7 @@ func _boot():
 	# ===== ending_cutscene.js =====
 	# The ending where the player plants the staff: the offer → the planting → the tree grows and
 	# morning comes → wizards take their staffs, and the door is open → the last one.
-	# Plays after the Game Master is beaten, until there is a choice between this and taking the throne.
+	# Plays after the Game Master is beaten, when the player chooses to plant (showEndingChoice).
 	# Places are in cutsceneSets.js; the player, camera and drawing helpers are in cutsceneKit.js.
 	HALL = {"id": "endhall", "shade": [18, 12, 44], "k": 0.46, "rim": [196, 170, 255], "side": 1}
 	NIGHT = {"id": "endnight", "shade": [24, 12, 58], "k": 0.34, "rim": [226, 160, 255], "side": -1}

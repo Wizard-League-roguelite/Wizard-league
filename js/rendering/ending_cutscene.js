@@ -1,7 +1,7 @@
 // ===== ending_cutscene.js =====
 // The ending where the player plants the staff: the offer → the planting → the tree grows and
 // morning comes → wizards take their staffs, and the door is open → the last one.
-// Plays after the Game Master is beaten, until there is a choice between this and taking the throne.
+// Plays after the Game Master is beaten, when the player chooses to plant (showEndingChoice).
 // Places are in cutsceneSets.js; the player, camera and drawing helpers are in cutsceneKit.js.
 
 (function () {

@@ -26,8 +26,8 @@ func makeEnemyObj(enc = null):
 	var statDef = _vary.call()
 	# Zone scale applies to all enemies except dummies and gauntlet bosses (gauntlet has fixed HP)
 	var zoneScaled = ({} if (JS.t(enc.get("isTargetDummy")) or JS.t(enc.get("isGauntletBoss"))) else EnemyAbilities.scaleEnemyForZone(enc, State.currentGymIdx))
-	var mistHPMult = JS.or_(State.player.get("_mistEnemyHPMult"), 1.0)
-	var mistDmgMult = JS.or_(State.player.get("_mistEnemyDmgMult"), 1.0)
+	var mistHPMult = (JS.or_(State.player.get("_mistEnemyHPMult"), 1.0)) * Staffs.enemyHPMult(enc)
+	var mistDmgMult = (JS.or_(State.player.get("_mistEnemyDmgMult"), 1.0)) * Staffs.enemyDmgMult(enc)
 	# Per-battle HP ramp: quadratic curve applies to regular enemies AND gym bosses.
 	# Gauntlet bosses have fixed HP, target dummies unchanged.
 	var _bnRaw = (State.battleNumber - 6 if ((not JS.t(enc.get("isTargetDummy")) and not JS.t(enc.get("isGauntletBoss"))) and State.battleNumber > 6) else 0)
@@ -100,6 +100,9 @@ func loadBattle(enc = null):
 	State.combat.hitFlashes = []
 	State.combat.turnInBattle = 0
 	State.combat._chosenRewardType = JS.or_(enc.get("_rewardType"), null)
+	State.combat._staffPart = JS.or_(enc.get("_staffPart"), null)
+	# the part this wizard carries
+	Staffs.staffBattleStart()
 	State.combat.activeZoneElement = (null if JS.eq(State.battleNumber, 1) else ((JS.or_(Encounters.currentGymDef(), {})).get("element") if (Encounters.inGymZone() and not JS.t(enc.get("isGym"))) else null))
 	State.combat._echoReady = false
 	# will be set true in startRound
@@ -265,6 +268,8 @@ func loadBattle(enc = null):
 		UI.log_("⚔ " + JS.s(enc.get("packName")) + " attacks! (" + JS.s(len(enc.get("members"))) + " enemies)", "system")
 	else:
 		UI.log_(JS.s(enc.get("name")) + " appears!", "system")
+		if JS.t(enc.get("_staffPart")):
+			UI.log_("🪄 Their staff holds " + JS.s(JS.idx(Staffs.STAFF_PARTS, enc.get("_staffPart")).get("name")) + ". Win to take it.", "item")
 	if JS.t(State.combat.get("activeZoneElement")):
 		var zd = JS.idx(Encounters.ZONE_EFFECTS, State.combat.get("activeZoneElement"))
 		if JS.t(zd):

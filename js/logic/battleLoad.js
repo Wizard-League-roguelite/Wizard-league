@@ -22,8 +22,8 @@ function makeEnemyObj(enc){
 
   // Zone scale applies to all enemies except dummies and gauntlet bosses (gauntlet has fixed HP)
   const zoneScaled = (enc.isTargetDummy || enc.isGauntletBoss) ? {} : scaleEnemyForZone(enc, currentGymIdx);
-  const mistHPMult  = player._mistEnemyHPMult  || 1.0;
-  const mistDmgMult = player._mistEnemyDmgMult || 1.0;
+  const mistHPMult  = (player._mistEnemyHPMult  || 1.0) * enemyHPMult(enc);
+  const mistDmgMult = (player._mistEnemyDmgMult || 1.0) * enemyDmgMult(enc);
   // Per-battle HP ramp: quadratic curve applies to regular enemies AND gym bosses.
   // Gauntlet bosses have fixed HP, target dummies unchanged.
   const _bnRaw  = (!enc.isTargetDummy && !enc.isGauntletBoss && battleNumber > 6) ? (battleNumber - 6) : 0;
@@ -92,6 +92,8 @@ function loadBattle(enc){
   combat._gen=0; combat.basicCD=0; combat.actionQueue=[]; combat.summons=[];
   combat.totalGold=0; combat.hitFlashes=[]; combat.turnInBattle=0;
   combat._chosenRewardType = enc._rewardType || null;
+  combat._staffPart = enc._staffPart || null;  // the part this wizard carries
+  staffBattleStart();
   combat.activeZoneElement=(battleNumber === 1) ? null : ((inGymZone()&&!enc.isGym)?(currentGymDef()||{}).element:null);
   combat._echoReady = false;    // will be set true in startRound
   combat._swiftbladeSwitch = 0; // reset per-battle swiftblade switch counter
@@ -222,6 +224,7 @@ function loadBattle(enc){
     log(`⚔ ${enc.packName} attacks! (${enc.members.length} enemies)`,"system");
   } else {
     log(`${enc.name} appears!`,"system");
+    if(enc._staffPart) log(`🪄 Their staff holds ${STAFF_PARTS[enc._staffPart].name}. Win to take it.`,"item");
   }
   if(combat.activeZoneElement){
     const zd=ZONE_EFFECTS[combat.activeZoneElement];

@@ -19,7 +19,9 @@ Every run is different. Every death teaches you something new.
 - **8 Elements** — Fire, Water, Ice, Lightning, Earth, Nature, Plasma, and Air. Each plays completely differently with its own spell mechanics and status effects.
 - **Build your spellbook** — choose spells after each battle, swap out weak ones, and craft a combo that snowballs into something terrifying.
 - **Turn-based action queue** — plan your moves, manage cooldowns, and time your spells to chain devastating combos.
-- **Passives & Artifacts** — unlock powerful passive abilities and artifacts that persist between runs, making each playthrough stronger than the last.
+- **Passives** — pick up powerful passive abilities as you go.
+- **Build your staff** — fit red, blue and yellow parts into its five components. Win parts from gym leaders and from wizards who carry staffs, and keep them between runs.
+- **New game plus** — plant your staff after the final boss and it grows into a tree that gives you new staffs, against tougher enemies.
 - **3 Wizard classes** — Battlemage, Hexblade, or Arcanist. Each has a unique stat profile and starting boon.
 - **Full wizard customization** — hat color, outfit, beard, staff wood, orb glow, eye color. Look as dangerous as you fight.
 - **Rival system** — a rival wizard named Ash shows up to ruin your day at the worst possible moment.

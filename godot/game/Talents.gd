@@ -469,7 +469,6 @@ func applyTalentBonuses():
 	State.player.revives = 0
 	State.player._talentReviveBonus = 0
 	State.player._goldBonus = JS.or_(State.player.get("_goldBonus"), 0)
-	# artifacts may also set this
 	State.player._blockStart = JS.or_(State.player.get("_blockStart"), 0)
 	# Apply each purchased node (Mist may reduce effective level)
 	var mistReduction = JS.or_(State.player.get("_mistTalentReduction"), 0)

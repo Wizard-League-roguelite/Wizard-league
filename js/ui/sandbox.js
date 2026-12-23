@@ -12,8 +12,7 @@ function sandboxSkipBattle(){
   zoneBattleCount++;
   _runRoomsCompleted = (_runRoomsCompleted || 0) + 1;
   log(`⚡ Sandbox: battle skipped (treated as win). +${gold} gold.`, 'system');
-  if (typeof applyBannerReward === 'function') applyBannerReward();
-  if (typeof incrementArtifactRooms === 'function') incrementArtifactRooms();
+  staffWinRewards();
   setTimeout(() => {
     if (typeof showBattleRewardScreen === 'function') showBattleRewardScreen(false, combat._isSpellBattle || false, false);
     else if (pendingLevelUps.length > 0) processNextLevelUp();

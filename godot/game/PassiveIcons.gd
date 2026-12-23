@@ -4,8 +4,8 @@ extends Node
 var PASSIVE_ICON_DATA = null
 
 func _boot():
-	# ── Passive / Artifact Icon System ────────────────────────────────────────────
-	# Unique pixel-art SVG icons for all passives, buffs, and artifacts.
+	# ── Passive / Staff Part Icon System ────────────────────────────────────────────
+	# Unique pixel-art SVG icons for all passives, buffs, and staff parts.
 	# Uses the same 16×16 grid and element-color system as spellIcons.js.
 	PASSIVE_ICON_DATA = {
 		"fire_pyromaniac": "<polygon points=\"5,15 4,10 6,7 7,10 8,5 9,10 10,7 11,10 11,15\" fill=\"currentColor\" opacity=\".75\"/>\n     <polygon points=\"7,9 8,6 9,9 8,12\" fill=\"#fff\" opacity=\".3\"/>",
@@ -106,9 +106,13 @@ func _boot():
 		"quick_hands": "<rect x=\"2\" y=\"7\" width=\"5\" height=\"5\" fill=\"currentColor\" opacity=\".45\" rx=\"1\"/>\n     <rect x=\"2\" y=\"7\" width=\"5\" height=\"5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" rx=\"1\"/>\n     <polygon points=\"6,3 8,6 5,6\" fill=\"currentColor\"/>\n     <rect x=\"9\" y=\"7\" width=\"5\" height=\"5\" fill=\"currentColor\" opacity=\".45\" rx=\"1\"/>\n     <rect x=\"9\" y=\"7\" width=\"5\" height=\"5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" rx=\"1\"/>\n     <polygon points=\"10,3 12,6 9,6\" fill=\"currentColor\"/>\n     <line x1=\"7\" y1=\"4\" x2=\"9\" y2=\"4\" stroke=\"currentColor\" stroke-width=\"1.5\"/>",
 		"survivors_grit": "<path d=\"M3 4 Q3 11 8 14 Q13 11 13 4 Q8 2 3 4Z\" fill=\"currentColor\" opacity=\".3\"/>\n     <path d=\"M3 4 Q3 11 8 14 Q13 11 13 4 Q8 2 3 4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>\n     <line x1=\"5\" y1=\"5\" x2=\"9\" y2=\"11\" stroke=\"currentColor\" stroke-width=\"2\"/>\n     <line x1=\"9\" y1=\"5\" x2=\"7\" y2=\"9\" stroke=\"currentColor\" stroke-width=\"1.5\"/>",
 		"ember_heart": "<path d=\"M8 13 Q3 9 3 7 Q3 4 5.5 4 Q6.5 4 7.5 5.5 Q7.5 4 8 4 Q8.5 4 9 5.5 Q10 4 10.5 4 Q13 4 13 7 Q13 9 8 13Z\" fill=\"currentColor\" opacity=\".5\"/>\n     <path d=\"M8 13 Q3 9 3 7 Q3 4 5.5 4 Q6.5 4 7.5 5.5 Q7.5 4 8 4 Q8.5 4 9 5.5 Q10 4 10.5 4 Q13 4 13 7 Q13 9 8 13Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\"/>\n     <polygon points=\"8,5 7,8 9,8 7,12\" fill=\"currentColor\" opacity=\".9\"/>",
-		"storm_core_artifact": "<circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/>\n     <circle cx=\"8\" cy=\"8\" r=\"3\" fill=\"currentColor\" opacity=\".3\"/>\n     <path d=\"M8 2 Q14 6 12 12 Q8 15 4 12 Q1 8 4 3 Q6 1 8 2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" opacity=\".55\"/>\n     <polygon points=\"9,5 7,8 9,8 7,11\" fill=\"currentColor\"/>",
+		"storm_core_part": "<circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/>\n     <circle cx=\"8\" cy=\"8\" r=\"3\" fill=\"currentColor\" opacity=\".3\"/>\n     <path d=\"M8 2 Q14 6 12 12 Q8 15 4 12 Q1 8 4 3 Q6 1 8 2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" opacity=\".55\"/>\n     <polygon points=\"9,5 7,8 9,8 7,11\" fill=\"currentColor\"/>",
 		"iron_skin": "<polygon points=\"8,2 12,5 12,11 8,14 4,11 4,5\" fill=\"currentColor\" opacity=\".35\"/>\n     <polygon points=\"8,2 12,5 12,11 8,14 4,11 4,5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>\n     <line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"14\" stroke=\"currentColor\" stroke-width=\"1\" opacity=\".5\"/>\n     <line x1=\"4\" y1=\"5\" x2=\"12\" y2=\"11\" stroke=\"currentColor\" stroke-width=\"1\" opacity=\".5\"/>\n     <line x1=\"12\" y1=\"5\" x2=\"4\" y2=\"11\" stroke=\"currentColor\" stroke-width=\"1\" opacity=\".5\"/>",
 		"warlords_banner": "<line x1=\"4\" y1=\"1\" x2=\"4\" y2=\"15\" stroke=\"currentColor\" stroke-width=\"2\"/>\n     <polygon points=\"4,2 14,5 4,9\" fill=\"currentColor\" opacity=\".75\"/>\n     <line x1=\"2\" y1=\"14\" x2=\"8\" y2=\"14\" stroke=\"currentColor\" stroke-width=\"2\"/>",
+		"bulwark": "<rect x=\"2\" y=\"5\" width=\"3\" height=\"9\" fill=\"currentColor\" opacity=\".8\"/>\n     <rect x=\"11\" y=\"5\" width=\"3\" height=\"9\" fill=\"currentColor\" opacity=\".8\"/>\n     <rect x=\"5\" y=\"7\" width=\"6\" height=\"7\" fill=\"currentColor\" opacity=\".4\"/>\n     <rect x=\"2\" y=\"2\" width=\"1\" height=\"3\" fill=\"currentColor\"/>\n     <rect x=\"4\" y=\"2\" width=\"1\" height=\"3\" fill=\"currentColor\"/>\n     <rect x=\"11\" y=\"2\" width=\"1\" height=\"3\" fill=\"currentColor\"/>\n     <rect x=\"13\" y=\"2\" width=\"1\" height=\"3\" fill=\"currentColor\"/>\n     <rect x=\"7\" y=\"10\" width=\"2\" height=\"4\" fill=\"#000\" opacity=\".5\"/>",
+		"loaded_dice": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" fill=\"currentColor\" opacity=\".35\"/>\n     <rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/>\n     <rect x=\"5\" y=\"5\" width=\"2\" height=\"2\" fill=\"currentColor\"/>\n     <rect x=\"9\" y=\"5\" width=\"2\" height=\"2\" fill=\"currentColor\"/>\n     <rect x=\"7\" y=\"7\" width=\"2\" height=\"2\" fill=\"currentColor\"/>\n     <rect x=\"5\" y=\"9\" width=\"2\" height=\"2\" fill=\"currentColor\"/>\n     <rect x=\"9\" y=\"9\" width=\"2\" height=\"2\" fill=\"currentColor\"/>",
+		"scavenger": "<polygon points=\"5,6 11,6 14,13 2,13\" fill=\"currentColor\" opacity=\".55\"/>\n     <polygon points=\"5,6 11,6 14,13 2,13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\"/>\n     <rect x=\"5\" y=\"4\" width=\"6\" height=\"2\" fill=\"currentColor\"/>\n     <polygon points=\"6,4 10,4 12,1 4,1\" fill=\"currentColor\" opacity=\".7\"/>",
+		"keen_eye": "<polygon points=\"1,8 5,4 11,4 15,8 11,12 5,12\" fill=\"currentColor\" opacity=\".3\"/>\n     <polygon points=\"1,8 5,4 11,4 15,8 11,12 5,12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/>\n     <circle cx=\"8\" cy=\"8\" r=\"3\" fill=\"currentColor\"/>\n     <rect x=\"7\" y=\"7\" width=\"1\" height=\"1\" fill=\"#fff\"/>",
 	}
 
 # ── Public render function ─────────────────────────────────────────────────
@@ -117,7 +121,10 @@ func passiveIconSVG(passive = null, size = null):
 	# Determine color: element passives use element color, else gold
 	var elemColor = (JS.idx(SpellIcons._ELEM_COLOR, passive.get("element")) if JS.t(SpellIcons._ELEM_COLOR) else SpellIcons._ELEM_COLOR)
 	var color = JS.or_(elemColor, "#c8a060")
-	# Key lookup: artifacts use their own id, passives use id
-	var key = ("storm_core_artifact" if passive.get("id") == "storm_core" else passive.id)
-	var inner = JS.or_(JS.idx(PASSIVE_ICON_DATA, key), "<circle cx=\"8\" cy=\"8\" r=\"5\" fill=\"currentColor\" opacity=\".6\"/>")
+	var inner = JS.or_(JS.idx(PASSIVE_ICON_DATA, passive.id), "<circle cx=\"8\" cy=\"8\" r=\"5\" fill=\"currentColor\" opacity=\".6\"/>")
 	return "<svg viewBox=\"0 0 16 16\" width=\"" + JS.s(size) + "\" height=\"" + JS.s(size) + "\" style=\"color:" + color + ";display:block\" shape-rendering=\"crispEdges\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">" + inner + "</svg>"
+
+# Icon of a staff part, in its color. The Storm Core part shares its id with a passive.
+func partIconSVG(id = null, size = null):
+	var inner = JS.or_(JS.idx(PASSIVE_ICON_DATA, ("storm_core_part" if JS.eq(id, "storm_core") else id)), "")
+	return "<svg viewBox=\"0 0 16 16\" width=\"" + JS.s(size) + "\" height=\"" + JS.s(size) + "\" style=\"color:" + JS.s(JS.idx(Staffs.STAFF_COLORS, JS.idx(Staffs.STAFF_PARTS, id).get("color")).get("hex")) + ";display:inline-block;vertical-align:middle\" shape-rendering=\"crispEdges\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">" + inner + "</svg>"

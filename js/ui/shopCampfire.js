@@ -72,6 +72,14 @@ function enterCampfire(){
         opt.apply();
         if (descEl) descEl.textContent = '';
         cont.innerHTML = '';
+        if (staffIs('old')) {
+          const swapBtn = document.createElement('button');
+          swapBtn.className = 'btn-main camp-staff-btn';
+          swapBtn.style.width = '220px';
+          swapBtn.textContent = 'Swap a Staff Part';
+          swapBtn.onclick = () => showStaffSwap(() => { swapBtn.remove(); });
+          cont.appendChild(swapBtn);
+        }
         const leaveBtn = document.createElement('button');
         leaveBtn.className = 'btn-main';
         leaveBtn.style.width = '220px';

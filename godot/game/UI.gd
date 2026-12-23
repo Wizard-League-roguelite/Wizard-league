@@ -425,6 +425,7 @@ func restartToSelect():
 		"_blockStart": 0,
 		"_extraStartSpell": false,
 		"_rerolls": 0,
+		"_staff": null,
 	}])
 	JS.assign(State.combat, [{
 		"enemies": [],

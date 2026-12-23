@@ -251,7 +251,7 @@ func rollSpellRarity():
 	# Radiant: 2% base → up to 12% at max talent
 	var radiantChance = (JS.or_(State.player.get("_rarityChanceRadiant"), 0)) + 0.02
 	var blazingChance = (JS.or_(State.player.get("_rarityChanceBlazing"), 0)) + 0.04
-	var kindledChance = (JS.or_(State.player.get("_rarityChanceKindled"), 0)) + 0.08
+	var kindledChance = ((JS.or_(State.player.get("_rarityChanceKindled"), 0)) + 0.08) + Staffs.fittedValue("keen_eye")
 	if r < radiantChance:
 		return "radiant"
 	if r < (radiantChance + blazingChance):

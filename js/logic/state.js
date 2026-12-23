@@ -21,12 +21,9 @@ const player = {
   _hasteStart: false,
   _blockStart: 0,
   _extraStartSpell: false,
-  _rhythmStar: -1,
-  _quickHandsStar: -1,
-  _gritHealOnRevive: 0,
   _healBonus: 0,
   basicDmgFlat: 0,
-  _bannerStar: -1,
+  _staff: null,       // the staff in use this run (see staffs.js)
   // ── Spellbook system ──
   spellbooks: [],       // array of spellbook objects
   activeBookIdx: 0,     // which book is active
@@ -439,8 +436,3 @@ let _zoneIntroPlayed = false;   // true after zone intro animation has played
 let gymSkips = 0;               // times player skipped gym this zone (resets per gym)
 let gymDefeated = false;        // true when ALL 8 gyms are beaten
 let pendingLevelUps=[];
-
-// Artifact-related run fields (reset each run, populated by applyArtifactBonuses)
-// These live on player so they're cleared by beginRun's Object.assign
-
-

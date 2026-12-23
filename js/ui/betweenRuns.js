@@ -2,6 +2,7 @@
 // ─── BETWEEN-RUNS LOBBY — last run summary, history, wizard/book/talent tabs ──
 
 function showBetweenRuns() {
+  player._staff = null; // the run is over: show the staff being built in the lobby
   stopLobbyMap();
   showScreen('between-runs-screen');
   const slotData = getActiveSlotData ? getActiveSlotData() : {};
@@ -13,6 +14,11 @@ function showBetweenRuns() {
 
 function lobbyStartRun() {
   stopLobbyMap();
+  if (isNewGamePlus()) showStaffChoice(_lobbyToElementSelect);
+  else _lobbyToElementSelect();
+}
+
+function _lobbyToElementSelect() {
   const slotData = getActiveSlotData();
   if (slotData.wizardBuild && typeof _wizBuild !== 'undefined') {
     _wizBuild = Object.assign({...WIZ_DEFAULTS}, slotData.wizardBuild);
@@ -80,10 +86,6 @@ function switchBrunTab(tab, btnEl) {
         <div class="brun-hist-date">${r.date||''}</div>
       </div>`).join('');
 
-  } else if (tab === 'artifacts') {
-    markArtifactsSeen();
-    renderArtifactVaultTab(content, meta);
-
   } else if (tab === 'talents') {
     renderKnowledgeTreeTab(content, meta);
   } else if (tab === 'books') {
@@ -91,126 +93,12 @@ function switchBrunTab(tab, btnEl) {
   }
 }
 
-// ── Artifact Vault Tab ────────────────────────────────────────────────────────
-
-function _artifactCardHTML(a, meta, onEquip, onUnequip) {
-  const def = (typeof ARTIFACT_CATALOGUE !== 'undefined') ? ARTIFACT_CATALOGUE[a.id] : null;
-  if (!def) return '';
-  const activeId = meta.activeArtifactId;
-  const isActive = a.id === activeId;
-  const star = a.star || 0;
-  const sColor = ['#888','#c8a030','#e8d060','#00ccff'][Math.min(star, 3)];
-  const prog = star < 3 ? `${a.roomsUsed||0}/25 rooms` : 'MAX ★★★';
-  const pips = Array.from({length:3}, (_,i) =>
-    `<span class="kt-level-pip${i < star ? ' filled' : ''}"></span>`
-  ).join('');
-  const stateClass = isActive ? 'kt-card-equipped' : 'kt-card-unlocked';
-  const equipBtn = isActive
-    ? `<button class="kt-action-btn kt-btn-equipped" onclick="${onUnequip}">✓ Active</button>`
-    : `<button class="kt-action-btn kt-btn-equip can-afford" onclick="${onEquip}">Bring Along</button>`;
-  return `<div class="kt-card ${stateClass}">
-    <div class="kt-card-top-row">
-      <span class="kt-card-tag${isActive?' kt-tag-equipped':''}">Artifact</span>
-      <span class="kt-card-phoros-tag${isActive?' kt-phoros-equipped':''}" style="color:${sColor};font-size:.58rem;">${star>0?'★'.repeat(star):'—'}</span>
-    </div>
-    <div class="kt-card-art">${def.emoji}</div>
-    <div class="kt-card-name">${def.name}${isActive?'<div style="font-size:.4rem;color:#70a030;letter-spacing:.06em;font-family:Cinzel,serif;margin-top:2px;">✦ ACTIVE</div>':''}</div>
-    <div class="kt-card-hint">${def.desc[star]}</div>
-    <div class="kt-card-footer">
-      <div class="kt-level-section">
-        <div class="kt-level-pips">${pips}</div>
-        <div style="font-size:.42rem;color:#5a4a28;margin-top:2px;">${prog}</div>
-      </div>
-      ${equipBtn}
-    </div>
-  </div>`;
-}
-
-function renderArtifactVaultTab(content, meta, refreshFn) {
-  const refresh = refreshFn || `switchBrunTab('artifacts')`;
-  if (!meta.artifacts || !meta.artifacts.length) {
-    content.innerHTML = '<div class="brun-empty">No artifacts yet — defeat a Gym Leader to have a chance at one!</div>';
-    return;
-  }
-  const header = `<div style="font-size:.6rem;color:#4a3820;text-align:center;margin-bottom:.9rem;line-height:1.5;">
-    Bring one artifact per run — it earns stars after every 25 rooms.
-  </div>`;
-  const cards = meta.artifacts.map(a =>
-    _artifactCardHTML(a, meta,
-      `equipArtifact('${a.id}');${refresh}`,
-      `unequipArtifact();${refresh}`)
-  ).join('');
-  content.innerHTML = header + `<div class="kt-card-grid">${cards}</div>`;
-}
-
-// ── Between-zone artifact swap (Hades-style) ──────────────────────────────────
-
-function showArtifactSwapOverlay(onContinue) {
-  const meta = getMeta();
-  const artifacts = meta.artifacts || [];
-
-  const overlay = document.createElement('div');
-  overlay.id = 'artifact-swap-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:8500;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem;';
-
-  const panel = document.createElement('div');
-  panel.style.cssText = 'background:#0d0b07;border:2px solid #3a2810;border-radius:10px;padding:1.2rem 1.4rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;';
-
-  function rebuild() {
-    const m = getMeta();
-    const arts = m.artifacts || [];
-    const cards = arts.map(a =>
-      _artifactCardHTML(a, m,
-        `_artSwapEquip('${a.id}')`,
-        `_artSwapEquip('${a.id}')`)
-    ).join('');
-
-    const activeId = m.activeArtifactId;
-    const activeDef = activeId && ARTIFACT_CATALOGUE[activeId];
-    const activeLine = activeDef
-      ? `<div style="font-size:.58rem;color:#70a030;margin-top:.3rem;">Currently carrying: ${activeDef.emoji} ${activeDef.name}</div>`
-      : `<div style="font-size:.58rem;color:#5a4a30;margin-top:.3rem;">No artifact equipped.</div>`;
-
-    panel.innerHTML = `
-      <div style="font-family:'Cinzel',serif;font-size:.95rem;color:#c8a060;text-align:center;letter-spacing:.1em;margin-bottom:.3rem;">Zone Complete</div>
-      <div style="font-size:.6rem;color:#6a5040;text-align:center;margin-bottom:.2rem;">Swap your artifact before the next zone.</div>
-      ${activeLine}
-      <div style="margin:.9rem 0;border-top:1px solid #2a1a0a;"></div>
-      <div class="kt-card-grid" id="art-swap-grid">${cards}</div>
-      <div style="margin-top:1.1rem;text-align:center;">
-        <button onclick="_artSwapContinue()" style="background:#0f0d1a;border:2px solid #5a40aa;color:#9a70ee;padding:.55rem 2.5rem;font-family:'Cinzel',serif;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;border-radius:7px;cursor:pointer;">Continue →</button>
-      </div>`;
-  }
-
-  window._artSwapEquip = function(id) {
-    equipArtifact(id);
-    rebuild();
-  };
-
-  window._artSwapContinue = function() {
-    overlay.remove();
-    delete window._artSwapEquip;
-    delete window._artSwapContinue;
-    if (onContinue) onContinue();
-    else if (typeof showMap === 'function') showMap();
-  };
-
-  rebuild();
-  overlay.appendChild(panel);
-  document.body.appendChild(overlay);
-}
-
-// Called by the post-battle-loot continue button
+// Called by the post-battle-loot continue button. The staff can be changed between zones.
 function pblContinue() {
-  const meta = getMeta();
-  const artifacts = meta.artifacts || [];
-  if (window._lastBattleWasGym && artifacts.length >= 2) {
-    window._lastBattleWasGym = false;
-    showArtifactSwapOverlay();
-  } else {
-    window._lastBattleWasGym = false;
-    if (typeof showMap === 'function') showMap();
-  }
+  const wasGym = window._lastBattleWasGym;
+  window._lastBattleWasGym = false;
+  if (wasGym) showStaffRefit(showMap);
+  else showMap();
 }
 
 function _bookSlotPips(current, max) {

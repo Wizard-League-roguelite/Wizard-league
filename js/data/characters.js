@@ -246,7 +246,7 @@ function getWizColorMap() {
   const glowClr  = WIZ_STAFF_GLOWS.find(g => g.id === b.staffGlow)  || WIZ_STAFF_GLOWS[0];
   const eyeClr   = WIZ_EYE_COLORS.find(e => e.id === b.eyeColor)    || WIZ_EYE_COLORS[0];
   const showBeard = b.beardStyle !== 'none';
-  return {
+  return withStaffTints({
     '.': null,
     '1': outClr.p0,
     '2': outClr.p1,
@@ -259,7 +259,7 @@ function getWizColorMap() {
     'w': showBeard ? beardClr.color : null,
     'f': staffClr.color,
     'g': glowClr.color || outClr.p3,
-  };
+  });
 }
 
 function showCharacterScreen() {
@@ -407,17 +407,11 @@ function _renderWizPreview() {
   ctx.fillRect(0, H - 28, W, 1);
 
   // Get sprite rows based on archetype
-  const rows = {
-    battlemage: typeof SPRITE_CHAR_WARRIOR !== 'undefined' ? SPRITE_CHAR_WARRIOR : null,
-    hexblade:   typeof SPRITE_CHAR_ROGUE   !== 'undefined' ? SPRITE_CHAR_ROGUE   : null,
-    arcanist:   typeof SPRITE_CHAR_MAGE    !== 'undefined' ? SPRITE_CHAR_MAGE    : null,
-  }[b.archetype] || SPRITE_CHAR_WARRIOR;
-
-  if (!rows) return;
+  const rows = getPlayerCharSprite(b.archetype);
 
   // Build full custom color map — overrides charToColor for every character
   const showBeard = b.beardStyle !== 'none';
-  const customColorMap = {
+  const customColorMap = withStaffTints({
     '.': null,
     '1': outClr.p0,
     '2': outClr.p1,
@@ -430,7 +424,7 @@ function _renderWizPreview() {
     'w': showBeard ? beardClr.color : null,  // null = transparent (no beard)
     'f': staffClr.color,
     'g': glowClr.color,
-  };
+  });
 
   // Draw sprite using custom color map
   const scale = 4;

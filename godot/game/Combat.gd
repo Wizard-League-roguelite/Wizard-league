@@ -285,7 +285,7 @@ func startRound():
 	State.combat.turnInBattle += 1
 	State.combat.actionQueue = []
 	State.combat._aoPriorityShift = 0
-	State.combat.actionsLeft = Helpers.actionsPerTurnFor("player") + Artifacts.artifactExtraActions()
+	State.combat.actionsLeft = Helpers.actionsPerTurnFor("player") + Staffs.staffExtraActions()
 	# ── Air: Slipstream talent — bonus action every N turns ──
 	if ((JS.eq(State.playerElement, "Air") and JS.t(State.player.get("_slipstreamInterval"))) and (JS.mod(State.combat.get("turnInBattle"), State.player.get("_slipstreamInterval"))) == 0):
 		State.combat.actionsLeft += 1
@@ -1231,13 +1231,16 @@ func endBattle(won = null):
 		UI.log_("⚔ Victory!", "win")
 		if JS.t(State.player.get("_ktRecoveryPct")):
 			Helpers.applyHeal("player", floori(Helpers.maxHPFor("player") * JS.un(State.player.get("_ktRecoveryPct"))), "💊 Recovery")
+		Staffs.staffWinRewards()
 		var goldBase = JS.or_(State.combat.get("totalGold"), 0)
 		var gold = JS.round(goldBase * (1 + (JS.or_(State.player.get("_goldBonus"), 0))))
 		State.player.gold += gold
 		if gold > 0:
 			UI.log_("✦ Gained " + JS.s(gold) + " gold" + (" (" + JS.s(JS.round(State.player.get("_goldBonus") * 100)) + "% bonus)" if State.player.get("_goldBonus") > 0 else "") + ".", "item")
 		_lootItemId[0] = null
-		if JS.random() < Constants.ITEM_DROP_CHANCE:
+		var staffLoot = {"won": null, "offer": [], "reward": "", "news": []}
+		# staff parts for the loot screen
+		if JS.random() < (Constants.ITEM_DROP_CHANCE + Staffs.fittedValue("scavenger")):
 			_lootItemId[0] = JS.idx(Items.ITEM_DROP_POOL, floori(JS.random() * len(Items.ITEM_DROP_POOL)))
 			Spells.addItem(_lootItemId[0])
 			UI.log_("✦ Item dropped: " + JS.s(JS.idx(Items.ITEM_CATALOGUE, _lootItemId[0]).get("emoji")) + " " + JS.s(JS.idx(Items.ITEM_CATALOGUE, _lootItemId[0]).get("name")) + "!", "item")
@@ -1255,12 +1258,7 @@ func endBattle(won = null):
 			var gymIdx = State.currentGymIdx
 			if JS.t(beatenGym):
 				UI.log_("🏆 Gym " + JS.s(JS.add(State.currentGymIdx, 1)) + " — " + JS.s(beatenGym.get("name")) + " defeated!", "win")
-			# Artifact discovery (65% chance)
-			var newArt = Artifacts.onGymDefeated(gymIdx)
-			if JS.t(newArt):
-				var def = JS.idx(Artifacts.ARTIFACT_CATALOGUE, newArt.id)
-				if JS.t(def):
-					UI.log_("🏺 Artifact Discovered: " + JS.s(def.get("emoji")) + " " + JS.s(def.get("name")) + " — check the Vault!", "item")
+			staffLoot.news = Artifacts.onGymDefeated(gymIdx)
 			var _beatenGymIdx = State.currentGymIdx
 			# capture before advancing
 			# Gauntlet boss victory — not a zone gym
@@ -1274,8 +1272,13 @@ func endBattle(won = null):
 					# Next gauntlet boss
 					JS.setTimeout(BattleLoad._loadGauntletBoss, 1400)
 				return
+			staffLoot.reward = "gym" + JS.s(gymIdx)
+			if (not JS.t(Constants.sandboxMode) and not Staffs.staffRewardTaken(staffLoot.get("reward"))):
+				staffLoot.offer = Staffs.gymPartOffer()
 			Helpers.advanceToNextGym()
 			# resets zoneBattleCount and gymSkips
+			if not JS.t(State.gymDefeated):
+				Staffs.staffZoneStart()
 			# After the final zone gym — arm the gauntlet sequence.
 			# showMap() will detect gymDefeated and redirect into the gauntlet after rewards.
 			# Non-sandbox: 3 released-element gyms (indices 0-2) → Game Master (GAUNTLET_ROSTER index 2).
@@ -1300,24 +1303,20 @@ func endBattle(won = null):
 			State.zoneBattleCount += 1
 			# track progress through this gym's zone
 			Artifacts.checkBattleRecord()
-		# Warlord's Banner reward on every win
-		Artifacts.applyBannerReward()
-		# Increment active artifact room counter for non-gym battles
-		if not isGym:
-			var artUpgrade = Artifacts.incrementArtifactRooms()
-			if JS.t(artUpgrade):
-				var def = JS.idx(Artifacts.ARTIFACT_CATALOGUE, artUpgrade.id)
-				if JS.t(def):
-					UI.log_("🏺 " + JS.s(def.get("emoji")) + " " + JS.s(def.get("name")) + " " + "★".repeat(artUpgrade.get("star")) + " — Artifact leveled up!", "item")
+		# Beating a wizard who carries a staff wins their part
+		if JS.t(State.combat.get("_staffPart")):
+			staffLoot.won = Staffs.takeStaffReward("zone" + JS.s(State.currentGymIdx), State.combat.get("_staffPart"))
+			if JS.t(staffLoot.get("won")):
+				UI.log_("🪄 Staff part won: " + JS.s(JS.idx(Staffs.STAFF_PARTS, State.combat.get("_staffPart")).get("name")) + "!", "item")
 		var _fn39 = func():
-			BattleReward.showPostBattleLoot(isGym, JS.or_(State.combat.get("_isSpellBattle"), false), isRival, gold, _lootItemId[0])
+			BattleReward.showPostBattleLoot(isGym, JS.or_(State.combat.get("_isSpellBattle"), false), isRival, gold, _lootItemId[0], staffLoot)
 		JS.setTimeout(_fn39, 900)
 	else:
 		if State.player.get("revives") > 0:
 			State.player.revives -= 1
 			var revivePct = min(1.0, 0.75 + (JS.or_(State.player.get("_talentReviveBonus"), 0)))
 			var reviveHP = floori(Helpers.maxHPFor("player") * revivePct)
-			State.player.hp = reviveHP + (JS.or_(State.player.get("_gritHealOnRevive"), 0))
+			State.player.hp = reviveHP + Staffs.staffReviveHeal()
 			State.player.hp = min(State.player.get("hp"), Helpers.maxHPFor("player"))
 			# Clear all negative debuffs on revive
 			State.status.get("player").burnStacks = 0

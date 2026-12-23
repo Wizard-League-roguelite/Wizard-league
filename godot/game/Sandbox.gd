@@ -19,8 +19,7 @@ func sandboxSkipBattle():
 	State.zoneBattleCount += 1
 	State._runRoomsCompleted = (JS.or_(State._runRoomsCompleted, 0)) + 1
 	UI.log_("⚡ Sandbox: battle skipped (treated as win). +" + JS.s(gold) + " gold.", "system")
-	Artifacts.applyBannerReward()
-	Artifacts.incrementArtifactRooms()
+	Staffs.staffWinRewards()
 	var _fn1 = func():
 		BattleReward.showBattleRewardScreen(false, JS.or_(State.combat.get("_isSpellBattle"), false), false)
 	JS.setTimeout(_fn1, 400)

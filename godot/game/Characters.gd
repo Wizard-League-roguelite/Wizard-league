@@ -278,7 +278,7 @@ func getWizColorMap():
 	var glowClr = JS.or_(JS.find(WIZ_STAFF_GLOWS, func(g = null): return JS.eq(g.id, b.get("staffGlow"))), JS.idx(WIZ_STAFF_GLOWS, 0))
 	var eyeClr = JS.or_(JS.find(WIZ_EYE_COLORS, func(e = null): return JS.eq(e.id, b.get("eyeColor"))), JS.idx(WIZ_EYE_COLORS, 0))
 	var showBeard = not JS.eq(b.get("beardStyle"), "none")
-	return {
+	return Staffs.withStaffTints({
 		".": null,
 		"1": outClr.get("p0"),
 		"2": outClr.get("p1"),
@@ -291,7 +291,7 @@ func getWizColorMap():
 		"w": (beardClr.get("color") if showBeard else null),
 		"f": staffClr.get("color"),
 		"g": JS.or_(glowClr.get("color"), outClr.get("p3")),
-	}
+	})
 
 func showCharacterScreen():
 	var slotData = Main.getActiveSlotData()
@@ -406,16 +406,10 @@ func _renderWizPreview():
 	ctx.fillStyle = "rgba(255,255,255,0.04)"
 	ctx.fillRect(0, H - 28, W, 1)
 	# Get sprite rows based on archetype
-	var rows = JS.or_(JS.idx({
-		"battlemage": SpriteData.SPRITE_CHAR_WARRIOR,
-		"hexblade": SpriteData.SPRITE_CHAR_ROGUE,
-		"arcanist": SpriteData.SPRITE_CHAR_MAGE,
-	}, b.get("archetype")), SpriteData.SPRITE_CHAR_WARRIOR)
-	if not JS.t(rows):
-		return
+	var rows = Sprites.getPlayerCharSprite(b.get("archetype"))
 	# Build full custom color map — overrides charToColor for every character
 	var showBeard = not JS.eq(b.get("beardStyle"), "none")
-	var customColorMap = {
+	var customColorMap = Staffs.withStaffTints({
 		".": null,
 		"1": outClr.get("p0"),
 		"2": outClr.get("p1"),
@@ -428,7 +422,7 @@ func _renderWizPreview():
 		"w": (beardClr.get("color") if showBeard else null),
 		"f": staffClr.get("color"),
 		"g": glowClr.get("color"),
-	}
+	})
 	# null = transparent (no beard)
 	# Draw sprite using custom color map
 	var scale_ = 4

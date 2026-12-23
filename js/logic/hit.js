@@ -212,6 +212,7 @@ function performHit(attackerSide, defenderSide, pkg){
       const def = Math.max(0, defenseFor(defenderSide));
       if(def > 0) dmg = Math.max(0, dmg - def);
     }
+    if(attackerSide === 'player') dmg = staffFirstHit(dmg, pkg);
 
     // ── Frozen 1.5× damage on Ice hits — consumes 10 stacks and breaks freeze ──
     const defIsFrozen = status[defenderSide].frozen;

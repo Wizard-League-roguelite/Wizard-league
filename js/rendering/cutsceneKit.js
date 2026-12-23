@@ -270,7 +270,7 @@ function _csFigArt(id, el, look, step, bare) {
     if (r < 0 || r >= n || c < 0 || c >= cols) return '.';
     if (step && r === n - 1 && (step === 1 ? c < 10 : c >= 10)) return '.';
     const ch = face[r][c] || '.';
-    return bare && ch === 'f' ? '.' : ch;
+    return bare && 'fABCDEG'.indexOf(ch) >= 0 ? '.' : ch;
   };
   const cv = document.createElement('canvas');
   cv.width = cols * cell; cv.height = n * cell;
