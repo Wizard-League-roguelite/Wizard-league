@@ -25,6 +25,12 @@ var ZN_TIER_H = 130
 var ZN_PAD = 150
 # room under the first stop, for the card about the picked one
 var ZN_SKY_FRAC = 0.13
+# ── Zone map rendering ────────────────────────────────────────────────────────
+# Draw a full-height zone background + cobblestone paths onto the scrollable stage canvas.
+# nodePositions: {id -> {x,y}} so paths can be drawn in terrain space.
+# The land is painted once for each zone and size, then kept. The state of the roads changes with every stop.
+var _znLandOf = null
+var _znLandSize = ""
 
 func _boot():
 	# ── Encounter cards ────────────────────────────────────────────────────────────
@@ -555,37 +561,25 @@ func _pickZoneGraphEnc(zoneEl = null):
 		return JS.merge([JS.idx(crossSingles, floori(JS.random() * len(crossSingles)))])
 	return JS.merge([JS.idx(pool, floori(JS.random() * len(pool)))])
 
-# ── Zone map rendering ────────────────────────────────────────────────────────
-# Draw a full-height zone background + cobblestone paths onto the scrollable stage canvas.
-# nodePositions: {id -> {x,y}} so paths can be drawn in terrain space.
-func _drawZoneBgTall(canvas = null, W = null, H = null, nodePositions = null, edges = null):
-	var ctx = canvas.getContext("2d")
-	if not JS.t(ctx):
+func _drawZoneLand(canvas = null, W = null, H = null, nodePositions = null, edges = null):
+	var size = JS.s(State.currentZoneElement) + "|" + JS.s(W) + "|" + JS.s(H)
+	if (JS.eq(_znLandOf, State._zoneGraph) and JS.eq(_znLandSize, size)):
 		return
-	# Sky fraction matches node positioning so gym always lands in terrain
-	var horizY = JS.round(H * ZN_SKY_FRAC)
-	var tick = JS.mod(JS.dateNow(), 100000)
-	# Reset shared canvas state so the tall canvas gets a clean draw
-	Progression._clouds.clear()
-	Progression._lastCloudTick = 0
-	Progression._starCache = null
-	# Sky, stars, moon, nebulae, clouds
-	Progression._drawNightSky(ctx, W, H, horizY, tick)
-	# Mountains, ground, pools, trees and rocks around the paths
-	if (JS.t(nodePositions) and JS.t(edges)):
-		MapHud.drawMapLand(ctx, W, H, horizY, nodePositions, edges)
-	# Cobblestone paths between nodes — drawn on top of terrain
-	if (JS.t(nodePositions) and JS.t(edges)):
-		for _e7 in JS.iter(edges):
-			var fid = JS.idx(_e7, 0)
-			var tid = JS.idx(_e7, 1)
-			var f = nodePositions[fid]
-			var t = nodePositions[tid]
-			if (not JS.t(f) or not JS.t(t)):
-				continue
-			var c = MapHud.znPathBend(fid, tid, f, t)
-			LobbyMap._drawCobblestonePath(ctx, f.get("x"), f.get("y"), c.get("x"), c.get("y"), t.get("x"), t.get("y"), 13)
-		MapHud.drawPathStates(ctx, nodePositions)
+	_znLandOf = State._zoneGraph
+	_znLandSize = size
+	canvas.width = W
+	canvas.height = H
+	# Sky fraction matches node positioning so the leader's hall always stands on the horizon
+	ZoneLand.drawMapLand(canvas.getContext("2d"), W, H, JS.round(H * ZN_SKY_FRAC), nodePositions, edges)
+
+func _znLayer(stage = null, id = null, z = null):
+	var c = document.getElementById(id)
+	if not JS.t(c):
+		c = document.createElement("canvas")
+		c.id = id
+		c.style.cssText = "position:absolute;top:0;left:0;pointer-events:none;z-index:" + JS.s(z) + ";image-rendering:pixelated;image-rendering:crisp-edges;"
+		stage.insertBefore(c, stage.querySelector(".zn-node"))
+	return c
 
 func _znColToX(col = null, w = null):
 	var margin = w * 0.13
@@ -614,25 +608,22 @@ func drawZoneMap():
 	svg.setAttribute("viewBox", "0 0 " + JS.s(stageW) + " " + JS.s(stageH))
 	svg.setAttribute("width", stageW)
 	svg.setAttribute("height", stageH)
-	# Background art canvas — lives inside the stage so it scrolls with the map
-	var bgC = document.getElementById("zone-bg-canvas")
-	if not JS.t(bgC):
-		bgC = document.createElement("canvas")
-		bgC.id = "zone-bg-canvas"
-		bgC.style.cssText = "position:absolute;top:0;left:0;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges;"
-		stage.insertBefore(bgC, stage.firstChild)
 	# Pre-calculate node pixel positions (needed for both bg paths and node divs)
 	var nodes = JS.idx(State._zoneGraph, "nodes")
 	var edges = JS.idx(State._zoneGraph, "edges")
 	var nodePositions = {}
 	for n in JS.iter(nodes):
 		nodePositions[n.id] = MapHud.znNodePos(n, stageW, stageH)
-	# Background + cobblestone paths (drawn together on one canvas)
-	bgC.width = stageW
-	bgC.height = stageH
-	bgC.style.width = JS.s(stageW) + "px"
-	bgC.style.height = JS.s(stageH) + "px"
-	_drawZoneBgTall(bgC, stageW, stageH, nodePositions, edges)
+	# The land, and over it the state of each road
+	var land = _znLayer(stage, "zone-bg-canvas", 0)
+	var roads = _znLayer(stage, "zone-road-canvas", 0)
+	for c in JS.iter([land, roads]):
+		c.style.width = JS.s(stageW) + "px"
+		c.style.height = JS.s(stageH) + "px"
+	_drawZoneLand(land, stageW, stageH, nodePositions, edges)
+	roads.width = stageW
+	roads.height = stageH
+	MapHud.drawPathStates(roads.getContext("2d"), nodePositions)
 	# SVG is no longer used for edges — clear it
 	svg.innerHTML = ""
 	# Clear old node divs
@@ -647,9 +638,9 @@ func drawZoneMap():
 	MapHud.closeMapCard()
 	# Draw nodes (no emoji wizard — wizard lives on its own animated canvas)
 	for node in JS.iter(nodes):
-		var _d8 = JS.idx(nodePositions, node.id)
-		var x = JS.idx(_d8, "x")
-		var y = JS.idx(_d8, "y")
+		var _d7 = JS.idx(nodePositions, node.id)
+		var x = JS.idx(_d7, "x")
+		var y = JS.idx(_d7, "y")
 		var cfg = _znNodeCfg(node, gym)
 		var el = document.createElement("div")
 		el.className = "zn-node zn-" + JS.s(node.type)
@@ -749,9 +740,9 @@ func _znAvailableIds():
 			if JS.eq(n.get("tier"), 1):
 				s.add(n.id)
 		return s
-	for _e9 in JS.iter(State._zoneGraph.get("edges")):
-		var fid = JS.idx(_e9, 0)
-		var tid = JS.idx(_e9, 1)
+	for _e8 in JS.iter(State._zoneGraph.get("edges")):
+		var fid = JS.idx(_e8, 0)
+		var tid = JS.idx(_e8, 1)
 		if (JS.eq(fid, State._playerNodeId) and not State._completedNodeIds.has(tid)):
 			s.add(tid)
 	return s
@@ -788,26 +779,26 @@ func _playZoneIntroAnim():
 	banner.innerHTML = "Zone " + JS.s(State.currentGymIdx + 1) + (": " + JS.s(gym.get("element")) if JS.t(gym) else "") + "<div class=\"zi-sub\">" + (JS.s(gym.get("name")) + " is waiting" if JS.t(gym) else "") + "</div>"
 	skip[0] = false
 	var wrap_ = overlay.parentElement
-	var _fn10 = func():
+	var _fn9 = func():
 		skip[0] = true
-	var onTap = _fn10
+	var onTap = _fn9
 	wrap_.addEventListener("pointerdown", onTap)
 	# Position at the very top of the stage (gym area), centered
 	banner.style.cssText = "position:absolute;top:" + JS.s(JS.round(vh * 0.46)) + "px;left:0;right:0;\n    text-align:center;padding:1.2rem 1rem;z-index:20;\n    font-family:'Cinzel',serif;font-size:2rem;letter-spacing:.04em;font-weight:700;\n    color:" + JS.s((gym.get("color") if JS.t(gym) else "#c8a060")) + ";text-shadow:0 0 30px " + JS.s((gym.get("color") if JS.t(gym) else "#c8a060")) + "88;\n    background:linear-gradient(90deg,rgba(8,4,10,0) 0%,rgba(8,4,10,.9) 25%,rgba(8,4,10,.9) 75%,rgba(8,4,10,0) 100%);\n    pointer-events:none;opacity:0;transition:opacity .5s;"
 	if JS.t(stage):
 		stage.appendChild(banner)
-	var _fn11 = func():
+	var _fn10 = func():
 		banner.style.opacity = "1"
-	JS.requestAnimationFrame(_fn11)
+	JS.requestAnimationFrame(_fn10)
 	var playerTier = ((JS.orf(JS.find(State._zoneGraph.get("nodes"), func(n = null): return JS.eq(n.id, State._playerNodeId)), func(): return {"tier": 1})).get("tier") if (State._playerNodeId >= 0 and JS.t(State._zoneGraph)) else 1)
 	var playerScroll = max(0, _znTierToY(playerTier, stageH) - MapHud.mapEyeLine(vh))
 	# Hold briefly, then scroll down and fade banner out as scroll completes
-	var _fn13 = func():
+	var _fn12 = func():
 		var t0 = [null]
 		var step_ = [null]
 		t0[0] = null
 		var dur = 3200
-		var _fn12 = func(ts = null):
+		var _fn11 = func(ts = null):
 			if not JS.t(t0[0]):
 				t0[0] = ts
 			var k = (1 if skip[0] else min((ts - t0[0]) / float(dur), 1))
@@ -823,9 +814,9 @@ func _playZoneIntroAnim():
 				wrap_.removeEventListener("pointerdown", onTap)
 				overlay.style.pointerEvents = ""
 				overlay.style.overflowY = "auto"
-		step_[0] = _fn12
+		step_[0] = _fn11
 		JS.requestAnimationFrame(step_[0])
-	JS.setTimeout(_fn13, 1100)
+	JS.setTimeout(_fn12, 1100)
 
 func _startNodeEncounter(nodeId = null):
 	var node = (JS.find(State._zoneGraph.get("nodes"), func(n = null): return JS.eq(n.id, nodeId)) if JS.t(State._zoneGraph) else State._zoneGraph)
@@ -836,7 +827,7 @@ func _startNodeEncounter(nodeId = null):
 	if JS.t(overlay):
 		overlay.style.pointerEvents = "none"
 	_znTravelling = true
-	var _fn14 = func():
+	var _fn13 = func():
 		_znTravelling = false
 		State._pendingNodeId = nodeId
 		if JS.t(overlay):
@@ -852,7 +843,7 @@ func _startNodeEncounter(nodeId = null):
 				GymRival.showRivalIntro()
 			"gym":
 				GymRival.showGymIntro(Helpers.gymIsForced())
-	_animTravelToNode(nodeId, _fn14)
+	_animTravelToNode(nodeId, _fn13)
 
 func _animTravelToNode(nodeId = null, cb = null):
 	var t0 = [null]
@@ -889,7 +880,7 @@ func _animTravelToNode(nodeId = null, cb = null):
 	var TRAVEL_MS = 700
 	t0[0] = null
 	var ease_ = func(p = null): return ((2 * p) * p if p < 0.5 else (-1) + ((4 - (2 * p)) * p))
-	var _fn15 = func(ts = null):
+	var _fn14 = func(ts = null):
 		if not JS.t(t0[0]):
 			t0[0] = ts
 		var p = min((ts - t0[0]) / float(TRAVEL_MS), 1)
@@ -903,7 +894,7 @@ func _animTravelToNode(nodeId = null, cb = null):
 			JS.requestAnimationFrame(step_[0])
 		else:
 			cb.call()
-	step_[0] = _fn15
+	step_[0] = _fn14
 	JS.requestAnimationFrame(step_[0])
 
 # ── Wizard sprite canvas (animated pixel player above current/travelling node) ─
@@ -944,6 +935,9 @@ func _znTickWizard():
 	var ctx = wc.getContext("2d")
 	ctx.clearRect(0, 0, W, H)
 	MapHud.drawPathLights(ctx, W, H)
+	var view = document.getElementById("zone-map-overlay")
+	if JS.t(view):
+		ZoneArt.drawZoneAir(ctx, State.currentZoneElement, W, view.clientHeight, view.scrollTop, ZoneLand.mapCell(W), JS.now() / 1000.0, (18 if W < 700 else 34))
 	if (JS.t(_znWizardX) or JS.t(_znWizardY)):
 		Progression._drawMapPlayer(ctx, _znWizardX, _znWizardY, JS.dateNow())
 	_znWizardRaf = JS.requestAnimationFrame(_znTickWizard)
