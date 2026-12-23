@@ -642,7 +642,7 @@ function _libRenderMechanics(cont) {
     + 'The Perennial passive replants 1 stack of any bloomed seed with a 3-turn timer. Deep Roots passive reduces a target\'s seed timers by 1 every 3rd time you apply Root to it. Patient Bloom adds 1 turn to every timer, but Damage, Root and Armor Seeds bloom 30% stronger and Silence lasts 1 turn longer.',
     '#50a050');
   _guideEntry(cont, '🤫 Silence',
-    'A silenced enemy cannot use abilities for the duration. It can still use basic attacks and items, and Gym Bosses can still charge and enrage. Silence comes from Silence Seeds and wears off 1 turn at a time. Turns from several Seeds add up.',
+    'A silenced enemy cannot use abilities for the duration. It can still use basic attacks and items, and leaders can still charge and enrage. Silence comes from Silence Seeds and wears off 1 turn at a time. Turns from several Seeds add up.',
     '#a050a0');
 
   _guideSection(cont, 'Fire Melt', '🔩');
@@ -659,9 +659,9 @@ function _libRenderMechanics(cont) {
 
 function _libRenderCombat(cont) {
   _guideSection(cont, 'Run Structure', '🗺️');
-  _guideEntry(cont, 'Zones & Gyms',
-    'A run progresses through zones, each ending with a <b>Gym Boss</b>. Within each zone you fight a series of regular battles before reaching the gym.<br>'
-    + 'Enemies get progressively harder each zone: HP scales by ×1.28 per gym, damage by ×1.22, and elemental power by +4.4 per gym.');
+  _guideEntry(cont, 'Zones & Badge Trials',
+    'A run progresses through zones, each ending with a <b>Badge Trial</b> against its leader. Within each zone you fight a series of regular battles before reaching the trial.<br>'
+    + 'Enemies get progressively harder each zone: HP scales by ×1.28 per zone, damage by ×1.22, and elemental power by +4.4 per zone.');
   _guideEntry(cont, 'Starting a Run',
     'At the start of each run you pick your <b>element</b>. Your first reward after battle 1 is always a <b>primary spell</b> — your starting move. You begin with only that one spell.',
     '#c8a060');
@@ -676,11 +676,11 @@ function _libRenderCombat(cont) {
     + '<b style="color:#c8a060;">Incantation</b> — upgrade one spell you already own to the next level.<br>'
     + '<b style="color:#888;">Minor</b> — small stat boost (gold, HP heal, ATK, etc.).<br>'
     + '<b style="color:#c8a060;">Major</b> — significant boost (large heal, passive stat, etc.).<br>'
-    + 'Reward chances per non-gym battle: 20% Spell · 30% Incantation · 30% Minor · 20% Major.');
+    + 'Reward chances per regular battle: 20% Spell · 30% Incantation · 30% Minor · 20% Major.');
   _guideEntry(cont, 'Passive Rewards',
-    'Passives are not earned from regular battles — they come from <b>Gym clears</b> and <b>Rival defeats</b>. You choose from 3 options. Legendary passives can appear with lower probability.');
-  _guideEntry(cont, 'Gym Clear Rewards',
-    'Defeating the Gym Boss gives you: a <b>full HP heal</b>, a passive reward, and bonus gold. The gym\'s element determines what the boss does in combat.',
+    'Passives are not earned from regular battles — they come from <b>Badge Trials</b> and <b>Rival defeats</b>. You choose from 3 options. Legendary passives can appear with lower probability.');
+  _guideEntry(cont, 'Badge Trial Rewards',
+    'Winning a Badge Trial gives you: a <b>full HP heal</b>, a passive reward, and bonus gold. The leader\'s element and build decide what they do in combat.',
     '#c8a060');
 
   _guideSection(cont, 'Combat Turn Order', '⚔️');
@@ -696,8 +696,8 @@ function _libRenderCombat(cont) {
   _guideEntry(cont, 'HP Persists Between Battles',
     'You do <b>not</b> fully heal between regular fights. Manage your HP carefully. Some minor rewards offer small heals, and some spells/passives provide lifesteal or shields.',
     '#cc4444');
-  _guideEntry(cont, 'Gym Clear: Full Heal',
-    'Clearing the Gym Boss <b>fully restores your HP</b>. Plan your pathing to reach the gym before you run out.',
+  _guideEntry(cont, 'Badge Trial: Full Heal',
+    'Winning a Badge Trial <b>fully restores your HP</b>. Plan your pathing to reach the trial before you run out.',
     '#4aaa6a');
 
   _guideSection(cont, 'Zone Effects', '🌍');
@@ -723,7 +723,7 @@ function _libRenderCombat(cont) {
   _guideSection(cont, 'Talent Levels', '⭐');
   _guideEntry(cont, 'Novice → Master',
     'Talent level is set before a run and determines your starting power. Higher talent levels unlock stronger versions of incantation scaling, passive bonuses, and spell base values.<br>'
-    + 'Talents are bought with <b>Phos</b>, earned by surviving battles and clearing gyms across all your runs. You keep Phos permanently between runs.',
+    + 'Talents are bought with <b>Phos</b>, earned by surviving battles and winning Badge Trials across all your runs. You keep Phos permanently between runs.',
     '#c8a060');
 
   _guideSection(cont, 'Spellbooks', '📚');

@@ -152,7 +152,7 @@ func showMap():
 		else:
 			banner.style.display = "none"
 	elif JS.t(State.gymDefeated):
-		banner.innerHTML = "✦ All 8 Gym Leaders defeated."
+		banner.innerHTML = "✦ Every Badge Trial won."
 		banner.style.cssText = "display:block;background:#0a0820;border-color:#4a3a8a;color:#9a7aff;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;"
 	else:
 		banner.style.display = "none"
@@ -372,7 +372,7 @@ func makeGymCard(forced = null):
 	var bHP = Helpers.gymBossDisplayHP()
 	var battlesLeft = Constants.GYM_ZONE_FORCE - State.zoneBattleCount
 	var skipNote = (" (+" + JS.s(State.gymSkips * Constants.GYM_SKIP_BONUS) + " skip HP)" if State.gymSkips > 0 else "")
-	card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:" + JS.s(("#d66969" if JS.t(forced) else gym.get("color"))) + "\">🏛 Gym " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(gym.get("name")) + "</div><div class=\"enc-desc\" style=\"color:" + ("#c86060" if JS.t(forced) else "#888") + "\">" + JS.s(gym.get("element")) + " · HP:" + JS.s(bHP) + skipNote + " · Dmg:" + JS.s(Helpers.gymBossDisplayDmg()) + " · " + ("MUST FIGHT NOW" if JS.t(forced) else "zone battle " + JS.s(State.zoneBattleCount) + "/" + JS.s(Constants.GYM_ZONE_FORCE)) + "</div><div style=\"font-size:.65rem;color:#838383;margin-top:2px;\">" + JS.s(gym.get("signature")) + "</div></div><div class=\"enc-right\" style=\"color:" + JS.s(("#d66969" if JS.t(forced) else gym.get("color"))) + ";font-family:'Cinzel',serif;font-size:.67rem;\">" + ("FORCED" if JS.t(forced) else "BOSS") + "</div>"
+	card.innerHTML = "<div class=\"enc-left\"><div class=\"enc-name\" style=\"color:" + JS.s(("#d66969" if JS.t(forced) else gym.get("color"))) + "\">🏛 Badge Trial " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(gym.get("name")) + "</div><div class=\"enc-desc\" style=\"color:" + ("#c86060" if JS.t(forced) else "#888") + "\">" + JS.s(gym.get("element")) + " · HP:" + JS.s(bHP) + skipNote + " · Dmg:" + JS.s(Helpers.gymBossDisplayDmg()) + " · " + ("MUST FIGHT NOW" if JS.t(forced) else "zone battle " + JS.s(State.zoneBattleCount) + "/" + JS.s(Constants.GYM_ZONE_FORCE)) + "</div><div style=\"font-size:.65rem;color:#838383;margin-top:2px;\">" + JS.s(gym.get("signature")) + "</div></div><div class=\"enc-right\" style=\"color:" + JS.s(("#d66969" if JS.t(forced) else gym.get("color"))) + ";font-family:'Cinzel',serif;font-size:.67rem;\">" + ("FORCED" if JS.t(forced) else "BOSS") + "</div>"
 	card.onclick = func(): return GymRival.showGymIntro(forced)
 	return card
 
@@ -724,7 +724,7 @@ func _znNodeCfg(node = null, gym = null):
 	var zoneColor = (gym.get("color") if JS.t(gym) else "#8c7fc0")
 	match node.type:
 		"gym":
-			return {"iconType": "crown", "label": (gym.get("name") if JS.t(gym) else "Gym Leader"), "color": zoneColor}
+			return {"iconType": "crown", "label": (gym.get("name") if JS.t(gym) else "Badge Trial"), "color": zoneColor}
 		"rival":
 			return {"iconType": "crossed", "label": "Rival", "color": "#9a6aee"}
 		"campfire":

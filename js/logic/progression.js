@@ -170,7 +170,7 @@ function buildMapNodes(encounters, specials, canvasW, canvasH) {
     const gx = Math.round(W * 0.50);
     const gy = Math.round(horizY + (H - horizY) * 0.12); // near horizon, top of foreground
     nodes.push({ x: gx, y: gy,
-      type: 'gym', enc: sp.enc, color: '#c8a060', sprites: [], label: 'Gym',
+      type: 'gym', enc: sp.enc, color: '#c8a060', sprites: [], label: 'Trial',
       pathBias: 'right' });
   });
 

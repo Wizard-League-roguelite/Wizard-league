@@ -112,7 +112,7 @@ function grantRandomLegendary() {
 
   const combined = [...spellPool, ...passivePool];
   if (!combined.length) {
-    log('✦ Gym reward: nothing new to grant (all legendaries owned).', 'win');
+    log('✦ Badge Trial reward: nothing new to grant (all legendaries owned).', 'win');
     return;
   }
 
@@ -146,7 +146,7 @@ function toggleRewardLog(btn) {
 
 // ── POST-BATTLE LOOT SCREEN ──────────────────────────────────────────────────
 const _PBL_REWARD_CFG = {
-  gym:           { emoji:'🏆', label:'Gym Reward',     color:'#d4a0ff' },
+  gym:           { emoji:'🏆', label:'Trial Reward',     color:'#d4a0ff' },
   rival:         { emoji:'🧢', label:'Rival Reward',   color:'#9a6aee' },
   primary_spell: { emoji:'✦',  label:'Starting Spell', color:'#c080ff' },
   spell:         { emoji:'📜', label:'Spell Reward',   color:'#a080ff' },
@@ -324,7 +324,7 @@ function showBattleRewardScreen(isGym, isSpellBattle, isRival) {
                    : isRival ? 'rival'
                    : (combat._chosenRewardType || getZoneRewardType(zoneBattleCount, currentGymIdx));
 
-  if (badge) badge.textContent = isGym ? 'Gym Clear' : isRival ? 'Rival Defeated' : 'Battle ' + battleNumber;
+  if (badge) badge.textContent = isGym ? 'Badge Trial Won' : isRival ? 'Rival Defeated' : 'Battle ' + battleNumber;
 
   if (rewardType === 'gym') { _doGymRewardFlow(); return; }
   if (rewardType === 'rival') { showPassiveChoiceScreen('rival'); return; }
@@ -1023,7 +1023,7 @@ function _applyPickupChoice(passiveId, value){
 
 function showPassiveChoiceScreen(level, forElement=null){
   const badgeText = level === 'rival' ? 'Rival Defeated'
-                  : level === 'gym'   ? 'Gym Clear — New Passive'
+                  : level === 'gym'   ? 'Badge Trial Won — New Passive'
                   : `Level ${level} — New Passive`;
   document.getElementById("pc-level-badge").textContent = badgeText;
   const c=document.getElementById("pc-choices"); c.innerHTML="";

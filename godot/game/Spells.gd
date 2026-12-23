@@ -2123,6 +2123,7 @@ func SPELL_CATALOGUE__short_circuit__execute(s = null):
 		target.hp = max(0, target.get("hp") - selfDmg)
 		if target.get("hp") <= 0:
 			target.alive = false
+			EnemyAbilities.dismissTreants(target)
 			UI.log_("💀 " + JS.s(target.get("name")) + " defeated by own attack!", "win")
 			UI.renderEnemyCards()
 			if (len(Helpers.aliveEnemies()) == 0 and not JS.t(State.combat.get("over"))):

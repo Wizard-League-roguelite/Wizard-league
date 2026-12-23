@@ -320,7 +320,7 @@ const SPELL_EFFECT_GLOSSARY = {
   charge:   { icon:'🔮', name:'Charge',      text:'Plasma abilities spend Charge instead of actions. You gain it when enemies damage you.' },
   treant:   { icon:'🌳', name:'Treant',      text:'An ally that attacks a random enemy every turn. You can have up to 4.' },
   stun:     { icon:'💫', name:'Stun',        text:'A stunned enemy skips its next action. If you are stunned, you skip your next turn.' },
-  silence:  { icon:'🤫', name:'Silence',     text:'A silenced enemy cannot use abilities. It can still use basic attacks and items. Gym Bosses can still charge and enrage.' },
+  silence:  { icon:'🤫', name:'Silence',     text:'A silenced enemy cannot use abilities. It can still use basic attacks and items. Leaders can still charge and enrage.' },
   cleanse:  { icon:'✨', name:'Cleanse',     text:'Removes Burn, Frost, Stun, Root, Shock and Foam from you.' },
   protect:  { icon:'🌀', name:'Protection',  text:'' },
   actions:  { icon:'➕', name:'Actions',     text:'' },

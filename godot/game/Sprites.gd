@@ -9,13 +9,15 @@ var S_SCALE = 3
 var _playerFeet = 0
 # y of the ground under the player
 var _enemyFeet = 0
+var SPRITE_TREANT_FOE = null
 # ═══ MAIN RENDER ══════════════════════════════════════════════════════════════
 var _battleFrame = 0
 # ═══ LOOP ══════════════════════════════════════════════════════════════════════
 var _battleRAF = null
 
 func _boot():
-	pass
+	# Treants on the enemy side stand as tall as a wizard, so the small summon sprite is doubled
+	SPRITE_TREANT_FOE = JS.flat(JS.map(SpriteData.SPRITE_TREANT, SPRITE_TREANT_FOE_2))
 
 # ===== sprites.js =====
 # ─── SPRITES.JS — Pixel art battlefield canvas ────────────────────────────────
@@ -705,6 +707,8 @@ func playerSpritePos(W = null, H = null):
 	return {"x": JS.round((W * 0.05 if W < 700 else W * 0.17)), "y": _playerFeet - sh, "w": sw, "h": sh}
 
 func getEnemySprite(e = null):
+	if (JS.t(e) and JS.t(e.get("isTreant"))):
+		return SPRITE_TREANT_FOE
 	var el = JS.or_((e.get("element") if JS.t(e) else e), "")
 	if (el == "Fire" or el == "Lightning"):
 		return SpriteData.SPRITE_WIZ_A
@@ -1450,5 +1454,9 @@ func initBattleCanvas():
 				UI.renderEnemyCards()
 		arena._battleResizeObserver = JSResizeObserver.new(_fn21)
 		arena.get("_battleResizeObserver").observe(arena)
+
+func SPRITE_TREANT_FOE_2(row = null):
+	var wide = JS.join(JS.arr(JS.split(row, "")).map(func(c = null): return c + c), "")
+	return [wide, wide]
 
 var _sprite_pal_cache := {}

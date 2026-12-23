@@ -1,6 +1,10 @@
 # Seeds — generated from js/logic/seeds.js by tools/js2gd.js
 extends Node
 
+# ─── LEADER SEEDS ────────────────────────────────────────────────────────────
+# The Garden build plants Seeds on the player. They are kept apart from the player's own
+# Seeds, so the player's Seed spells and passives never touch them.
+var LEADER_SEED_TURNS = 3
 
 func _boot():
 	pass
@@ -275,3 +279,60 @@ func _seedStatusSummary(seeds = null):
 		var g = JS.idx(_p0, 1)
 		return JS.s(_seedLabel(t)) + "×" + JS.s(g.get("stacks")) + "(" + JS.s(g.get("minTimer")) + "t)"
 	return JS.join(JS.arr(JS.entries(groups)).map(_fn3), " ")
+
+func _plantLeaderSeed(type_ = null, stacks = null, power = null, timer = null):
+	var _lz4 = func():
+		State.status.get("player").leaderSeeds = []
+		return State.status.get("player").leaderSeeds
+	var seeds = JS.orf(State.status.get("player").get("leaderSeeds"), _lz4)
+	var t = JS.or_(timer, LEADER_SEED_TURNS)
+	var existing = JS.find(seeds, func(s = null): return JS.eq(s.type, type_))
+	if JS.t(existing):
+		existing.stacks += stacks
+	else:
+		seeds.append({"type": type_, "stacks": stacks, "power": power, "timer": t})
+	var now = JS.or_(existing, JS.idx(seeds, len(seeds) - 1))
+	UI.log_("🌱 " + JS.s(_seedLabel(type_)) + " Seed planted on you! (×" + JS.s(now.get("stacks")) + ", blooms in " + JS.s(now.get("timer")) + ")", "enemy")
+
+func _bloomLeaderSeed(seed_ = null):
+	var label = "🌸 " + JS.s(_seedLabel(seed_.type)) + " Seed (×" + JS.s(seed_.get("stacks")) + ")"
+	var wasRooted = (JS.or_(State.status.get("player").get("rootStacks"), 0)) > 0
+	if seed_.get("type") == "damage":
+		Hit.performHit("enemy", "player", {
+			"baseDamage": seed_.get("power") * seed_.get("stacks"),
+			"effects": [],
+			"abilityElement": "Nature",
+			"label": label,
+			"isEnemyAttack": true,
+			"_noAtk": true,
+			"_isReflect": true,
+			"noRecord": true,
+		})
+	else:
+		UI.log_(label + " blooms!", "enemy")
+		Helpers.applyRoot("enemy", "player", 2 * seed_.get("stacks"))
+	if JS.t(State.combat.get("over")):
+		return
+	if (wasRooted and Helpers.leaderHasPassive("nature_thorn_bloom")):
+		Helpers.applyRoot("enemy", "player", 2)
+	if Helpers.leaderHasPassive("nature_rooted_bloom"):
+		Helpers.applyRoot("enemy", "player", seed_.get("stacks"))
+	if Helpers.leaderHasPassive("nature_perennial"):
+		_plantLeaderSeed(seed_.type, 1, seed_.get("power"), LEADER_SEED_TURNS)
+
+# Called once per round
+func _tickLeaderSeeds():
+	var seeds = JS.or_(State.status.get("player").get("leaderSeeds"), [])
+	if not JS.t(len(seeds)):
+		return
+	var idx = JS.findIndex(State.combat.get("enemies"), func(e = null): return (JS.t(e.get("isGym")) and JS.t(e.get("alive"))))
+	if idx < 0:
+		return
+	State.setActiveEnemy(idx)
+	for s in JS.iter(seeds):
+		s.timer -= 1
+	var toBloom = JS.arr(seeds).filter(func(s = null): return s.get("timer") <= 0)
+	State.status.get("player").leaderSeeds = JS.arr(seeds).filter(func(s = null): return s.get("timer") > 0)
+	for seed_ in JS.iter(toBloom):
+		if not JS.t(State.combat.get("over")):
+			_bloomLeaderSeed(seed_)

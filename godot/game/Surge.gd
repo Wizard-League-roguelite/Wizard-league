@@ -1,6 +1,10 @@
 # Surge — generated from js/logic/surge.js by tools/js2gd.js
 extends Node
 
+# ─── LEADER SURGE ────────────────────────────────────────────────────────────
+# The Surge build loads one Surge onto the player. It goes off once the player has taken
+# LEADER_SURGE_HP_SHARE of their maximum health in hits. Effect ticks (Burn, Frost) don't count.
+var LEADER_SURGE_HP_SHARE = 0.35
 
 func _boot():
 	pass
@@ -221,3 +225,58 @@ func _tickSurgeBuilds():
 	# Restore active enemy
 	if not JS.t(State.combat.get("over")):
 		State.setActiveEnemy(State.combat.get("targetIdx"))
+
+func leaderSurgeThreshold():
+	return JS.round(Helpers.maxHPFor("player") * LEADER_SURGE_HP_SHARE)
+
+func _loadLeaderSurge(value = null):
+	var s = State.status.get("player")
+	if s.get("leaderSurge") > 0:
+		UI.log_("⚡ Your Surge holds at " + JS.s(s.get("leaderSurge")) + ".", "status")
+		return
+	s.leaderSurge = value
+	s.leaderSurgeMeter = 0
+	UI.log_("⚡ A " + JS.s(value) + " damage Surge is loaded onto you! It goes off after you take " + JS.s(leaderSurgeThreshold()) + " damage.", "enemy")
+
+func _chargeLeaderSurge(dmg = null):
+	var s = State.status.get("player")
+	if (not (s.get("leaderSurge") > 0) or dmg <= 0):
+		return
+	s.leaderSurgeMeter = (JS.or_(s.get("leaderSurgeMeter"), 0)) + dmg
+	if s.get("leaderSurgeMeter") < leaderSurgeThreshold():
+		return
+	var value = s.get("leaderSurge")
+	var idx = JS.findIndex(State.combat.get("enemies"), func(e = null): return (JS.t(e.get("isGym")) and JS.t(e.get("alive"))))
+	var prev = State.combat.get("activeEnemyIdx")
+	s.leaderSurge = 0
+	s.leaderSurgeMeter = 0
+	if idx < 0:
+		return
+	State.setActiveEnemy(idx)
+	Hit.applyDirectDamage("enemy", "player", value, "⚡ SURGE")
+	if not JS.t(State.combat.get("over")):
+		var leader = JS.idx(State.combat.get("enemies"), idx)
+		if Helpers.leaderHasPassive("lightning_overcharged"):
+			s.shockStacks = (JS.or_(s.get("shockStacks"), 0)) + 3
+		if Helpers.leaderHasPassive("lightning_cascade"):
+			for a in JS.iter(JS.or_(leader.get("abilities"), [])):
+				if a.get("cd") > 0:
+					a.cd -= 1
+			UI.log_("⚡ Cascade! " + JS.s(leader.get("name")) + "'s cooldowns −1", "status")
+		if Helpers.leaderHasPassive("lightning_chain_surge"):
+			s.leaderSurge = value
+			UI.log_("⚡ Chain Surge: it loads again!", "status")
+		State.setActiveEnemy(prev)
+
+# Called once per round
+func _tickLeaderSurge():
+	var s = State.status.get("player")
+	if not (s.get("leaderSurge") > 0):
+		return
+	var idx = JS.findIndex(State.combat.get("enemies"), func(e = null): return (JS.t(e.get("isGym")) and JS.t(e.get("alive"))))
+	if idx < 0:
+		return
+	State.setActiveEnemy(idx)
+	if Helpers.leaderHasPassive("lightning_static_build"):
+		s.leaderSurge += 20
+		UI.log_("⚡ Static Build: the Surge on you grows to " + JS.s(s.get("leaderSurge")) + ".", "status")

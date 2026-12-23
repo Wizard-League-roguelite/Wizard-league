@@ -285,3 +285,47 @@ function _seedStatusSummary(seeds) {
     .map(([t, g]) => `${_seedLabel(t)}×${g.stacks}(${g.minTimer}t)`)
     .join(' ');
 }
+
+// ─── LEADER SEEDS ────────────────────────────────────────────────────────────
+// The Garden build plants Seeds on the player. They are kept apart from the player's own
+// Seeds, so the player's Seed spells and passives never touch them.
+const LEADER_SEED_TURNS = 3;
+
+function _plantLeaderSeed(type, stacks, power, timer){
+  const seeds = status.player.leaderSeeds || (status.player.leaderSeeds = []);
+  const t = timer || LEADER_SEED_TURNS;
+  const existing = seeds.find(s => s.type === type);
+  if(existing) existing.stacks += stacks;
+  else seeds.push({ type, stacks, power, timer:t });
+  const now = existing || seeds[seeds.length-1];
+  log(`🌱 ${_seedLabel(type)} Seed planted on you! (×${now.stacks}, blooms in ${now.timer})`, 'enemy');
+}
+
+function _bloomLeaderSeed(seed){
+  const label = `🌸 ${_seedLabel(seed.type)} Seed (×${seed.stacks})`;
+  const wasRooted = (status.player.rootStacks||0) > 0;
+  if(seed.type === 'damage'){
+    performHit('enemy', 'player', { baseDamage:seed.power * seed.stacks, effects:[], abilityElement:'Nature',
+      label, isEnemyAttack:true, _noAtk:true, _isReflect:true, noRecord:true });
+  } else {
+    log(`${label} blooms!`, 'enemy');
+    applyRoot('enemy', 'player', 2 * seed.stacks);
+  }
+  if(combat.over) return;
+  if(wasRooted && leaderHasPassive('nature_thorn_bloom')) applyRoot('enemy', 'player', 2);
+  if(leaderHasPassive('nature_rooted_bloom')) applyRoot('enemy', 'player', seed.stacks);
+  if(leaderHasPassive('nature_perennial')) _plantLeaderSeed(seed.type, 1, seed.power, LEADER_SEED_TURNS);
+}
+
+// Called once per round
+function _tickLeaderSeeds(){
+  const seeds = status.player.leaderSeeds || [];
+  if(!seeds.length) return;
+  const idx = combat.enemies.findIndex(e => e.isGym && e.alive);
+  if(idx < 0) return;
+  setActiveEnemy(idx);
+  seeds.forEach(s => { s.timer--; });
+  const toBloom = seeds.filter(s => s.timer <= 0);
+  status.player.leaderSeeds = seeds.filter(s => s.timer > 0);
+  toBloom.forEach(seed => { if(!combat.over) _bloomLeaderSeed(seed); });
+}

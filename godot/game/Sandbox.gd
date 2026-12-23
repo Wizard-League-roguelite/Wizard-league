@@ -104,7 +104,7 @@ func sandboxOpenEnemyPicker():
 	gymsDiv.style.cssText = sectionStyle
 	var gymsHead = document.createElement("div")
 	gymsHead.style.cssText = headStyle
-	gymsHead.textContent = "Gym Bosses"
+	gymsHead.textContent = "Badge Trials"
 	gymsDiv.appendChild(gymsHead)
 	var gymsGrid = document.createElement("div")
 	gymsGrid.style.cssText = gridStyle
@@ -114,27 +114,7 @@ func sandboxOpenEnemyPicker():
 		btn.textContent = JS.s(gym.get("emoji")) + " " + JS.s(gym.get("name"))
 		btn.style.cssText = btnBase + ("background:" + JS.s(meta.get("color")) + "22;border-color:" + JS.s(meta.get("color")) + "55;color:" + JS.s(meta.get("color")) + ";")
 		var _fn5 = func():
-			sandboxLoadEnemy({
-				"name": gym.get("name"),
-				"emoji": gym.get("emoji"),
-				"element": gym.get("element"),
-				"color": gym.get("color"),
-				"difficulty": "gym",
-				"diffClass": "diff-hard",
-				"enemyMaxHP": Helpers.gymBossHP(),
-				"enemyDmg": gym.get("baseDmg"),
-				"gold": gym.get("gold"),
-				"type": "wizard",
-				"isGym": true,
-				"signature": gym.get("signature"),
-				"gymPassive": gym.get("passive"),
-				"gymPhase2Passive": gym.get("phase2Passive"),
-				"gymEntryEffect": gym.get("entryEffect"),
-				"gymHitCounter": 0,
-				"gymPhase2": false,
-				"gymPhase2Dmg": gym.get("phase2Dmg"),
-				"gymChargeInterval": gym.get("chargeInterval"),
-			})
+			sandboxLoadEnemy(GymRival.gymLeaderEnc(gym))
 		btn.onclick = _fn5
 		gymsGrid.appendChild(btn)
 	gymsDiv.appendChild(gymsGrid)

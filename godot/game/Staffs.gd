@@ -322,7 +322,7 @@ func isComponentOpen(i = null):
 	return (JS.or_(staffMeta().get("gymsBeaten"), 0)) >= (1 if JS.eq(i, 3) else 2)
 
 func componentOpensText(i = null):
-	return ("Opens the first time you beat a gym leader" if JS.eq(i, 3) else "Opens the first time you beat two leaders in one run")
+	return ("Opens the first time you win a Badge Trial" if JS.eq(i, 3) else "Opens the first time you beat two leaders in one run")
 
 # The saved parts on a staff. A staff that has never been built is filled with your best parts.
 func savedStaffSlots(staffId = null):

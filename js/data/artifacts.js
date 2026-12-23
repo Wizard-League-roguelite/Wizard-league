@@ -46,7 +46,7 @@ function onGymDefeated(gymIdx) {
   if (gymIdx + 1 > prevGymsBeaten) {
     meta.phos      = (meta.phos      || 0) + 10;
     meta.phosTotal = (meta.phosTotal || 0) + 10;
-    if (typeof log === 'function') log(`✦ First gym clear! +10 Phos`, 'win');
+    if (typeof log === 'function') log(`✦ First Badge Trial won! +10 Phos`, 'win');
   }
   saveMeta();
   return onLeaderBeaten(currentGymDef(), prevGymsBeaten);

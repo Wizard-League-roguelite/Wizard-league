@@ -139,11 +139,11 @@
 <!-- GYM -->
 <div id="gym-screen" class="screen">
   <div class="big-emoji">🏛️</div>
-  <h2 id="gym-title">Gym Challenge</h2>
+  <h2 id="gym-title">Badge Trial</h2>
   <div class="gym-subtitle" id="gym-subtitle"></div>
   <div class="gym-stats-box">Boss HP: <span id="gym-boss-hp-display">—</span> &nbsp;·&nbsp; Dmg: <span id="gym-boss-dmg-display">—</span>/turn</div>
   <div class="gym-warn-txt" id="gym-warn-txt"></div>
-  <button class="btn-gym" id="gym-challenge-btn" onclick="startGymBattle()">Challenge the Gym</button>
+  <button class="btn-gym" id="gym-challenge-btn" onclick="startGymBattle()">Start the Badge Trial</button>
   <button class="btn-back" id="gym-skip-btn" style="width:260px;" onclick="skipGym()">Skip for Now</button>
 </div>
 
@@ -542,7 +542,7 @@
 
 <!-- PASSIVE CHOICE SCREEN -->
 <div id="passivechoice-screen" class="screen">
-  <div class="level-badge" id="pc-level-badge">Gym Clear</div>
+  <div class="level-badge" id="pc-level-badge">Badge Trial Won</div>
   <div class="prog-title">✦ New Passive ✦</div>
   <div class="prog-sub">Choose a permanent passive ability.</div>
   <div class="prog-choices" id="pc-choices"></div>
@@ -550,7 +550,7 @@
 
 <!-- LEGENDARY REWARD SCREEN -->
 <div id="legendary-screen" class="screen">
-  <div class="level-badge">Gym Clear</div>
+  <div class="level-badge">Badge Trial Won</div>
   <div class="prog-title" style="color:#d4a0ff;">✦ Legendary Reward ✦</div>
   <div class="prog-sub">Choose one legendary reward to keep forever.</div>
   <div class="prog-choices" id="leg-choices"></div>
@@ -558,7 +558,7 @@
 
 <!-- ELEMENT UNLOCK SCREEN -->
 <div id="elementunlock-screen" class="screen">
-  <div class="level-badge" id="eu-level-badge">Gym Clear</div>
+  <div class="level-badge" id="eu-level-badge">Badge Trial Won</div>
   <div class="prog-title">✦ Second Element ✦</div>
   <div class="prog-sub">Unlock a second element — then choose one of its spells.</div>
   <div class="prog-choices" id="eu-element-choices"></div>
@@ -649,6 +649,7 @@
 <script src="js/rendering/castle_cutscene.js"></script>
 <script src="js/rendering/dark_one_intro.js"></script>
 <script src="js/rendering/ending_cutscene.js"></script>
+<script src="js/rendering/leader_moments.js"></script>
 <script src="js/rendering/animations.js"></script>
 <script src="js/data/sprite_data.js"></script>
 <script src="js/rendering/battleFx.js"></script>

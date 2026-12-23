@@ -123,7 +123,7 @@ function _wsRender() {
     head = `<div class="staff-title">Swap One Part</div><div class="staff-sub">Your old staff lets you change one part at each campfire.</div>`;
   } else {
     const found = STAFF_PART_IDS.filter(id => ownedPartLevel(id) > 0).length;
-    head = `<div class="lobby-panel-title">${_wsTitle}</div><div class="staff-sub">Win parts from wizards who carry staffs, and from gym leaders. ${found} of ${STAFF_PART_IDS.length} found.</div>`;
+    head = `<div class="lobby-panel-title">${_wsTitle}</div><div class="staff-sub">Win parts from wizards who carry staffs, and from League leaders. ${found} of ${STAFF_PART_IDS.length} found.</div>`;
     if (isNewGamePlus()) head += _staffPickerHTML();
   }
 
@@ -258,7 +258,7 @@ function showStaffChoice(onDone) {
       <div class="staff-start-card" onclick="staffChoiceTree()">
         ${staffArtHTML(['survivors_grit', 'survivors_grit', 'survivors_grit', 'survivors_grit', 'survivors_grit'], 1, true)}
         <div class="staff-part-name">Take What the Tree Gives</div>
-        <div class="staff-part-text">A random staff with five random parts, each a level above yours. Beat a gym with it and keep one of them.</div>
+        <div class="staff-part-text">A random staff with five random parts, each a level above yours. Win a Badge Trial with it and keep one of them.</div>
       </div>
     </div>
     <div class="staff-foot"><button class="staff-btn quiet" onclick="staffChoiceBack()">Back to the lobby</button></div>`;

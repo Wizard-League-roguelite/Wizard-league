@@ -91,7 +91,7 @@ function showMap(){
       banner.style.display = 'none';
     }
   } else if(gymDefeated){
-    banner.innerHTML = '✦ All 8 Gym Leaders defeated.';
+    banner.innerHTML = '✦ Every Badge Trial won.';
     banner.style.cssText = 'display:block;background:#0a0820;border-color:#4a3a8a;color:#9a7aff;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;';
   } else {
     banner.style.display = 'none';
@@ -473,7 +473,7 @@ function makeGymCard(forced){
   const bHP=gymBossDisplayHP();
   const battlesLeft = GYM_ZONE_FORCE - zoneBattleCount;
   const skipNote=gymSkips>0?` (+${gymSkips*GYM_SKIP_BONUS} skip HP)`:"";
-  card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:${forced?"#d66969":gym.color}">🏛 Gym ${currentGymIdx+1} — ${gym.name}</div><div class="enc-desc" style="color:${forced?"#c86060":"#888"}">${gym.element} · HP:${bHP}${skipNote} · Dmg:${gymBossDisplayDmg()} · ${forced?"MUST FIGHT NOW":"zone battle "+zoneBattleCount+"/"+GYM_ZONE_FORCE}</div><div style="font-size:.65rem;color:#838383;margin-top:2px;">${gym.signature}</div></div><div class="enc-right" style="color:${forced?"#d66969":gym.color};font-family:'Cinzel',serif;font-size:.67rem;">${forced?"FORCED":"BOSS"}</div>`;
+  card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:${forced?"#d66969":gym.color}">🏛 Badge Trial ${currentGymIdx+1} — ${gym.name}</div><div class="enc-desc" style="color:${forced?"#c86060":"#888"}">${gym.element} · HP:${bHP}${skipNote} · Dmg:${gymBossDisplayDmg()} · ${forced?"MUST FIGHT NOW":"zone battle "+zoneBattleCount+"/"+GYM_ZONE_FORCE}</div><div style="font-size:.65rem;color:#838383;margin-top:2px;">${gym.signature}</div></div><div class="enc-right" style="color:${forced?"#d66969":gym.color};font-family:'Cinzel',serif;font-size:.67rem;">${forced?"FORCED":"BOSS"}</div>`;
   card.onclick=()=>showGymIntro(forced);
   return card;
 }
@@ -855,7 +855,7 @@ function drawZoneMap(){
 function _znNodeCfg(node, gym){
   const zoneColor = gym ? gym.color : '#8c7fc0';
   switch(node.type){
-    case 'gym':      return {iconType:'crown',   label: gym ? gym.name : 'Gym Leader', color: zoneColor};
+    case 'gym':      return {iconType:'crown',   label: gym ? gym.name : 'Badge Trial', color: zoneColor};
     case 'rival':    return {iconType:'crossed', label:'Rival',    color:'#9a6aee'};
     case 'campfire': return {iconType:'flame',   label:'Campfire', color:'#d4822a'};
     case 'shop':     return {iconType:'bag',     label:'Shop',     color:'#2aaa7a'};

@@ -176,6 +176,10 @@ func renderEnemyCards():
 		if s.get("stoneStacks") > 0:
 			var v = floori(s.get("stoneStacks"))
 			row.appendChild(tag("🪨" + JS.s(v), "tag-block", "Stone ×" + JS.s(v) + " — +" + JS.s(v * 3) + " ATK, +" + JS.s(v * 2) + " Armor"))
+		if (JS.t(e.get("isGym")) and s.get("momentumStacks") > 0):
+			var v = floori(s.get("momentumStacks"))
+			if v > 0:
+				row.appendChild(tag("💨" + JS.s(v), "tag-phase", "Momentum ×" + JS.s(v) + " — +" + JS.s(floori(v * 0.8)) + " ATK, " + JS.s(JS.round(min(Helpers.LEADER_MAX_DODGE, v * 0.02) * 100)) + "% dodge"))
 		# Mist HP bonus: undispellable indicator
 		if _mistHPPct > 0:
 			var t = tag("🌫+" + JS.s(_mistHPPct) + "%HP", "tag-block", "Mist — this enemy has +" + JS.s(_mistHPPct) + "% max HP (cannot be removed)")
@@ -277,6 +281,13 @@ func renderStatusTags():
 		if s.get("stoneStacks") > 0:
 			var v = floori(s.get("stoneStacks"))
 			pr.appendChild(tag("🪨" + JS.s(v), "tag-block", "Stone ×" + JS.s(v) + " — +" + JS.s(v * 3) + " ATK, +" + JS.s(v * 2) + " Armor; decays 25%/turn"))
+		# Put on you by gym leaders
+		if s.get("leaderSurge") > 0:
+			var left = max(0, Surge.leaderSurgeThreshold() - JS.round(JS.or_(s.get("leaderSurgeMeter"), 0)))
+			pr.appendChild(tag("⚡💥" + JS.s(s.get("leaderSurge")), "tag-burn", "Surge — deals " + JS.s(s.get("leaderSurge")) + " damage after you take " + JS.s(left) + " more damage"))
+		for seed_ in JS.iter(JS.or_(s.get("leaderSeeds"), [])):
+			var what = ("deals " + JS.s(seed_.get("power") * seed_.get("stacks")) + " damage" if seed_.get("type") == "damage" else "gives you " + JS.s(2 * seed_.get("stacks")) + " Root")
+			pr.appendChild(tag("🌱" + JS.s(seed_.get("stacks")) + " " + JS.s(seed_.get("timer")) + "t", "tag-root", JS.s(Seeds._seedLabel(seed_.type)) + " Seed ×" + JS.s(seed_.get("stacks")) + " — " + what + " in " + JS.s(seed_.get("timer")) + " turn(s)"))
 		# Plasma
 		if JS.eq(State.playerElement, "Plasma"):
 			if JS.t(s.get("stallActive")):

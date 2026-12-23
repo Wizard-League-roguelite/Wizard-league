@@ -94,7 +94,7 @@ function sandboxOpenEnemyPicker(){
   gymsDiv.style.cssText = sectionStyle;
   const gymsHead = document.createElement('div');
   gymsHead.style.cssText = headStyle;
-  gymsHead.textContent = 'Gym Bosses';
+  gymsHead.textContent = 'Badge Trials';
   gymsDiv.appendChild(gymsHead);
   const gymsGrid = document.createElement('div');
   gymsGrid.style.cssText = gridStyle;
@@ -104,17 +104,7 @@ function sandboxOpenEnemyPicker(){
     btn.textContent = gym.emoji + ' ' + gym.name;
     btn.style.cssText = btnBase + `background:${meta.color}22;border-color:${meta.color}55;color:${meta.color};`;
     btn.onclick = () => {
-      sandboxLoadEnemy({
-        name: gym.name, emoji: gym.emoji, element: gym.element, color: gym.color,
-        difficulty: 'gym', diffClass: 'diff-hard',
-        enemyMaxHP: gymBossHP(), enemyDmg: gym.baseDmg,
-        gold: gym.gold, type: 'wizard', isGym: true,
-        signature: gym.signature,
-        gymPassive: gym.passive, gymPhase2Passive: gym.phase2Passive,
-        gymEntryEffect: gym.entryEffect,
-        gymHitCounter: 0, gymPhase2: false,
-        gymPhase2Dmg: gym.phase2Dmg, gymChargeInterval: gym.chargeInterval,
-      });
+      sandboxLoadEnemy(gymLeaderEnc(gym));
     };
     gymsGrid.appendChild(btn);
   });

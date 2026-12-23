@@ -1,6 +1,10 @@
 # Helpers — generated from js/logic/helpers.js by tools/js2gd.js
 extends Node
 
+# Some passives only work for the player and for gym leaders. Ordinary enemies can hold
+# them too, but there they stay decorative, so they are checked with this instead.
+var LEADER_MAX_DODGE = 0.25
+var LEADER_BLAZING_HEAT_CAP = 15
 
 func _boot():
 	pass
@@ -105,6 +109,12 @@ func attackPowerFor(side = null, targetSide = null):
 	# Air Momentum: +0.8 AP per Momentum stack
 	if (JS.eq(side, "player") and JS.eq(State.playerElement, "Air")):
 		pow_ += floori((JS.or_(State.status.get("player").get("momentumStacks"), 0)) * 0.8)
+	# Leaders: Momentum and Blazing Heat work as they do for the player
+	if JS.eq(side, "enemy"):
+		if isLeaderOf("Air"):
+			pow_ += floori((JS.or_(s.get("momentumStacks"), 0)) * 0.8)
+		if leaderHasPassive("fire_blazing_heat"):
+			pow_ += min(LEADER_BLAZING_HEAT_CAP, floori((JS.or_(State.status.get("player").get("burnStacks"), 0)) / 2.0))
 	# Enemy AP reduced by player's Defense
 	if JS.eq(side, "enemy"):
 		pow_ -= defenseFor("player")
@@ -235,6 +245,8 @@ func dodgeChanceFor(side = null):
 	# Plasma Ghost Step talent: flat base dodge chance
 	if JS.eq(side, "player"):
 		return min(0.5, JS.or_(State.player.get("_talentDodgeBonus"), 0))
+	if isLeaderOf("Air"):
+		return min(LEADER_MAX_DODGE, floori(JS.or_(State.status.get("enemy").get("momentumStacks"), 0)) * 0.02)
 	return 0
 
 # ── Cooldowns ─────────────────────────────────────────────────────────────────
@@ -285,8 +297,8 @@ func firstAliveIdx():
 	var i = JS.findIndex(State.combat.get("enemies"), func(e = null): return JS.t(e.get("alive")))
 	return (i if i >= 0 else 0)
 
-func gymBossHP():
-	var g = Encounters.currentGymDef()
+func gymBossHP(gym = null):
+	var g = (gym if JS.t(gym) else Encounters.currentGymDef())
 	return (g.get("baseHP") + (State.gymSkips * Constants.GYM_SKIP_BONUS) if JS.t(g) else 300)
 
 # Actual in-battle HP (mirrors makeEnemyObj scaling: zone mult + bn ramp + 0.77 global)
@@ -294,20 +306,23 @@ func gymBossDisplayHP():
 	var g = Encounters.currentGymDef()
 	if not JS.t(g):
 		return 300
-	var rawHP = g.get("baseHP") + (State.gymSkips * Constants.GYM_SKIP_BONUS)
+	var build = Encounters.gymBuildFor(g)
+	var rawHP = JS.round(gymBossHP(g) * (build.get("hpMult") if JS.t(build) else 1))
 	var zoneHP = JS.round(rawHP * (1 + (State.currentGymIdx * 0.336)))
 	var _bnRaw = (State.battleNumber - 6 if State.battleNumber > 6 else 0)
 	var _bnFlat = ((State.battleNumber - 3) * 13 if State.battleNumber > 3 else 0)
 	var _bnBase = (1.2 if State.battleNumber > 3 else 1.0)
 	var _bnMult = _bnBase + ((_bnRaw * 0.09) + pow(_bnRaw / 12.0, 2) if _bnRaw > 0 else 0)
-	return JS.round((((zoneHP * _bnMult) + _bnFlat) * 0.77) * Staffs.enemyHPMult({"name": g.get("name"), "isGym": true}))
+	var _lateBoost = (1.3 if State.battleNumber >= 39 else 1.0)
+	return JS.round(((((((zoneHP * _bnMult) + _bnFlat) * (JS.or_(State.player.get("_mistEnemyHPMult"), 1.0))) * Staffs.enemyHPMult({"name": g.get("name"), "isGym": true})) * 0.77) * _lateBoost) * 1.1)
 
 # Actual in-battle phase-1 dmg (zone scaled + 0.80 mult - 5 flat)
 func gymBossDisplayDmg():
 	var g = Encounters.currentGymDef()
 	if not JS.t(g):
 		return 30
-	return max(1, JS.round((JS.round(g.get("baseDmg") * (1 + (State.currentGymIdx * 0.22))) * Staffs.enemyDmgMult({"name": g.get("name"), "isGym": true})) * 0.8) - 5)
+	var build = Encounters.gymBuildFor(g)
+	return max(1, JS.round((JS.round(JS.round(g.get("baseDmg") * (build.get("dmgMult") if JS.t(build) else 1)) * (1 + (State.currentGymIdx * 0.22))) * Staffs.enemyDmgMult({"name": g.get("name"), "isGym": true})) * 0.8) - 5)
 
 # Gym card shows up as an option once the zone has run 7 battles
 func gymShouldAppear():
@@ -376,6 +391,8 @@ func applyRoot(attackerSide = null, defenderSide = null, stacks = null):
 		total += 1
 	if JS.eq(attackerSide, "player"):
 		total += JS.or_(State.player.get("_talentRootBonus"), 0)
+	if (JS.eq(attackerSide, "enemy") and leaderHasPassive("nature_stay_rooted")):
+		total += 1
 	JS.idx(State.status, defenderSide).rootStacks = (JS.or_(JS.idx(State.status, defenderSide).get("rootStacks"), 0)) + total
 	UI.log_("🌿 Root +" + JS.s(total) + " (×" + JS.s(JS.idx(State.status, defenderSide).get("rootStacks")) + ")", "status")
 	Hit._plasmaChargeOnDebuff(defenderSide)
@@ -558,11 +575,14 @@ func resetStatusForBattle():
 		"tornadoAoENext": false,
 		"nextTurnBonusActions": 0,
 		"seeds": [],
+		"leaderSeeds": [],
 		"_silencedBookIdx": -1,
 		"_silenceTurns": 0,
 		"surgeActive": false,
 		"surgeValue": 0,
 		"surgeMeter": 0,
+		"leaderSurge": 0,
+		"leaderSurgeMeter": 0,
 	}])
 	# Plasma
 	# Air / Momentum
@@ -585,6 +605,14 @@ func enemyHasPassive__superseded_Helpers(id = null):
 	if not JS.t(e):
 		return false
 	return (JS.eq(e.get("passive"), id) or JS.includes(JS.or_(e.get("extraPassives"), []), id))
+
+func leaderHasPassive(id = null):
+	var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
+	return ((not (not JS.t(e)) and not (not JS.t(e.get("isGym")))) and Main.enemyHasPassive(id))
+
+func isLeaderOf(element = null):
+	var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
+	return ((not (not JS.t(e)) and not (not JS.t(e.get("isGym")))) and JS.eq(primaryElement(JS.or_(e.get("element"), "")), element))
 
 func pickRandom__superseded_Helpers(arr = null, n = null):
 	var copy = JS.arr(arr)

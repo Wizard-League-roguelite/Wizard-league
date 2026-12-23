@@ -47,10 +47,11 @@ func showGymIntro(forced = null):
 	if not JS.t(gym):
 		return
 	var bHP = Helpers.gymBossDisplayHP()
-	document.getElementById("gym-title").textContent = "🏛 Gym " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(gym.get("name"))
+	document.getElementById("gym-title").textContent = "🏛 Badge Trial " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(gym.get("name"))
 	document.getElementById("gym-boss-hp-display").textContent = bHP
-	document.getElementById("gym-boss-dmg-display").textContent = JS.s(Helpers.gymBossDisplayDmg()) + " → " + JS.s(gym.get("phase2Dmg")) + " (phase 2)"
-	document.getElementById("gym-subtitle").textContent = gym.get("signature")
+	var build = Encounters.gymBuildFor(gym)
+	document.getElementById("gym-boss-dmg-display").textContent = JS.s(Helpers.gymBossDisplayDmg()) + " → " + JS.s(JS.round((Helpers.gymBossDisplayDmg() * gym.get("phase2Dmg")) / float(gym.get("baseDmg")))) + " (phase 2)"
+	document.getElementById("gym-subtitle").textContent = (JS.s(build.get("name")) + ": " + JS.s(build.get("signature")) if JS.t(build) else gym.get("signature"))
 	if JS.t(forced):
 		document.getElementById("gym-warn-txt").textContent = ("Skipped " + JS.s(State.gymSkips) + "× — +" + JS.s(State.gymSkips * Constants.GYM_SKIP_BONUS) + " HP on boss." if State.gymSkips > 0 else "Zone battle " + JS.s(State.zoneBattleCount) + " — no more delays.")
 		document.getElementById("gym-skip-btn").style.display = "none"
@@ -65,31 +66,39 @@ func showGymIntro(forced = null):
 		document.getElementById("gym-subtitle").textContent += "  (" + JS.s(battlesLeft) + " battle" + ("" if battlesLeft == 1 else "s") + " until forced)"
 	UI.showScreen("gym-screen")
 
-func startGymBattle():
-	var gym = Encounters.currentGymDef()
-	if not JS.t(gym):
-		return
-	BattleLoad.loadBattle({
+# The encounter for a leader: shared by real runs and the sandbox
+func gymLeaderEnc(gym = null):
+	var build = Encounters.gymBuildFor(gym)
+	var passives = Encounters.gymPassivesFor(gym, State.currentGymIdx, len(JS.or_(State.player.get("passives"), [])))
+	return {
 		"name": gym.get("name"),
 		"emoji": gym.get("emoji"),
 		"element": gym.get("element"),
 		"color": gym.get("color"),
 		"difficulty": "gym",
 		"diffClass": "diff-hard",
-		"enemyMaxHP": Helpers.gymBossHP(),
-		"enemyDmg": gym.get("baseDmg"),
+		"enemyMaxHP": JS.round(Helpers.gymBossHP(gym) * (build.get("hpMult") if JS.t(build) else 1)),
+		"enemyDmg": JS.round(gym.get("baseDmg") * (build.get("dmgMult") if JS.t(build) else 1)),
 		"gold": gym.get("gold"),
 		"type": "wizard",
 		"isGym": true,
-		"signature": gym.get("signature"),
-		"gymPassive": gym.get("passive"),
-		"gymPhase2Passive": gym.get("phase2Passive"),
-		"gymEntryEffect": gym.get("entryEffect"),
+		"signature": (build.get("signature") if JS.t(build) else gym.get("signature")),
+		"gymPassive": JS.idx(passives.get("start"), 0),
+		"gymExtraPassives": JS.slice(passives.get("start"), 1),
+		"gymPhase2Passive": passives.get("phase2"),
+		"gymSpells": (build.get("spells") if JS.t(build) else []),
+		"gymEntryEffect": (build.get("entryEffect") if JS.t(build) else gym.get("entryEffect")),
 		"gymHitCounter": 0,
 		"gymPhase2": false,
-		"gymPhase2Dmg": gym.get("phase2Dmg"),
-		"gymChargeInterval": gym.get("chargeInterval"),
-	})
+		"gymEnrageMult": gym.get("phase2Dmg") / float(gym.get("baseDmg")),
+		"gymChargeInterval": (build.get("chargeInterval") if JS.t(build) else gym.get("chargeInterval")),
+	}
+
+func startGymBattle():
+	var gym = Encounters.currentGymDef()
+	if not JS.t(gym):
+		return
+	BattleLoad.loadBattle(gymLeaderEnc(gym))
 
 func skipGym():
 	State.gymSkips += 1

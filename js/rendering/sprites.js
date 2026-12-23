@@ -582,7 +582,14 @@ function playerSpritePos(W, H) {
   return { x: Math.round(W < 700 ? W * 0.05 : W * 0.17), y: _playerFeet - sh, w: sw, h: sh };
 }
 
+// Treants on the enemy side stand as tall as a wizard, so the small summon sprite is doubled
+const SPRITE_TREANT_FOE = SPRITE_TREANT.flatMap(row => {
+  const wide = row.split('').map(c => c + c).join('');
+  return [wide, wide];
+});
+
 function getEnemySprite(e) {
+  if (e && e.isTreant) return SPRITE_TREANT_FOE;
   const el = (e && e.element) || '';
   if (el === 'Fire' || el === 'Lightning') return SPRITE_WIZ_A;
   if (el === 'Water' || el === 'Ice')      return SPRITE_WIZ_B;

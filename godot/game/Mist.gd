@@ -67,7 +67,7 @@ func _boot():
 			"id": "boss_legendaries",
 			"label": "Awakened Bosses",
 			"emoji": "👁",
-			"desc": func(t = null): return "Gym bosses gain +" + JS.s(t) + " legendary passive" + ("s" if t > 1 else ""),
+			"desc": func(t = null): return "Leaders gain +" + JS.s(t) + " legendary passive" + ("s" if t > 1 else ""),
 			"tiers": 2,
 			"mistCost": [3, 4],
 		},

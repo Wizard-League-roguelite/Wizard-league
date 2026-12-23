@@ -62,7 +62,7 @@ const MIST_MODIFIERS = [
     id: 'boss_legendaries',
     label: 'Awakened Bosses',
     emoji: '👁',
-    desc: t => `Gym bosses gain +${t} legendary passive${t>1?'s':''}`,
+    desc: t => `Leaders gain +${t} legendary passive${t>1?'s':''}`,
     tiers: 2,
     mistCost: [3, 4],
   },

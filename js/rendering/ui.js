@@ -118,6 +118,7 @@ function renderEnemyCards(){
     if(s.phaseTurns>0)       row.appendChild(tag(`🔮`,'tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); row.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/Armor`)); }
     if(s.stoneStacks>0)      { const v=Math.floor(s.stoneStacks); row.appendChild(tag(`🪨${v}`,'tag-block',`Stone ×${v} — +${v*3} ATK, +${v*2} Armor`)); }
+    if(e.isGym && s.momentumStacks>0){ const v=Math.floor(s.momentumStacks); if(v>0) row.appendChild(tag(`💨${v}`,'tag-phase',`Momentum ×${v} — +${Math.floor(v*0.8)} ATK, ${Math.round(Math.min(LEADER_MAX_DODGE, v*0.02)*100)}% dodge`)); }
     // Mist HP bonus: undispellable indicator
     if(_mistHPPct > 0){ const t=tag(`🌫+${_mistHPPct}%HP`,'tag-block',`Mist — this enemy has +${_mistHPPct}% max HP (cannot be removed)`); t.style.opacity='.7'; row.appendChild(t); }
   });
@@ -190,6 +191,12 @@ function renderStatusTags(){
     if(s.phaseTurns>0)       pr.appendChild(tag('🔮','tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); pr.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/EFX/Armor; at 10 stacks: Frozen (stunned)`)); }
     if(s.stoneStacks>0)      { const v=Math.floor(s.stoneStacks); pr.appendChild(tag(`🪨${v}`,'tag-block',`Stone ×${v} — +${v*3} ATK, +${v*2} Armor; decays 25%/turn`)); }
+    // Put on you by gym leaders
+    if(s.leaderSurge>0)      { const left=Math.max(0, leaderSurgeThreshold()-Math.round(s.leaderSurgeMeter||0)); pr.appendChild(tag(`⚡💥${s.leaderSurge}`,'tag-burn',`Surge — deals ${s.leaderSurge} damage after you take ${left} more damage`)); }
+    (s.leaderSeeds||[]).forEach(seed => {
+      const what = seed.type==='damage' ? `deals ${seed.power*seed.stacks} damage` : `gives you ${2*seed.stacks} Root`;
+      pr.appendChild(tag(`🌱${seed.stacks} ${seed.timer}t`,'tag-root',`${_seedLabel(seed.type)} Seed ×${seed.stacks} — ${what} in ${seed.timer} turn(s)`));
+    });
     // Plasma
     if(playerElement==='Plasma'){
       if(s.stallActive)           pr.appendChild(tag('🫧 Stall','tag-phase','Stall — enemy action delayed, charge refunded next turn'));

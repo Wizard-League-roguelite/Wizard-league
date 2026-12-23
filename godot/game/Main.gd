@@ -92,7 +92,7 @@ func showSaveSelect():
 			var runs = (JS.or_(meta.get("totalRuns"), 0) if JS.t(meta) else 0)
 			var best = (JS.or_(meta.get("bestLevel"), 0) if JS.t(meta) else 0)
 			var gyms = (JS.or_(meta.get("gymsBeaten"), 0) if JS.t(meta) else 0)
-			card.innerHTML = _slotHTML(data.get("playerName"), JS.s(runs) + " " + ("run" if runs == 1 else "runs") + ", best level " + JS.s(best) + ", " + JS.s(gyms) + " " + ("gym" if gyms == 1 else "gyms") + " beaten", "selectSaveSlot(" + JS.s(i) + ")", "selectSaveSlotSandbox(" + JS.s(i) + ")", "<div class=\"save-slot-delete\" onclick=\"event.stopPropagation();confirmDeleteSlot(" + JS.s(i) + ")\" title=\"Delete this save\">✕</div>", ("<div class=\"save-slot-run\">▶ " + RunSave.savedRunSummary(savedRun) + "</div>" if JS.t(savedRun) else ""))
+			card.innerHTML = _slotHTML(data.get("playerName"), JS.s(runs) + " " + ("run" if runs == 1 else "runs") + ", best level " + JS.s(best) + ", " + JS.s(gyms) + " " + ("badge" if gyms == 1 else "badges") + " won", "selectSaveSlot(" + JS.s(i) + ")", "selectSaveSlotSandbox(" + JS.s(i) + ")", "<div class=\"save-slot-delete\" onclick=\"event.stopPropagation();confirmDeleteSlot(" + JS.s(i) + ")\" title=\"Delete this save\">✕</div>", ("<div class=\"save-slot-run\">▶ " + RunSave.savedRunSummary(savedRun) + "</div>" if JS.t(savedRun) else ""))
 		else:
 			card.innerHTML = "<div class=\"save-slot-name\">New game</div><div class=\"save-slot-stats\">Save file " + JS.s(i + 1) + " is empty</div>"
 		card.onclick = func(): return selectSaveSlot(i)
@@ -230,7 +230,7 @@ func showHub():
 	# Stats
 	var statsRow = document.getElementById("hub-stats-row")
 	if meta.get("totalRuns") > 0:
-		statsRow.innerHTML = "Runs: <span>" + JS.s(meta.get("totalRuns")) + "</span> Best level: <span>" + JS.s(JS.or_(meta.get("bestLevel"), 0)) + "</span> Gyms: <span>" + JS.s(JS.or_(meta.get("gymsBeaten"), 0)) + "</span>"
+		statsRow.innerHTML = "Runs: <span>" + JS.s(meta.get("totalRuns")) + "</span> Best level: <span>" + JS.s(JS.or_(meta.get("bestLevel"), 0)) + "</span> Badges: <span>" + JS.s(JS.or_(meta.get("gymsBeaten"), 0)) + "</span>"
 	else:
 		statsRow.innerHTML = ("No runs yet" if hasSave else "")
 	UI.showScreen("hub-screen")

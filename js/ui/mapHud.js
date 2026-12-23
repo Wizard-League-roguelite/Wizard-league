@@ -96,14 +96,14 @@ function drawMapProgress() {
   html += `<span class="mp-gym">${_nodeIcon('crown', gym ? gym.color : '#e8c060', 18)}</span>`;
   el.innerHTML = html;
   const left = ZN_TIERS - tier;
-  el.title = `${left} ${left === 1 ? 'stop' : 'stops'} to the gym leader`;
+  el.title = `${left} ${left === 1 ? 'stop' : 'stops'} to the Badge Trial`;
 }
 
 // ── The card for a stop ───────────────────────────────────────────────────────
 function _znNodeInfo(node) {
   const gym = currentGymDef();
   switch (node.type) {
-    case 'gym':      return { kind: 'Gym leader', title: gym ? gym.name : 'Gym leader', text: gym ? gym.signature || '' : '', go: 'Challenge' };
+    case 'gym':      return { kind: 'Badge Trial', title: gym ? gym.name : 'Badge Trial', text: gym ? (gymBuildFor(gym) || gym).signature || '' : '', go: 'Challenge' };
     case 'rival':    return { kind: 'Rival', title: RIVAL.name, text: 'Beat your rival to earn a passive ability.', go: 'Fight' };
     case 'campfire': return { kind: 'Campfire', title: 'A place to rest', text: 'Heal before you go on.', go: 'Rest' };
     case 'shop':     return { kind: 'Shop', title: 'Travelling shop', text: 'Spend your gold.', go: 'Visit' };

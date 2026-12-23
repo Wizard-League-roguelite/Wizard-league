@@ -2,6 +2,10 @@
 extends Node
 
 var ENEMY_SPELL_VALUES = null
+# Leader spells are sized from the leader's own damage, so they keep up with the basic attack
+var LEADER_SPELL_BASE = 22
+# Treants fight as separate enemies. They fall when their leader does.
+var LEADER_MAX_TREANTS = 2
 var ENEMY_ABILITY_CATALOGUE = null
 var ENEMY_ABILITY_POOL = null
 var ENEMY_SPELL_POOL_BY_ELEMENT = null
@@ -12,6 +16,9 @@ var ENEMY_AI_STATUS_ROUNDS = 3
 var ENEMY_AI_FOLLOW_UP = 0.9
 # weight of the best follow-up move (this is what sets up combos)
 var ENEMY_AI_LETHAL = 1000
+# bonus for a move that should defeat the player
+# Leaders make fewer mistakes than the enemies of their zone
+var LEADER_SMART_BONUS = 0.25
 var ENEMY_ITEM_CATALOGUE = null
 var ENEMY_ABILITY_HINTS = null
 
@@ -32,6 +39,9 @@ func _boot():
 		"flame_wave": {"baseDmg": 12, "hits": 1, "effects": [{"type": "burn", "stacks": 7}], "baseCd": 3},
 		"forge_blast": {"baseDmg": 8, "hits": 1, "effects": [{"type": "burn", "stacks": 8}], "baseCd": 3},
 		"white_heat": {"baseDmg": 40, "hits": 1, "effects": [], "crackArmor": 15, "baseCd": 5},
+		"melt_strike": {"baseDmg": 0, "hits": 0, "effects": [], "melt": 11, "baseCd": 2},
+		"slag": {"baseDmg": 0, "hits": 0, "effects": [], "melt": 6, "burn": 6, "baseCd": 2},
+		"crucible_burst": {"baseDmg": 0, "hits": 0, "effects": [], "melt": 20, "baseCd": 4},
 		"tidal_surge": {"baseDmg": 20, "hits": 1, "effects": [], "heal": 10, "baseCd": 2},
 		"riptide": {"baseDmg": 8, "hits": 3, "effects": [], "baseCd": 3},
 		"whirlpool": {"baseDmg": 18, "hits": 1, "effects": [], "foam": 3, "baseCd": 3},
@@ -47,6 +57,9 @@ func _boot():
 		"thunder_strike": {"baseDmg": 35, "hits": 1, "effects": [], "shock": 2, "baseCd": 3},
 		"megavolt": {"baseDmg": 50, "hits": 1, "effects": [], "baseCd": 4},
 		"thunderclap": {"baseDmg": 35, "hits": 1, "effects": [{"type": "stun", "turns": 1}], "shock": 3, "baseCd": 5},
+		"feedback": {"baseDmg": 14, "hits": 1, "effects": [], "shock": 2, "selfDmg": 8, "baseCd": 2},
+		"static_charge": {"baseDmg": 0, "hits": 0, "effects": [], "surge": 30, "baseCd": 3},
+		"ball_lightning": {"baseDmg": 10, "hits": 1, "effects": [], "surge": 15, "baseCd": 2},
 		"seismic_wave": {"baseDmg": 20, "hits": 1, "effects": [], "crackArmor": 8, "baseCd": 2},
 		"echo_slam": {"baseDmg": 15, "hits": 1, "effects": [], "baseCd": 3},
 		"earthshaker": {"baseDmg": 40, "hits": 1, "effects": [], "baseCd": 3},
@@ -55,11 +68,15 @@ func _boot():
 		"bramble_burst": {"baseDmg": 12, "hits": 1, "effects": [], "root": 3, "baseCd": 3},
 		"wild_growth": {"baseDmg": 0, "hits": 0, "effects": [], "heal": 25, "armor": 20, "baseCd": 4},
 		"natures_wrath": {"baseDmg": 45, "hits": 1, "effects": [], "root": 3, "baseCd": 5},
+		"damage_seed": {"baseDmg": 0, "hits": 0, "effects": [], "seed": "damage", "seedPower": 45, "baseCd": 2},
+		"root_seed": {"baseDmg": 0, "hits": 0, "effects": [], "seed": "root", "baseCd": 3},
+		"natures_call": {"baseDmg": 0, "hits": 0, "effects": [], "treant": true, "baseCd": 5},
 		"quintuple_hit": {"baseDmg": 3, "hits": 5, "effects": [], "baseCd": 1},
 		"tornado": {"baseDmg": 10, "hits": 1, "effects": [], "baseCd": 3},
 		"windy_takedown": {"baseDmg": 25, "hits": 1, "effects": [{"type": "stun", "turns": 1}], "baseCd": 3},
 		"slipcut": {"baseDmg": 20, "hits": 1, "effects": [], "baseCd": 2},
 		"storm_rush": {"baseDmg": 15, "hits": 4, "effects": [], "baseCd": 5},
+		"break_momentum": {"baseDmg": 0, "hits": 0, "effects": [], "perMomentum": 5, "baseCd": 3},
 	}
 	# ── ABILITY CATALOGUE ─────────────────────────────────────────────────────────
 	# Each fn receives (enemyIdx) and should call log/performHit/applyDirectDamage etc.
@@ -590,6 +607,14 @@ func _buildEnemyAbilityFromSpell(id = null):
 		"heal": vals.get("heal"),
 		"armor": vals.get("armor"),
 		"crackArmor": vals.get("crackArmor"),
+		"melt": vals.get("melt"),
+		"burn": vals.get("burn"),
+		"selfDmg": vals.get("selfDmg"),
+		"surge": vals.get("surge"),
+		"seed": vals.get("seed"),
+		"seedPower": vals.get("seedPower"),
+		"treant": vals.get("treant"),
+		"perMomentum": vals.get("perMomentum"),
 	}
 	var _fn1 = func():
 		var scaled = JS.round((JS.or_(params.get("baseDmg"), 0)) * ab[0].get("_scaleMult"))
@@ -608,6 +633,20 @@ func _buildEnemyAbilityFromSpell(id = null):
 			parts.append("cracks " + JS.s(params.get("crackArmor")) + " Armor")
 		if JS.t(params.get("heal")):
 			parts.append("Heals " + JS.s(params.get("heal")))
+		if JS.t(params.get("melt")):
+			parts.append("~" + JS.s(JS.round(JS.un(params.get("melt")) * ab[0].get("_scaleMult"))) + " Melt")
+		if JS.t(params.get("burn")):
+			parts.append("+" + JS.s(params.get("burn")) + " 🔥 Burn")
+		if JS.t(params.get("surge")):
+			parts.append("loads a " + JS.s(JS.round(JS.un(params.get("surge")) * ab[0].get("_scaleMult"))) + " Surge")
+		if JS.eq(params.get("seed"), "damage"):
+			parts.append("~" + JS.s(JS.round(JS.un(params.get("seedPower")) * ab[0].get("_scaleMult"))) + " dmg in " + JS.s(Seeds.LEADER_SEED_TURNS) + " turns")
+		if JS.eq(params.get("seed"), "root"):
+			parts.append("+2 🌿 Root in " + JS.s(Seeds.LEADER_SEED_TURNS) + " turns")
+		if JS.t(params.get("treant")):
+			parts.append("Summons a Treant")
+		if JS.t(params.get("perMomentum")):
+			parts.append("Spends all 💨 Momentum")
 		if JS.t(params.get("armor")):
 			parts.append("+" + JS.s(params.get("armor")) + " Block")
 		for ef in JS.iter(JS.or_(params.get("effects"), [])):
@@ -651,6 +690,8 @@ func _buildEnemyAbilityFromSpell(id = null):
 		if (not JS.t(State.combat.get("over")) and JS.t(params.get("armor"))):
 			e.get("status").block = (JS.or_(e.get("status").get("block"), 0)) + JS.round(params.get("armor"))
 			UI.log_("🛡️ " + JS.s(e.get("name")) + " gains " + JS.s(JS.round(params.get("armor"))) + " Block!", "enemy")
+		if JS.t(e.get("isGym")):
+			_leaderSpellExtras(e, enemyIdx, params, ab[0].get("_scaleMult"))
 		if ((((JS.t(params.get("foam")) or JS.t(params.get("frost"))) or JS.t(params.get("root"))) or JS.t(params.get("crackArmor"))) or JS.t(params.get("armor"))):
 			UI.renderStatusTags()
 	ab[0] = {
@@ -665,6 +706,124 @@ func _buildEnemyAbilityFromSpell(id = null):
 		"fn": _fn2,
 	}
 	return ab[0]
+
+# ── GYM LEADER SPELLS ────────────────────────────────────────────────────────
+# The parts of a spell only leaders use: Melt, Surge, Seeds, Treants, Momentum, self damage
+func _leaderSpellExtras(e = null, idx = null, params = null, scale_ = null):
+	if JS.t(State.combat.get("over")):
+		return
+	State.setActiveEnemy(idx)
+	if JS.t(params.get("melt")):
+		Hit.applyMelt("enemy", "player", JS.round((JS.un(params.get("melt")) * scale_) + (Helpers.attackPowerFor("enemy", "player") * 0.5)), JS.s(params.get("emoji")) + " " + JS.s(params.get("name")))
+		if JS.t(State.combat.get("over")):
+			return
+	if JS.t(params.get("burn")):
+		Helpers.applyBurn("player", JS.un(params.get("burn")) + floori(Helpers.effectPowerFor("enemy") * 0.2), Helpers.effectPowerFor("enemy"))
+	if JS.t(params.get("perMomentum")):
+		var stacks = floori(JS.or_(e.get("status").get("momentumStacks"), 0))
+		e.get("status").momentumStacks = 0
+		Hit.performHit("enemy", "player", {
+			"baseDamage": JS.round((stacks * JS.un(params.get("perMomentum"))) * scale_),
+			"effects": [],
+			"abilityElement": "Air",
+			"isEnemyAttack": true,
+		})
+		if JS.t(State.combat.get("over")):
+			return
+	if JS.t(params.get("selfDmg")):
+		var self_ = JS.round(JS.un(params.get("selfDmg")) * scale_)
+		if Helpers.leaderHasPassive("lightning_superconductor"):
+			UI.log_("🔋 Superconductor sends " + JS.s(self_ * 3) + " damage to you instead!", "enemy")
+			Hit.applyDirectDamage("enemy", "player", self_ * 3, "🔋 Superconductor")
+			if JS.t(State.combat.get("over")):
+				return
+		else:
+			e.hp = max(1, e.get("hp") - self_)
+			UI.log_(JS.s(e.get("name")) + " takes " + JS.s(self_) + " damage from the backlash.", "status")
+	if JS.t(params.get("surge")):
+		Surge._loadLeaderSurge(JS.round((JS.un(params.get("surge")) * scale_) + (Helpers.attackPowerFor("enemy", "player") * 0.5)))
+	if JS.t(params.get("seed")):
+		Seeds._plantLeaderSeed(params.get("seed"), 1, JS.round(((JS.or_(params.get("seedPower"), 0)) * scale_) + (Helpers.effectPowerFor("enemy") * 0.5)))
+	if JS.t(params.get("treant")):
+		summonLeaderTreant(e)
+	if JS.t(params.get("armor")):
+		_leaderGainedBlock()
+
+func _leaderGainedBlock():
+	if Helpers.leaderHasPassive("nature_bramble_guard"):
+		Helpers.applyRoot("enemy", "player", 1)
+
+# a leader hitting for this much casts spells at the values listed above
+func scaleLeaderSpells(e = null):
+	for ab in JS.iter(JS.or_(e.get("abilities"), [])):
+		ab._scaleMult = e.get("enemyDmg") / float(LEADER_SPELL_BASE)
+
+func buildLeaderAbilities(spellIds = null, dmg = null):
+	var abilities = JS.arr(spellIds).map(func(id = null): return (JS.merge([JS.idx(ENEMY_ABILITY_CATALOGUE, "brace"), {"cd": 0}]) if JS.eq(id, "brace") else _buildEnemyAbilityFromSpell(id)))
+	scaleLeaderSpells({"abilities": abilities, "enemyDmg": dmg})
+	return abilities
+
+# At the enrage, the held-back passive starts working
+func wakePhase2Passive(e = null):
+	var id = e.get("gymPhase2Passive")
+	if ((not JS.t(id) or JS.eq(e.get("passive"), id)) or JS.includes(JS.or_(e.get("extraPassives"), []), id)):
+		return
+	e.extraPassives = JS.arr(JS.or_(e.get("extraPassives"), [])) + [id]
+	if JS.eq(id, "air_tailwind"):
+		e.statPow = (JS.or_(e.get("statPow"), 0)) + 15
+	var def = State._lookupPassiveDef(id)
+	if JS.t(def):
+		UI.log_(JS.s(def.get("emoji")) + " " + JS.s(e.get("name")) + " awakens " + JS.s(def.title) + "!", "enemy")
+
+func _leaderTreants():
+	return JS.arr(State.combat.get("enemies")).filter(func(e = null): return (JS.t(e.get("isTreant")) and JS.t(e.get("alive"))))
+
+func summonLeaderTreant(leader = null):
+	if len(_leaderTreants()) >= LEADER_MAX_TREANTS:
+		return
+	var legion = Helpers.leaderHasPassive("nature_verdant_legion")
+	var hp = JS.round(leader.get("enemyMaxHP") * 0.08) + (25 if legion else 0)
+	# A fallen Treant's place is reused, so the row of enemies never grows past the limit
+	var treant = {
+		"name": "Treant",
+		"emoji": "🌳",
+		"element": "Nature",
+		"color": leader.get("color"),
+		"type": "wizard",
+		"isTreant": true,
+		"enemyMaxHP": hp,
+		"hp": hp,
+		"alive": true,
+		"basicCD": 1,
+		"gold": 0,
+		"enemyDmg": max(1, JS.round(leader.get("enemyDmg") * 0.35)) + (10 if legion else 0),
+		"passive": null,
+		"extraPassives": [],
+		"statPow": JS.round((JS.or_(leader.get("statPow"), 0)) / 2.0),
+		"statEfx": 0,
+		"statDef": 0,
+		"status": State.freshEnemyStatus(),
+		"abilities": [],
+		"items": [],
+		"bonusActions": -1,
+		"incantLvl": 0,
+		"treantRoots": legion,
+		"intentQueue": [],
+	}
+	var free_ = JS.findIndex(State.combat.get("enemies"), func(e = null): return (JS.t(e.get("isTreant")) and not JS.t(e.get("alive"))))
+	if free_ >= 0:
+		State.combat.get("enemies")[free_] = treant
+	else:
+		State.combat.get("enemies").append(treant)
+	UI.log_("🌳 " + JS.s(leader.get("name")) + " raises a Treant! (" + JS.s(hp) + " HP)", "enemy")
+	UI.renderEnemyCards()
+
+func dismissTreants(fallen = null):
+	if not JS.t(fallen.get("isGym")):
+		return
+	for t in JS.iter(_leaderTreants()):
+		t.hp = 0
+		t.alive = false
 
 # How many abilities an enemy gets, by zone depth (0-indexed gym)
 func abilityCountForZone(gymIdx = null, difficulty = null, bonusActions = null):
@@ -739,7 +898,9 @@ func tickEnemyAbilityCDs():
 				e._staticPowerBonus = 0
 				UI.log_("🌩️ " + JS.s(e.get("name")) + "'s Static Field fades.", "status")
 
-# bonus for a move that should defeat the player
+func leaderSmartChance(gymIdx = null):
+	return min(0.95, enemySmartChance(gymIdx) + LEADER_SMART_BONUS)
+
 func enemySmartChance(gymIdx = null):
 	var last = len(ENEMY_SMART_CHANCE_BY_ZONE) - 1
 	return JS.idx(ENEMY_SMART_CHANCE_BY_ZONE, max(0, min(last, JS.or_(gymIdx, 0))))
@@ -780,6 +941,11 @@ func _enemyPlanState(e = null):
 		"hp": e.get("hp"),
 		"maxHP": e.get("enemyMaxHP"),
 		"selfBlock": JS.or_(e.get("status").get("block"), 0),
+		"surged": (JS.or_(p.get("leaderSurge"), 0)) > 0,
+		"momentum": JS.or_(e.get("status").get("momentumStacks"), 0),
+		"treants": (len(_leaderTreants()) if JS.t(e.get("isGym")) else 0),
+		"forge": Helpers.leaderHasPassive("fire_forge_master"),
+		"superconductor": Helpers.leaderHasPassive("lightning_superconductor"),
 	}
 	# rough damage the player can deal in a turn
 	State.combat.activeEnemyIdx = prevIdx
@@ -826,6 +992,8 @@ func _enemyMoveSpec(e = null, ability = null):
 		"heal": JS.or_(v.get("heal"), 0),
 		"armor": JS.or_(v.get("armor"), 0),
 		"crack": JS.or_(v.get("crackArmor"), 0),
+		"leader": (v if JS.t(e.get("isGym")) else null),
+		"scale": JS.or_(ability.get("_scaleMult"), 0.6),
 	}
 
 # Returns the value of a move and changes st to what the fight should look like afterwards
@@ -861,8 +1029,8 @@ func _enemyApplyMove(st = null, m = null):
 				# Root soaks one effect
 				if eff.get("type") == "burn":
 					var stacks = (eff.get("stacks") + floori(st.get("efx") * 0.2)) + (3 if JS.t(st.get("pyromaniac")) else 0)
-					if (JS.t(st.get("combustion")) and st.get("burn") > 0):
-						stacks += 1 + floori(st.get("burn") / 5.0)
+					if (JS.t(st.get("combustion")) and JS.un(st.get("burn")) > 0):
+						stacks += 1 + floori(JS.un(st.get("burn")) / 5.0)
 					st.burn += stacks * part
 					value[0] += ((stacks * part) * st.get("burnPerStack")) * ENEMY_AI_STATUS_ROUNDS
 				elif (eff.get("type") == "stun" and not JS.t(st.get("stunned"))):
@@ -907,11 +1075,54 @@ func _enemyApplyMove(st = null, m = null):
 		var useful = min(m.get("armor"), max(0, st.get("threat") - st.get("selfBlock")))
 		st.selfBlock += m.get("armor")
 		value[0] += useful * (1.3 if st.get("hp") < (st.get("maxHP") * 0.5) else 0.8)
+	if JS.t(m.get("leader")):
+		var res = _leaderMoveValue(st, m.get("leader"), m.get("scale"))
+		damage += res.get("damage")
+		value[0] += res.get("later")
 	value[0] += min(damage, st.get("playerHP"))
 	if (damage > 0 and damage >= st.get("playerHP")):
 		value[0] += ENEMY_AI_LETHAL
 	st.playerHP = max(0, st.get("playerHP") - damage)
 	return value[0]
+
+# What the leader-only parts of a spell are worth: damage now, and value that comes later
+func _leaderMoveValue(st = null, v = null, scale_ = null):
+	var damage = 0
+	var later = 0
+	if JS.t(v.get("melt")):
+		var pts = ((JS.un(v.get("melt")) * scale_) + (st.get("pow") * 0.5)) * (1.3 if JS.t(st.get("forge")) else 1)
+		if st.get("block") > 0:
+			var cost = min(pts, ceili(st.get("block") / 3.0))
+			st.block = max(0, st.get("block") - (cost * 3))
+			pts -= cost
+			later += cost
+		damage += pts * 1.5
+	if JS.t(v.get("burn")):
+		st.burn += v.get("burn")
+		later += (JS.un(v.get("burn")) * st.get("burnPerStack")) * ENEMY_AI_STATUS_ROUNDS
+	if JS.t(v.get("perMomentum")):
+		var stacks = floori(st.get("momentum"))
+		if stacks > 0:
+			damage += max(0, (((stacks * JS.un(v.get("perMomentum"))) * scale_) + st.get("pow")) - max(0, st.get("def"))) * st.get("hitChance")
+		later -= (stacks * 0.8) * 2
+		# attack power given up
+		st.momentum = 0
+	if JS.t(v.get("selfDmg")):
+		if JS.t(st.get("superconductor")):
+			damage += (JS.un(v.get("selfDmg")) * scale_) * 3
+		else:
+			later -= JS.un(v.get("selfDmg")) * scale_
+	if (JS.t(v.get("surge")) and not JS.t(st.get("surged"))):
+		later += ((JS.un(v.get("surge")) * scale_) + (st.get("pow") * 0.5)) * 0.8
+		st.surged = true
+	if JS.eq(v.get("seed"), "damage"):
+		later += ((JS.un(v.get("seedPower")) * scale_) + (st.get("efx") * 0.5)) * 0.9
+	if JS.eq(v.get("seed"), "root"):
+		later += (2 * (Constants.ROOT_POWER_PER_STACK + floori(st.get("efx") / 10.0))) * 2
+	if (JS.t(v.get("treant")) and st.get("treants") < LEADER_MAX_TREANTS):
+		later += st.get("threat") * 0.8
+		st.treants += 1
+	return {"damage": damage, "later": later}
 
 # Best move now, counting the best follow-up if another action is left. null means basic attack.
 func _pickBestAbility(e = null, ready = null, st = null, canBasic = null, slotsLeft = null):
@@ -945,7 +1156,7 @@ func pickEnemyAbility(e = null, gymIdx = null, canBasic = null, slotsLeft = null
 		return null
 	if not JS.t(e.get("_plan")):
 		e._plan = _enemyPlanState(e)
-	var choice = (_pickBestAbility(e, ready, e.get("_plan"), canBasic, slotsLeft) if JS.random() < enemySmartChance(gymIdx) else _pickRandomAbility(e, ready))
+	var choice = (_pickBestAbility(e, ready, e.get("_plan"), canBasic, slotsLeft) if JS.random() < (leaderSmartChance(gymIdx) if JS.t(e.get("isGym")) else enemySmartChance(gymIdx)) else _pickRandomAbility(e, ready))
 	if (JS.t(choice) or JS.t(canBasic)):
 		_enemyApplyMove(e.get("_plan"), _enemyMoveSpec(e, choice))
 	return choice
@@ -1000,6 +1211,8 @@ func ENEMY_ABILITY_CATALOGUE__brace__fn(i = null):
 	var armor = enemyBraceBlock(e)
 	e.get("status").block = (JS.or_(e.get("status").get("block"), 0)) + armor
 	UI.log_("🛡️ " + JS.s(e.get("name")) + " braces! (+" + JS.s(armor) + " Block)", "enemy")
+	State.setActiveEnemy(i)
+	_leaderGainedBlock()
 	UI.renderStatusTags()
 
 func ENEMY_ABILITY_CATALOGUE__fire_ignite__fn(i = null):

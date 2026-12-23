@@ -320,7 +320,7 @@ func _boot():
 		"silence": {
 			"icon": "🤫",
 			"name": "Silence",
-			"text": "A silenced enemy cannot use abilities. It can still use basic attacks and items. Gym Bosses can still charge and enrage.",
+			"text": "A silenced enemy cannot use abilities. It can still use basic attacks and items. Leaders can still charge and enrage.",
 		},
 		"cleanse": {"icon": "✨", "name": "Cleanse", "text": "Removes Burn, Frost, Stun, Root, Shock and Foam from you."},
 		"protect": {"icon": "🌀", "name": "Protection", "text": ""},
