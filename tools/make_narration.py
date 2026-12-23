@@ -8,13 +8,14 @@
     python3 tools/make_cutscene_audio.py [clip ...]      mixes the lines into the scene clips
 
 The voices are synthetic (Kokoro, Apache 2.0 licence). LINES holds what is said and when: the second
-each line starts, who says it, and the words. The words match the captions in js/rendering/*cutscene*.js.
+each line starts, who says it, and the words. The words match the captions in js/rendering/*cutscene*.js
+and leader_moments.js.
 """
 import os, subprocess, sys
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'narration')
 
-# n = the narrator, g = the Game Master
+# n = the narrator, g = the Game Master, and the four leaders by name
 LINES = {
     'opening_1': [(1.2, 'n', 'Your staff had snapped that morning.'),
                   (5.3, 'n', 'You had tried glue. You had tried string.'),
@@ -60,6 +61,38 @@ LINES = {
     'ending_5': [(0.7, 'n', 'The door had come back. You could have gone home.'),
                 (5.2, 'n', 'But there was one staff left, and it was not like the last one.'),
                 (11.0, 'n', 'Nobody knew what would happen next. That was the best part.')],
+    # After each leader: 1 = the first win, 2 = the next one, 3 = once the loop is broken
+    'fire_1': [(0.9, 'ignis', 'Well. That has never happened before.'),
+              (4.0, 'n', 'Behind Ignis was a wall of tally marks, one for every loss.'),
+              (9.3, 'n', 'It was all the same handwriting.')],
+    'fire_2': [(0.8, 'ignis', 'You, again.'),
+              (2.7, 'ignis', 'Why did I say again?'),
+              (5.1, 'n', 'Ignis reached for the chalk, and found it already in hand.')],
+    'fire_3': [(0.8, 'ignis', 'You have beaten me before. I remember it!'),
+              (4.0, 'n', 'Ignis had wiped the wall clean, and drew a single mark.'),
+              (8.3, 'n', 'Nobody had ever been so proud of losing.')],
+    'lightning_1': [(0.8, 'volta', 'You want to ask about the bell.'),
+                   (2.9, 'n', 'You had been about to ask about the bell.'),
+                   (6.1, 'volta', 'It rings for morning. I have never actually seen one.')],
+    'lightning_2': [(0.8, 'volta', 'You always step to the left.'),
+                   (3.0, 'n', 'As far as Volta knew, you had never met.'),
+                   (6.5, 'n', 'You had stepped to the left.')],
+    'lightning_3': [(0.8, 'volta', 'So that is morning. It is very bright.'),
+                   (3.8, 'n', 'Volta had been early for every one since.')],
+    'nature_1': [(0.8, 'florae', 'I planted this the day I came here. Any day now.'),
+                (4.9, 'n', 'It was a very small seedling. It was a very old pot.')],
+    'nature_2': [(0.8, 'florae', 'I dreamed that it grew. You were there, holding that.'),
+                (4.6, 'n', 'The seedling was leaning towards your staff.')],
+    'nature_3': [(0.8, 'florae', 'Look! A second leaf!'),
+                (3.4, 'n', 'It was the best news anyone in the Veil had heard in years.')],
+    'air_1': [(0.8, 'zephyr', 'I flew to the edge of the world once, to see what was past it.'),
+             (5.2, 'zephyr', 'I landed right here.'),
+             (8.0, 'n', 'You had been hoping for directions.')],
+    'air_2': [(0.8, 'zephyr', 'The wind keeps saying your name. I never told it.'),
+             (5.0, 'n', 'High in the castle, someone closed a window.')],
+    'air_3': [(0.8, 'zephyr', 'I went past the edge yesterday. It keeps going!'),
+             (5.0, 'n', 'You asked what was out there.'),
+             (7.5, 'n', 'Zephyr had already left to look.')],
 }
 
 
@@ -74,7 +107,9 @@ def main(models, only):
     v = k.get_voice_style
     # voice, speed, language, pitch factor
     who = {'n': (v('bm_lewis') * .7 + v('bm_george') * .3, .88, 'en-gb', .93),
-           'g': (v('am_michael') * .6 + v('am_fenrir') * .4, .82, 'en-us', .9)}
+           'g': (v('am_michael') * .6 + v('am_fenrir') * .4, .82, 'en-us', .9),
+           'ignis': (v('am_onyx'), .88, 'en-us', .97), 'volta': (v('af_bella'), 1.08, 'en-us', 1),
+           'florae': (v('bf_emma'), .92, 'en-gb', 1), 'zephyr': (v('bm_fable'), .92, 'en-gb', 1.05)}
     os.makedirs(HERE, exist_ok=True)
     for clip in only or LINES:
         for i, (at, w, text) in enumerate(LINES[clip]):

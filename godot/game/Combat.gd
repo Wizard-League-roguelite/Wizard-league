@@ -1378,7 +1378,14 @@ func endBattle(won = null):
 				UI.log_("🪄 Staff part won: " + JS.s(JS.idx(Staffs.STAFF_PARTS, State.combat.get("_staffPart")).get("name")) + "!", "item")
 		var _fn40 = func():
 			BattleReward.showPostBattleLoot(isGym, JS.or_(State.combat.get("_isSpellBattle"), false), isRival, gold, _lootItemId[0], staffLoot)
-		JS.setTimeout(_fn40, 900)
+		var showLoot = _fn40
+		var beatenEl = (JS.find(State.combat.get("enemies"), func(e = null): return JS.t(e.get("isGym"))).get("element") if isGym else null)
+		var _fn41 = func():
+			if JS.t(beatenEl):
+				LeaderMoments.playLeaderMoment(beatenEl, showLoot)
+			else:
+				showLoot.call()
+		JS.setTimeout(_fn41, 900)
 	else:
 		if State.player.get("revives") > 0:
 			State.player.revives -= 1
