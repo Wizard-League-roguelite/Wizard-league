@@ -570,18 +570,22 @@ func _drawMoon(ctx = null, mx = null, my = null, tick = null):
 	g2.addColorStop(1, "rgba(180,210,255,0)")
 	ctx.fillStyle = g2
 	ctx.fillRect(mx - 22, my - 22, 44, 44)
-	# Pixel moon disc (12 wide, 8 tall, scale 3)
+	# Pixel crescent moon (12 x 12, scale 3): 1 lit, 2 highlight, 3 dark side
 	var moonRows = [
-		"....1111....",
+		"...111333...",
+		"..11133333..",
+		".1111333333.",
+		"111133333333",
+		"111133333333",
+		"122233333333",
+		"122233333333",
+		"122223333333",
+		"122211333333",
+		".1111113333.",
 		"..11111111..",
-		".1112211111.",
-		"111221111111",
-		"112221111111",
-		".1122211111.",
-		"..11111111..",
-		"....1111....",
+		"...111111...",
 	]
-	var moonPal = {"1": "#ccd8f0", "2": "#e4eeff"}
+	var moonPal = {"1": "#ccd8f0", "2": "#e4eeff", "3": "#0c0e20"}
 	var ps = 3
 	var ox = mx - ((12 * ps) / 2.0)
 	var oy = my - ((len(moonRows) * ps) / 2.0)
@@ -595,14 +599,6 @@ func _drawMoon(ctx = null, mx = null, my = null, tick = null):
 				continue
 			ctx.fillStyle = JS.idx(moonPal, ch)
 			ctx.fillRect(JS.round(ox + (rx * ps)), JS.round(oy + (ry * ps)), ps, ps)
-	# Crescent shadow — dark overlay slightly offset right
-	ctx.save()
-	ctx.globalAlpha = 0.58
-	ctx.fillStyle = "#030112"
-	ctx.beginPath()
-	ctx.ellipse(mx + 6, my, 11, 14, 0, 0, PI * 2)
-	ctx.fill()
-	ctx.restore()
 
 func _drawNebulae(ctx = null, W = null, horizY = null, tick = null):
 	var patches = [

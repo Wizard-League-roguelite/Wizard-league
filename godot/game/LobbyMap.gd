@@ -698,21 +698,6 @@ func _drawZonePanel(ctx = null, px = null, py = null, pw = null, ph = null, el =
 				ctx.fillStyle = "#ccd4f0"
 				ctx.fillRect(JS.round(sx), JS.round(sy), 1, 1)
 			ctx.globalAlpha = 1
-			# Crescent moon (upper right)
-			if true:
-				var mx = px + (pw * 0.8)
-				var my = py + (ph * 0.09)
-				var mr = max(4, JS.round(pw * 0.038))
-				ctx.globalAlpha = 0.55
-				ctx.fillStyle = "#e8e0c0"
-				ctx.beginPath()
-				ctx.arc(mx, my, mr, 0, PI * 2)
-				ctx.fill()
-				ctx.globalAlpha = 1
-				ctx.fillStyle = "#02030a"
-				ctx.beginPath()
-				ctx.arc(mx + JS.round(mr * 0.55), my - JS.round(mr * 0.2), JS.round(mr * 0.88), 0, PI * 2)
-				ctx.fill()
 			# Background distant dark hill
 			ctx.fillStyle = "#04090a"
 			_drawPanelHillShape(ctx, px, py, pw, ph, 0.8 + (idx * 0.6), 0.4)
@@ -990,50 +975,55 @@ func _lobbyDraw():
 	var H = JS.round(canvas.height / float(dpr))
 	_drawLobbyMap(ctx, W, H)
 
+# Size of one sky pixel, so the lobby sky has the same blocky look as the title screen
+func _lobbySkyPx(W = null, H = null):
+	return max(2, JS.round(min(W, H) / 240.0))
+
+# Pixel shooting stars, the same shape and timing as the title screen's (see initBgCanvas in map.js)
 func _drawShootingStars(ctx = null, W = null, H = null):
-	# Spawn a new shooting star occasionally
-	if (JS.vrandom() < 0.012 and len(_lobbyShootingStars) < 5):
-		var angle = (PI / 6.0) + (JS.vrandom() * (PI / 6.0))
-		# 30–60° downward diagonal
-		var spd = W * (0.006 + (JS.vrandom() * 0.008))
+	var px = _lobbySkyPx(W, H)
+	if (len(_lobbyShootingStars) < 2 and JS.vrandom() < 0.004):
 		_lobbyShootingStars.append({
-			"x": JS.vrandom() * W,
-			"y": (JS.vrandom() * H) * 0.3,
-			"vx": cos(angle) * spd,
-			"vy": sin(angle) * spd,
+			"x": (JS.vrandom() * W) * 0.7,
+			"y": (JS.vrandom() * H) * 0.25,
+			"vx": (1.2 + (JS.vrandom() * 1.6)) * px,
+			"vy": (0.4 + (JS.vrandom() * 0.8)) * px,
 			"life": 0,
-			"maxLife": 35 + floori(JS.vrandom() * 30),
-			"len": W * (0.06 + (JS.vrandom() * 0.08)),
+			"maxLife": 28 + (JS.vrandom() * 20),
 		})
 	ctx.save()
 	var _fn10 = func(s = null):
 		s.x += s.get("vx")
 		s.y += s.get("vy")
 		s.life += 1
-		var progress = s.get("life") / float(s.get("maxLife"))
-		# Fade in then fade out
-		var alpha = (progress / 0.2 if progress < 0.2 else 1 - ((progress - 0.2) / 0.8))
-		# Tail — gradient from bright head to transparent tail
-		var tailX = s.get("x") - (s.get("vx") * (s.get("len") / float(JS.hypot([s.get("vx"), s.get("vy")]))))
-		var tailY = s.get("y") - (s.get("vy") * (s.get("len") / float(JS.hypot([s.get("vx"), s.get("vy")]))))
-		var grad = ctx.createLinearGradient(tailX, tailY, s.get("x"), s.get("y"))
-		grad.addColorStop(0, "transparent")
-		grad.addColorStop(0.6, "rgba(200,200,255," + JS.s(alpha * 0.3) + ")")
-		grad.addColorStop(1, "rgba(255,255,255," + JS.s(alpha) + ")")
-		ctx.beginPath()
-		ctx.moveTo(tailX, tailY)
-		ctx.lineTo(s.get("x"), s.get("y"))
-		ctx.strokeStyle = grad
-		ctx.lineWidth = 1.5
-		ctx.stroke()
-		# Bright head dot
-		ctx.fillStyle = "rgba(255,255,255," + JS.s(alpha) + ")"
-		ctx.beginPath()
-		ctx.arc(s.get("x"), s.get("y"), 1.5, 0, PI * 2)
-		ctx.fill()
+		var t = s.get("life") / float(s.get("maxLife"))
+		var alpha = max(0, (t / 0.3 if t < 0.3 else 1 - ((t - 0.3) / 0.7)))
+		ctx.globalAlpha = alpha * 0.85
+		ctx.fillStyle = "#ffffff"
+		ctx.fillRect(JS.round(s.get("x")), JS.round(s.get("y")), px * 2, px)
+		ctx.globalAlpha = alpha * 0.4
+		ctx.fillStyle = "#c8c0f0"
+		ctx.fillRect(JS.round(s.get("x") - (s.get("vx") * 3)), JS.round(s.get("y") - (s.get("vy") * 3)), px * 3, px)
 		return (s.get("life") < s.get("maxLife") and s.get("y") < (H * 0.42))
 	_lobbyShootingStars = JS.arr(_lobbyShootingStars).filter(_fn10)
 	ctx.restore()
+
+# Twinkling square stars in the title screen's colours, and the zone map's moon
+func _drawLobbyStarsAndMoon(ctx = null, W = null, H = null):
+	var px = _lobbySkyPx(W, H)
+	var skyH = _lobbyMY(0.55, W, H) * H
+	ctx.save()
+	for i in range(80):
+		var near = (JS.mod(i, 3)) == 0
+		var big = (JS.mod(i, 13)) == 0
+		var speed = (0.06 if near else 0.04)
+		var base = (0.55 + ((JS.mod(i, 7)) * 0.07) if near else 0.25 + ((JS.mod(i, 7)) * 0.05))
+		ctx.globalAlpha = base * (0.6 + (0.35 * sin((_lobbyTick * speed) + (i * 1.3))))
+		ctx.fillStyle = ("#ffffff" if big else "#c8c0f0")
+		var size = (px * 2 if big else (px if near else max(1, px - 1)))
+		ctx.fillRect(JS.mod((i * 137) + 17, W), JS.round(JS.mod((i * 97) + 31, skyH)), size, size)
+	ctx.restore()
+	Progression._drawMoon(ctx, JS.round(W * 0.8), max(28, JS.round(H * 0.07)), _lobbyTick)
 
 func _drawLobbyMap(ctx = null, W = null, H = null):
 	# Render scene into offscreen canvas so we can apply brightness+contrast
@@ -1070,47 +1060,7 @@ func _drawLobbyMap(ctx = null, W = null, H = null):
 	_drawLobbyForeground(sc, W, H)
 	# Shooting stars
 	_drawShootingStars(sc, W, H)
-	# Stars — varied sizes, flicker at different rates
-	sc.save()
-	for i in range(80):
-		var sx = JS.mod((i * 137) + 17, W)
-		var sy = JS.mod((i * 97) + 31, _lobbyMY(0.55, W, H) * H)
-		var flicker = 0.25 + (0.65 * abs(sin((_lobbyTick * (0.012 + ((JS.mod(i, 7)) * 0.004))) + (i * 1.3))))
-		sc.globalAlpha = flicker
-		if (JS.mod(i, 9)) == 0:
-			var sz = 1.5 + ((JS.mod(i, 3)) * 0.5)
-			sc.fillStyle = "#ffffff"
-			sc.fillRect(sx - sz, sy, (sz * 2) + 1, 1)
-			sc.fillRect(sx, sy - sz, 1, (sz * 2) + 1)
-		else:
-			var sz = (2 if (JS.mod(i, 5)) == 0 else 1)
-			sc.fillStyle = ("#d0c8ff" if (JS.mod(i, 4)) == 0 else "#fffbe0")
-			sc.fillRect(sx, sy, sz, sz)
-	sc.restore()
-	# Moon
-	if true:
-		var mx = JS.round(W * 0.8)
-		var my = JS.round(H * 0.07)
-		var mr = max(8, JS.round(W * 0.022))
-		sc.save()
-		var halo = sc.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 3.0)
-		halo.addColorStop(0, "rgba(220,200,140,0.14)")
-		halo.addColorStop(1, "transparent")
-		sc.fillStyle = halo
-		sc.beginPath()
-		sc.arc(mx, my, mr * 3.0, 0, PI * 2)
-		sc.fill()
-		sc.globalAlpha = 0.82
-		sc.fillStyle = "#e8e0c0"
-		sc.beginPath()
-		sc.arc(mx, my, mr, 0, PI * 2)
-		sc.fill()
-		sc.globalAlpha = 1
-		sc.fillStyle = "#08051a"
-		sc.beginPath()
-		sc.arc(mx + JS.round(mr * 0.55), my - JS.round(mr * 0.15), JS.round(mr * 0.86), 0, PI * 2)
-		sc.fill()
-		sc.restore()
+	_drawLobbyStarsAndMoon(sc, W, H)
 	_drawLobbycastle(sc, W, H)
 	if Staffs.isNewGamePlus():
 		_drawLobbyTree(sc, W, H)
