@@ -21,12 +21,9 @@ const player = {
   _hasteStart: false,
   _blockStart: 0,
   _extraStartSpell: false,
-  _rhythmStar: -1,
-  _quickHandsStar: -1,
-  _gritHealOnRevive: 0,
   _healBonus: 0,
   basicDmgFlat: 0,
-  _bannerStar: -1,
+  _staff: null,       // the staff in use this run (see staffs.js)
   // ── Spellbook system ──
   spellbooks: [],       // array of spellbook objects
   activeBookIdx: 0,     // which book is active
@@ -242,7 +239,7 @@ function showPassiveOverflowScreen(passiveId) {
   });
   const declineBtn = document.createElement('button');
   declineBtn.className = 'boo-spell-btn';
-  declineBtn.style.cssText = 'margin-top:.5rem;border-color:#1a1a25;color:#666;';
+  declineBtn.style.cssText = 'margin-top:.5rem;border-color:#1a1a25;color:#878787;';
   declineBtn.innerHTML = '<span>↩ Decline new passive</span>';
   declineBtn.onclick = () => declinePassiveOverflow();
   list.appendChild(declineBtn);
@@ -300,14 +297,14 @@ function showBookOverflowScreen(newSpell, book) {
     });
   if (otherBooks.length > 0) {
     const sep = document.createElement('div');
-    sep.style.cssText = 'font-size:.6rem;color:#4a6a9a;letter-spacing:.08em;text-transform:uppercase;margin-top:.5rem;margin-bottom:.2rem;';
+    sep.style.cssText = 'font-size:.66rem;color:#6a89b7;letter-spacing:.08em;text-transform:uppercase;margin-top:.5rem;margin-bottom:.2rem;';
     sep.textContent = '— or move to another book —';
     list.appendChild(sep);
     otherBooks.forEach(({b: ob, bi}) => {
       const btn = document.createElement('button');
       btn.className = 'boo-spell-btn';
       btn.style.borderColor = '#1a2a4a';
-      btn.innerHTML = '<span>📖 ' + ob.name + '</span><span class="boo-remove-hint" style="color:#4a6a9a">Move</span>';
+      btn.innerHTML = '<span>📖 ' + ob.name + '</span><span class="boo-remove-hint" style="color:#6a89b7">Move</span>';
       btn.onclick = () => {
         const spell = _pendingOverflowSpell;
         _pendingOverflowSpell = null; _pendingOverflowBookIdx = 0;
@@ -320,7 +317,7 @@ function showBookOverflowScreen(newSpell, book) {
   // Discard option
   const discardBtn = document.createElement('button');
   discardBtn.className = 'boo-spell-btn';
-  discardBtn.style.cssText = 'margin-top:.5rem;border-color:#1a1a25;color:#666;';
+  discardBtn.style.cssText = 'margin-top:.5rem;border-color:#1a1a25;color:#878787;';
   discardBtn.innerHTML = '<span>↩ Discard new spell</span>';
   discardBtn.onclick = () => discardOverflowSpell();
   list.appendChild(discardBtn);
@@ -439,8 +436,3 @@ let _zoneIntroPlayed = false;   // true after zone intro animation has played
 let gymSkips = 0;               // times player skipped gym this zone (resets per gym)
 let gymDefeated = false;        // true when ALL 8 gyms are beaten
 let pendingLevelUps=[];
-
-// Artifact-related run fields (reset each run, populated by applyArtifactBonuses)
-// These live on player so they're cleared by beginRun's Object.assign
-
-

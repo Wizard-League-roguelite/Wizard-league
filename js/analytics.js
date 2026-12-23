@@ -18,8 +18,6 @@ function sendRunAnalytics(outcome) {
       .flatMap(b => (b.spells || []).map(s => s.id))
       .filter(id => id && !id.startsWith('_'));
 
-    const meta = (typeof getMeta === 'function') ? getMeta() : {};
-
     const payload = {
       element:   playerElement              || null,
       archetype: playerCharId               || null,
@@ -31,7 +29,10 @@ function sendRunAnalytics(outcome) {
       dmg_taken: _runDmgTaken               || 0,
       gold:      player.gold                || 0,
       spells,
-      artifact:  meta.activeArtifactId      || null,
+      // This column held the artifact before staffs. Example: "old: iron_will 2, hardy_soul 1"
+      artifact:  player._staff
+        ? player._staff.id + ': ' + player._staff.slots.filter(id => !!id).map(id => id + ' ' + runPartLevel(id)).join(', ')
+        : null,
     };
 
     fetch(_ANALYTICS_URL, {

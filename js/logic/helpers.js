@@ -152,8 +152,8 @@ function enemyPower(){ return enemyScaledStat(); }
 function burnDmgPerStack(side, sourceEFX){
   const legendary = (side==='player' && hasPassive('fire_roaring_heat')) ||
                     (side==='enemy'   && enemyHasPassive('fire_roaring_heat'));
-  // _talentBurnDmg: flat bonus burn damage/stack when enemy is burning (player applied it)
-  const talentBonus = (side === 'enemy') ? (player._talentBurnDmg || 0) : 0;
+  // _talentBurnDmg: flat bonus burn damage/stack on burns the player applied (side = who applied it)
+  const talentBonus = (side === 'player') ? (player._talentBurnDmg || 0) : 0;
   const base = legendary ? 1.5 : 1.0;
   return base + (sourceEFX || 0) / 100 + talentBonus;
 }
@@ -231,6 +231,17 @@ function isEarthFissure(attackerSide, pkg){
   );
 }
 
+// ── Shock ─────────────────────────────────────────────────────────────────────
+// Fraction taken off the shocked side's outgoing damage: 3% per stack, +1% per 10 EFX
+// of whoever applied it, +2% if they have Conduction. Capped at 75%.
+function shockReductionFor(shockedSide, stacks){
+  const casterSide = shockedSide==='player' ? 'enemy' : 'player';
+  const hasConduction = casterSide==='player' ? hasPassive('lightning_conduction')
+                                              : enemyHasPassive('lightning_conduction');
+  const pctPerStack = (3 + effectPowerFor(casterSide) / 10) / 100 + (hasConduction ? 0.02 : 0);
+  return clamp(stacks * pctPerStack, 0, 0.75);
+}
+
 // ── Dodge / Phase ─────────────────────────────────────────────────────────────
 function dodgeChanceFor(side){
   if(status[side].phaseTurns > 0) return 1;
@@ -298,12 +309,12 @@ function gymBossDisplayHP(){
   const _bnFlat = battleNumber > 3 ? (battleNumber - 3) * 13 : 0;
   const _bnBase = battleNumber > 3 ? 1.20 : 1.0;
   const _bnMult = _bnBase + (_bnRaw > 0 ? _bnRaw * 0.09 + Math.pow(_bnRaw / 12, 2) : 0);
-  return Math.round((zoneHP * _bnMult + _bnFlat) * 0.77);
+  return Math.round((zoneHP * _bnMult + _bnFlat) * 0.77 * enemyHPMult({ name:g.name, isGym:true }));
 }
 // Actual in-battle phase-1 dmg (zone scaled + 0.80 mult - 5 flat)
 function gymBossDisplayDmg(){
   const g = currentGymDef(); if(!g) return 30;
-  return Math.max(1, Math.round(Math.round(g.baseDmg * (1 + currentGymIdx * 0.22)) * 0.80) - 5);
+  return Math.max(1, Math.round(Math.round(g.baseDmg * (1 + currentGymIdx * 0.22)) * enemyDmgMult({ name:g.name, isGym:true }) * 0.80) - 5);
 }
 // Gym card shows up as an option once the zone has run 7 battles
 function gymShouldAppear(){

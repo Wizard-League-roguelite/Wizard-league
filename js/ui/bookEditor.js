@@ -90,6 +90,7 @@ function showBookEditor() {
 function closeBookEditor() {
   document.getElementById('book-editor-overlay').style.display = 'none';
   _beMoveItem = null;
+  saveRun(); // the editor is only opened from the map
 }
 
 // ── Render dispatcher ────────────────────────────────────────────────────────
@@ -106,11 +107,11 @@ function _beRenderTabs() {
     const btn = document.createElement('button');
     const active = i === _beTab;
     btn.style.cssText = [
-      'flex:1;min-width:0;padding:.3rem .35rem;font-family:\'Cinzel\',serif;font-size:.58rem;',
+      'flex:1;min-width:0;padding:.3rem .35rem;font-family:\'Cinzel\',serif;font-size:.66rem;',
       'letter-spacing:.04em;cursor:pointer;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;',
       `border:1px solid ${active ? '#c8a060' : '#2a2420'};`,
       `background:${active ? '#1a1208' : '#0a0906'};`,
-      `color:${active ? '#c8a060' : '#555'};`,
+      `color:${active ? '#c8a060' : '#838383'};`,
     ].join('');
     btn.textContent = _bookEmoji(b) + ' ' + b.name;
     btn.onclick = () => { _beTab = i; _beMoveItem = null; _beRender(); };
@@ -135,7 +136,8 @@ function _beRenderBrowse() {
     nonBuiltin.forEach(sp => {
       cont.appendChild(_beItemRow(
         `${sp.emoji} ${sp.name}`, sp.desc || '',
-        () => { _beMoveItem = { kind:'spell', id:sp.id, spellObj:sp, srcBookIdx:_beTab }; _beRender(); }
+        () => { _beMoveItem = { kind:'spell', id:sp.id, spellObj:sp, srcBookIdx:_beTab }; _beRender(); },
+        makeSpellInfoBtn(sp)
       ));
     });
   }
@@ -158,7 +160,7 @@ function _beRenderBrowse() {
         nameEl.style.cssText = 'font-size:.7rem;color:#c8a060;font-family:\'Cinzel\',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         nameEl.textContent = def ? `${def.emoji} ${def.title}` : pid;
         const descEl = document.createElement('div');
-        descEl.style.cssText = 'font-size:.58rem;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+        descEl.style.cssText = 'font-size:.66rem;color:#838383;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
         descEl.textContent = def ? (def.desc || '') : '';
         info.appendChild(nameEl);
         info.appendChild(descEl);
@@ -180,7 +182,7 @@ function _beRenderPickDest() {
   const backRow = document.createElement('div');
   backRow.style.cssText = 'display:flex;align-items:center;gap:.5rem;margin-bottom:.7rem;';
   const backBtn = document.createElement('button');
-  backBtn.style.cssText = 'background:#0a0806;border:1px solid #2a2420;color:#888;padding:.2rem .55rem;font-size:.62rem;cursor:pointer;border-radius:3px;white-space:nowrap;';
+  backBtn.style.cssText = 'background:#0a0806;border:1px solid #2a2420;color:#888;padding:.2rem .55rem;font-size:.67rem;cursor:pointer;border-radius:3px;white-space:nowrap;';
   backBtn.textContent = '← Back';
   backBtn.onclick = () => { _beMoveItem = null; _beRender(); };
   const label = document.createElement('span');
@@ -225,7 +227,7 @@ function _beRenderPickDest() {
       const hintId = `be-swap-hint-${idx}`;
       const bookBtn = document.createElement('button');
       bookBtn.className = 'boo-spell-btn';
-      bookBtn.innerHTML = `<span>${_bookEmoji(b)} ${b.name}</span><span class="boo-remove-hint" style="color:#8a6a20;" id="${hintId}">Full — swap ▾</span>`;
+      bookBtn.innerHTML = `<span>${_bookEmoji(b)} ${b.name}</span><span class="boo-remove-hint" style="color:#aa842b;" id="${hintId}">Full — swap ▾</span>`;
 
       const swapList = document.createElement('div');
       swapList.style.cssText = 'display:none;flex-direction:column;gap:.25rem;padding:.25rem 0 0 .7rem;';
@@ -236,7 +238,7 @@ function _beRenderPickDest() {
       swapItems.forEach(sw => {
         const swBtn = document.createElement('button');
         swBtn.className = 'boo-spell-btn';
-        swBtn.style.cssText = 'font-size:.66rem;border-color:#1a1a1a;';
+        swBtn.style.cssText = 'font-size:.68rem;border-color:#1a1a1a;';
         swBtn.innerHTML = `<span>${sw.label}</span><span class="boo-remove-hint" style="color:#6a8a9a;">Swap</span>`;
         swBtn.onclick = () => {
           _beDoSwap(idx, b.spells.indexOf(sw.ref));
@@ -296,19 +298,19 @@ function _beDoSwap(destBookIdx, destItemIdx) {
 // ── DOM helpers ───────────────────────────────────────────────────────────────
 function _beSectionHdr(text) {
   const d = document.createElement('div');
-  d.style.cssText = 'font-size:.58rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.6rem 0 .25rem;';
+  d.style.cssText = 'font-size:.66rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.6rem 0 .25rem;';
   d.textContent = text;
   return d;
 }
 
 function _beEmpty(text) {
   const d = document.createElement('div');
-  d.style.cssText = 'font-size:.68rem;color:#3a3a3a;padding:.2rem 0 .4rem;';
+  d.style.cssText = 'font-size:.68rem;color:#7e7e7e;padding:.2rem 0 .4rem;';
   d.textContent = text;
   return d;
 }
 
-function _beItemRow(name, desc, onMove) {
+function _beItemRow(name, desc, onMove, infoBtn) {
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;align-items:center;gap:.4rem;padding:.3rem .45rem;background:#0d0b09;border:1px solid #1a1512;border-radius:4px;margin-bottom:.2rem;';
 
@@ -318,17 +320,18 @@ function _beItemRow(name, desc, onMove) {
   nameEl.style.cssText = 'font-size:.7rem;color:#c8a060;font-family:\'Cinzel\',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
   nameEl.textContent = name;
   const descEl = document.createElement('div');
-  descEl.style.cssText = 'font-size:.58rem;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+  descEl.style.cssText = 'font-size:.66rem;color:#838383;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
   descEl.textContent = desc;
   info.appendChild(nameEl);
   info.appendChild(descEl);
 
   const btn = document.createElement('button');
-  btn.style.cssText = 'flex:0 0 auto;background:#0a0806;border:1px solid #2a2010;color:#8a6a40;padding:.18rem .5rem;font-size:.58rem;cursor:pointer;border-radius:3px;white-space:nowrap;';
+  btn.style.cssText = 'flex:0 0 auto;background:#0a0806;border:1px solid #2a2010;color:#aa834f;padding:.18rem .5rem;font-size:.66rem;cursor:pointer;border-radius:3px;white-space:nowrap;';
   btn.textContent = 'Move →';
   btn.onclick = onMove;
 
   row.appendChild(info);
+  if (infoBtn) row.appendChild(infoBtn);
   row.appendChild(btn);
   return row;
 }

@@ -217,7 +217,7 @@ function applyTalentBonuses() {
   // Reset all talent-driven player fields first
   player.revives = 0;
   player._talentReviveBonus = 0;
-  player._goldBonus   = player._goldBonus   || 0; // artifacts may also set this
+  player._goldBonus   = player._goldBonus   || 0;
   player._blockStart  = player._blockStart  || 0;
 
   // Apply each purchased node (Mist may reduce effective level)

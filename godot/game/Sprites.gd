@@ -2,9 +2,13 @@
 extends Node
 
 # ═══ POSITIONS ════════════════════════════════════════════════════════════════
+# Pixels per sprite pixel. _fitBattle picks them for the size of the screen.
 var P_SCALE = 4
 var E_SCALE = 3
 var S_SCALE = 3
+var _playerFeet = 0
+# y of the ground under the player
+var _enemyFeet = 0
 # ═══ MAIN RENDER ══════════════════════════════════════════════════════════════
 var _battleFrame = 0
 # ═══ LOOP ══════════════════════════════════════════════════════════════════════
@@ -57,18 +61,21 @@ func charToColor(c = null, pal = null):
 		"g":
 			# wooden staff
 			return JS.idx(pal, 3)
-		_:
+		"A", "B", "C", "D", "E", "F", "G", "V", "W", "X", "Y", "Z":
 			# staff glow — matches element highlight
+			return Staffs.staffTint(c, SpriteData.STAFF_C)
+		_:
+			# staff parts
 			return null
 
 # Hand-optimised: sprites are cached as textures instead of being drawn pixel by pixel each frame.
 func drawSprite(ctx = null, rows = null, x = null, y = null, scale_ = null, pal = null, cols = null, flipH = null):
 	cols = JS.or_(cols, 12)
-	var key = hash(pal)
+	var key = hash([pal, Staffs.currentStaff().slots])   # staff parts have their own tints
 	var colors = _sprite_pal_cache.get(key)
 	if colors == null:
 		colors = {}
-		for ch in ["1", "2", "3", "4", "h", "s", "e", "b", "w", "f", "g"]:
+		for ch in ["1", "2", "3", "4", "h", "s", "e", "b", "w", "f", "g", "A", "B", "C", "D", "E", "F", "G", "V", "W", "X", "Y", "Z"]:
 			var c = charToColor(ch, pal)
 			if JS.t(c): colors[ch] = c
 		if _sprite_pal_cache.size() > 200: _sprite_pal_cache.clear()
@@ -83,7 +90,7 @@ func _bBGtick():
 	return JS.dateNow()
 
 func _horizonFrac():
-	return 0.25
+	return 0.36
 
 func _bSkyGrad(ctx = null, W = null, H = null, c0 = null, c1 = null, horizFrac = null):
 	var g = ctx.createLinearGradient(0, 0, 0, H * horizFrac)
@@ -655,24 +662,47 @@ func drawBattleBG(ctx = null, W = null, H = null):
 			_bbEarth(ctx, W, H)
 
 # ═══ CHARACTER SPRITE SELECTOR ════════════════════════════════════════════════
-func getPlayerCharSprite(charId = null):
-	var id = (charId if charId != null else Characters.playerCharId)
+# The wizard as drawn, before the staff's parts are added
+func _plainCharSprite(id = null):
 	if (JS.eq(id, "battlemage") or JS.eq(id, "warrior")):
 		return SpriteData.SPRITE_CHAR_WARRIOR
 	if (JS.eq(id, "hexblade") or JS.eq(id, "rogue")):
 		return SpriteData.SPRITE_CHAR_ROGUE
 	return SpriteData.SPRITE_CHAR_MAGE
 
-# Ground line is at H * 0.55 (hf in BG functions).
-# Player stands close-left: bottom at H * 0.90 (deep foreground).
-# Enemy stands mid-right: bottom at H * 0.72 (mid-ground — slightly behind, still clearly on earth).
-# Multiple enemies fan out along the mid-ground line with slight Y stagger for depth.
+func getPlayerCharSprite(charId = null):
+	var id = (charId if charId != null else Characters.playerCharId)
+	return Staffs.staffSprite(_plainCharSprite(id), (JS.eq(id, "hexblade") or JS.eq(id, "rogue")))
+
+# y of the ground under the back row of enemies
+# The player stands close, just above their own panel. Enemies stand further back, below the turn
+# order. Several enemies fan out sideways, every other one a little closer.
+func _fitBattle(W = null, H = null, count = null):
+	if (W < 700 and H > W):
+		# phone held upright
+		P_SCALE = (3 if H < 720 else 4)
+		E_SCALE = (3 if (count > 2 or H < 720) else 4)
+		_enemyFeet = JS.round(H * 0.41)
+		_playerFeet = H - 306
+	elif H < 520:
+		# phone held sideways
+		P_SCALE = 3
+		E_SCALE = 3
+		_enemyFeet = JS.round(H * 0.5)
+		_playerFeet = H - 104
+	else:
+		P_SCALE = max(4, min(8, JS.round(H / 125.0)))
+		E_SCALE = max(3, P_SCALE - (2 if count > 2 else 1))
+		_enemyFeet = JS.round(H * 0.5)
+		_playerFeet = H - 168
+	S_SCALE = max(3, P_SCALE - 2)
+
 func playerSpritePos(W = null, H = null):
+	_fitBattle(W, H, len(JS.or_(State.combat.get("enemies"), [])))
 	var rows = getPlayerCharSprite()
 	var sw = 24 * P_SCALE
 	var sh = len(rows) * P_SCALE
-	var groundBottom = JS.round(H * 0.9)
-	return {"x": JS.round(W * 0.14), "y": groundBottom - sh, "w": sw, "h": sh}
+	return {"x": JS.round((W * 0.05 if W < 700 else W * 0.17)), "y": _playerFeet - sh, "w": sw, "h": sh}
 
 func getEnemySprite(e = null):
 	var el = JS.or_((e.get("element") if JS.t(e) else e), "")
@@ -688,24 +718,61 @@ func getEnemySprite(e = null):
 
 func enemySpritePos(idx = null, allEnemies = null, W = null, H = null):
 	var n = len(allEnemies)
+	_fitBattle(W, H, n)
 	var e = JS.idx(allEnemies, idx)
 	var rows = getEnemySprite(e)
 	var sw = 24 * E_SCALE
 	var sh = len(rows) * E_SCALE
-	var areaX = W * (0.42 if n <= 1 else max(0.04, 0.42 - ((n - 1) * 0.14)))
-	var areaW = W * (0.36 if n <= 1 else min(0.92, 0.36 + ((n - 1) * 0.22)))
+	var narrow = W < 700
+	var areaX = W * ((0.42 if narrow else 0.5) if n <= 1 else (0.1 if narrow else max(0.3, 0.46 - ((n - 1) * 0.06))))
+	var areaW = W * (0.36 if n <= 1 else (0.8 if narrow else min(0.62, 0.3 + ((n - 1) * 0.12))))
 	var xFrac = (0.5 if n <= 1 else idx / float(max(n - 1, 1)))
 	# Alternate depth: even-idx slightly further back (higher Y), odd slightly closer
-	var depthOffset = ((0 if (JS.mod(idx, 2)) == 0 else JS.round(H * 0.06)) if n > 1 else 0)
-	var groundBottom = JS.round(H * (_horizonFrac() + 0.1)) + depthOffset
+	var depthOffset = ((0 if (JS.mod(idx, 2)) == 0 else JS.round(H * 0.05)) if n > 1 else 0)
+	var groundBottom = _enemyFeet + depthOffset
 	return {"x": JS.round(areaX + (xFrac * (areaW - sw))), "y": groundBottom - sh, "w": sw, "h": sh, "rows": rows}
 
 func summonSpritePos(idx = null, W = null, H = null):
+	# Summons stand just to the right of the player
+	var pp = playerSpritePos(W, H)
 	var sw = 12 * S_SCALE
 	var sh = len(SpriteData.SPRITE_TREANT) * S_SCALE
-	# Summons stand just to the right of player, on same foreground plane
-	var groundBottom = JS.round(H * 0.9)
-	return {"x": JS.round((W * 0.26) + (idx * (sw + 6))), "y": groundBottom - sh, "w": sw, "h": sh}
+	return {"x": ((pp.get("x") + pp.get("w")) + 8) + (idx * (sw + 6)), "y": _playerFeet - sh, "w": sw, "h": sh}
+
+# The staff held by a wizard who carries a part you can win
+func _drawCarriedStaff(ctx = null, x = null, y = null, rows = null, partId = null, t = null):
+	var part = JS.idx(Staffs.STAFF_PARTS, partId)
+	var s = E_SCALE
+	var h = len(rows) * s
+	# In place of the staff they already hold, if they have one
+	var own = JS.indexOf(JS.idx(rows, 3), "f")
+	var top = (y if own >= 0 else y + (s * 4))
+	var cx = x + ((own if own >= 0 else 1) * s)
+	ctx.fillStyle = SpriteData.STAFF_C
+	ctx.fillRect(cx, top + s, s, ((y + h) - top) - s)
+	ctx.save()
+	ctx.globalAlpha = 0.28 + (0.12 * sin(t * 0.08))
+	ctx.fillStyle = JS.idx(Staffs.STAFF_COLORS, part.get("color")).get("hex")
+	ctx.beginPath()
+	ctx.arc(cx + (s / 2.0), top + (s * 2), s * 4.5, 0, PI * 2)
+	ctx.fill()
+	ctx.restore()
+	# The part sits in the wooden fork at the top
+	var colors = {
+		"B": part.get("tint"),
+		"W": StaffArt.saShade(part.get("tint"), -0.45),
+		"G": "#fff4d0",
+		"f": SpriteData.STAFF_C,
+		"F": StaffArt.saShade(SpriteData.STAFF_C, -0.35),
+	}
+	var _arr7 = JS.iter(["f.B.F", "fBGWF", "ffWFF", ".ffF."])
+	for r in range(len(_arr7)):
+		var line = _arr7[r]
+		for c in range(5):
+			if JS.eq(JS.idx(line, c), "."):
+				continue
+			ctx.fillStyle = JS.idx(colors, line[c])
+			ctx.fillRect(cx + ((c - 2) * s), top + (r * s), s, s)
 
 # ═══ HIT FLASH ════════════════════════════════════════════════════════════════
 func triggerHitFlash(defenderSide = null, enemyIdx = null):
@@ -718,12 +785,12 @@ func triggerHitFlash(defenderSide = null, enemyIdx = null):
 		"color": ("#FF3322" if JS.eq(defenderSide, "player") else "#FFAA33"),
 	})
 
-# Draws a perspective ground band from horizon line to player ground line (H*0.90)
+# Draws a perspective ground band from horizon line to player ground line at the bottom
 # Zone-tinted so it blends with the background scene
 func _drawBattleForeground(ctx = null, W = null, H = null):
 	var el = (State.currentZoneElement if (true and JS.t(State.currentZoneElement)) else State.playerElement)
 	var eY = JS.round(H * _horizonFrac())
-	var pY = JS.round(H * 0.9)
+	var pY = H
 	var fh = pY - eY
 	var tk = JS.dateNow()
 	# ── Ground gradient ──────────────────────────────────────────────────────────
@@ -735,7 +802,7 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 		"Earth": ["#3d2208", "#522e10", "#3a2008"],
 		"Nature": ["#0e2808", "#1a3e0c", "#122e06"],
 		"Plasma": ["#180330", "#200438", "#100224"],
-		"Air": ["#8898b4", "#9aaac4", "#7888a4"],
+		"Air": ["#66789c", "#536488", "#3c4b6c"],
 	}
 	var gc = JS.or_(JS.idx(grads, el), grads.get("Earth"))
 	var gg = ctx.createLinearGradient(0, eY, 0, pY)
@@ -779,9 +846,9 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.fillStyle = "rgba(255," + JS.s(JS.round(80 + (60 * glow))) + ",0," + JS.toFixed(glow * 0.6, 2) + ")"
 				ctx.fillRect(cx - 1, cy - 1, 3, 3)
 			# Foreground volcanic rocks
-			for _e7 in JS.iter([[W * 0.22, pY - 6], [W * 0.5, pY - 8], [W * 0.75, pY - 5], [W * 0.88, pY - 7]]):
-				var rx = JS.idx(_e7, 0)
-				var ry = JS.idx(_e7, 1)
+			for _e8 in JS.iter([[W * 0.22, pY - 6], [W * 0.5, pY - 8], [W * 0.75, pY - 5], [W * 0.88, pY - 7]]):
+				var rx = JS.idx(_e8, 0)
+				var ry = JS.idx(_e8, 1)
 				ctx.fillStyle = "#1c0806"
 				ctx.fillRect(JS.round(rx) - 7, JS.round(ry) - 4, 14, 7)
 				ctx.fillStyle = "#280e08"
@@ -828,11 +895,11 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 					if sin((x * 0.05) + phase) > 0.75:
 						ctx.fillRect(x, wy, 1, 2)
 			# Shells and pebbles
-			var _arr9 = JS.iter([[W * 0.15, pY - 5], [W * 0.38, pY - 4], [W * 0.55, pY - 6], [W * 0.7, pY - 4], [W * 0.85, pY - 5]])
-			for i in range(len(_arr9)):
-				var _e8 = _arr9[i]
-				var rx = JS.idx(_e8, 0)
-				var ry = JS.idx(_e8, 1)
+			var _arr10 = JS.iter([[W * 0.15, pY - 5], [W * 0.38, pY - 4], [W * 0.55, pY - 6], [W * 0.7, pY - 4], [W * 0.85, pY - 5]])
+			for i in range(len(_arr10)):
+				var _e9 = _arr10[i]
+				var rx = JS.idx(_e9, 0)
+				var ry = JS.idx(_e9, 1)
 				ctx.fillStyle = ("#c8b060" if (JS.mod(i, 2)) == 0 else "#e0c880")
 				ctx.beginPath()
 				ctx.ellipse(JS.round(rx), JS.round(ry), 4 + (JS.mod(i, 3)), 2, 0, 0, PI * 2)
@@ -871,9 +938,9 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.lineTo(icx + (14 if JS.t(JS.mod(i, 2)) else -12), (icy + 5) + (JS.mod(i, 4)))
 				ctx.stroke()
 			# Foreground snow drifts
-			for _e10 in JS.iter([[W * 0.1, pY], [W * 0.4, pY], [W * 0.65, pY], [W * 0.9, pY]]):
-				var dx = JS.idx(_e10, 0)
-				var dy = JS.idx(_e10, 1)
+			for _e11 in JS.iter([[W * 0.1, pY], [W * 0.4, pY], [W * 0.65, pY], [W * 0.9, pY]]):
+				var dx = JS.idx(_e11, 0)
+				var dy = JS.idx(_e11, 1)
 				var dg = ctx.createRadialGradient(JS.round(dx), JS.round(dy), 2, JS.round(dx), JS.round(dy), JS.round(W * 0.09))
 				dg.addColorStop(0, "rgba(240,250,255,0.5)")
 				dg.addColorStop(1, "transparent")
@@ -906,9 +973,9 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 					ctx.fillStyle = "rgba(220,200,60," + JS.toFixed(glow * 0.7, 2) + ")"
 					ctx.fillRect(vx - 1, vy - 1, 3, 3)
 			# Broken rubble
-			for _e11 in JS.iter([[W * 0.18, pY - 6], [W * 0.45, pY - 9], [W * 0.68, pY - 6], [W * 0.84, pY - 7]]):
-				var rx = JS.idx(_e11, 0)
-				var ry = JS.idx(_e11, 1)
+			for _e12 in JS.iter([[W * 0.18, pY - 6], [W * 0.45, pY - 9], [W * 0.68, pY - 6], [W * 0.84, pY - 7]]):
+				var rx = JS.idx(_e12, 0)
+				var ry = JS.idx(_e12, 1)
 				ctx.fillStyle = "#1a1630"
 				ctx.fillRect(JS.round(rx) - 6, JS.round(ry) - 3, 12, 6)
 				ctx.fillStyle = "#24203c"
@@ -946,11 +1013,11 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.lineTo(W * (0.7 + (0.2 * sin(i * 1.9))), sy)
 				ctx.stroke()
 			# Foreground rocks
-			var _arr13 = JS.iter([[W * 0.12, pY - 7], [W * 0.35, pY - 10], [W * 0.6, pY - 7], [W * 0.8, pY - 9], [W * 0.92, pY - 6]])
-			for i in range(len(_arr13)):
-				var _e12 = _arr13[i]
-				var rx = JS.idx(_e12, 0)
-				var ry = JS.idx(_e12, 1)
+			var _arr14 = JS.iter([[W * 0.12, pY - 7], [W * 0.35, pY - 10], [W * 0.6, pY - 7], [W * 0.8, pY - 9], [W * 0.92, pY - 6]])
+			for i in range(len(_arr14)):
+				var _e13 = _arr14[i]
+				var rx = JS.idx(_e13, 0)
+				var ry = JS.idx(_e13, 1)
 				var rw2 = 10 + (i * 3)
 				var rh2 = 5 + (i * 2)
 				ctx.fillStyle = ("#5a3818" if (JS.mod(i, 2)) == 0 else "#4a2c10")
@@ -997,9 +1064,9 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.fillRect(gx + 2, gy - JS.round(gh * 0.8), 1, JS.round(gh * 0.8))
 				ctx.fillRect(gx + 4, gy - JS.round(gh * 1.1), 1, JS.round(gh * 1.1))
 			# Mossy stones
-			for _e14 in JS.iter([[W * 0.08, pY - 5], [W * 0.3, pY - 6], [W * 0.52, pY - 5], [W * 0.72, pY - 7], [W * 0.9, pY - 5]]):
-				var sx = JS.idx(_e14, 0)
-				var sy = JS.idx(_e14, 1)
+			for _e15 in JS.iter([[W * 0.08, pY - 5], [W * 0.3, pY - 6], [W * 0.52, pY - 5], [W * 0.72, pY - 7], [W * 0.9, pY - 5]]):
+				var sx = JS.idx(_e15, 0)
+				var sy = JS.idx(_e15, 1)
 				ctx.fillStyle = "#2a3e18"
 				ctx.fillRect(JS.round(sx) - 5, JS.round(sy) - 3, 10, 6)
 				ctx.fillStyle = "#3a5824"
@@ -1052,11 +1119,11 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 				ctx.fillStyle = "rgba(" + JS.s((200 if JS.t(JS.mod(i, 2)) else 140)) + ",40,255," + JS.toFixed(oa, 2) + ")"
 				ctx.fillRect(ox, oy, 3, 3)
 			# Foreground crystal spires
-			var _arr16 = JS.iter([[W * 0.1, pY - 4], [W * 0.38, pY - 6], [W * 0.62, pY - 5], [W * 0.88, pY - 4]])
-			for ci in range(len(_arr16)):
-				var _e15 = _arr16[ci]
-				var cx = JS.idx(_e15, 0)
-				var cy = JS.idx(_e15, 1)
+			var _arr17 = JS.iter([[W * 0.1, pY - 4], [W * 0.38, pY - 6], [W * 0.62, pY - 5], [W * 0.88, pY - 4]])
+			for ci in range(len(_arr17)):
+				var _e16 = _arr17[ci]
+				var cx = JS.idx(_e16, 0)
+				var cy = JS.idx(_e16, 1)
 				var cg = 0.5 + (0.4 * sin((tk * 0.005) + ci))
 				ctx.fillStyle = "rgba(" + JS.s((180 if JS.t(JS.mod(ci, 2)) else 140)) + ",60,255," + JS.toFixed(cg, 2) + ")"
 				for row in range(8):
@@ -1266,6 +1333,7 @@ func renderBattlefield():
 	# Gives both fighters visible terrain to stand on
 	_drawBattleForeground(ctx, W, H)
 	var allE = JS.or_(State.combat.get("enemies"), [])
+	BattleFx.battleFxGround(ctx, W, H)
 	# ── Player idle animation ──
 	# Gentle bob + very subtle lean (breathe cycle ~2s at 60fps)
 	var playerBob = JS.round(sin(t * 0.055) * 2)
@@ -1273,7 +1341,7 @@ func renderBattlefield():
 	var playerLean = JS.round(sin(t * 0.028) * 1)
 	# ±1px horizontal drift
 	var pp = playerSpritePos(W, H)
-	var px = pp.get("x") + playerLean
+	var px = (pp.get("x") + playerLean) + BattleFx.battleFxShift("player", 0)
 	var py = pp.get("y") + playerBob
 	ctx.save()
 	ctx.globalAlpha = 0.28 - (abs(playerBob) * 0.02)
@@ -1286,16 +1354,16 @@ func renderBattlefield():
 	var colorMap = Characters.getWizColorMap()
 	JS.drawPixelRows(ctx, rows, px, py, P_SCALE, colorMap, 24)
 	# ── Enemies ──
-	var _arr17 = JS.iter(allE)
-	for i in range(len(_arr17)):
-		var e = _arr17[i]
+	var _arr18 = JS.iter(allE)
+	for i in range(len(_arr18)):
+		var e = _arr18[i]
 		var ep = enemySpritePos(i, allE, W, H)
 		var ePal = getElemPal(JS.or_(e.get("element"), "Neutral"))
 		# Enemy sway — out of phase with player, slightly faster, each enemy offset
 		var phaseOff = i * 1.3
 		var enemyBob = (JS.round(sin((t * 0.07) + phaseOff) * 2) if JS.t(e.get("alive")) else 0)
 		var enemySway = (JS.round(sin((t * 0.04) + phaseOff) * 1) if JS.t(e.get("alive")) else 0)
-		var ex = ep.get("x") + enemySway
+		var ex = (ep.get("x") + enemySway) + BattleFx.battleFxShift("enemy", i)
 		var ey = ep.get("y") + enemyBob
 		if JS.t(e.get("alive")):
 			ctx.save()
@@ -1307,21 +1375,17 @@ func renderBattlefield():
 			ctx.restore()
 		ctx.save()
 		if not JS.t(e.get("alive")):
-			ctx.globalAlpha = 0.15
+			ctx.globalAlpha = BattleFx.battleFxGhost(i)
 		drawSprite(ctx, getEnemySprite(e), ex, ey, E_SCALE, ePal, 24)
+		if JS.t(e.get("_staffPart")):
+			_drawCarriedStaff(ctx, ex, ey, getEnemySprite(e), e.get("_staffPart"), t)
 		ctx.restore()
 		if JS.t(e.get("alive")):
-			# Target arrow
-			if JS.eq(i, State.combat.get("targetIdx")):
-				ctx.save()
-				ctx.fillStyle = "#C8A060"
-				ctx.font = "bold 10px monospace"
-				ctx.textAlign = "center"
-				ctx.fillText("▼", ep.get("x") + (ep.get("w") / 2.0), ep.get("y") - 5)
-				ctx.restore()
+			if (JS.eq(i, State.combat.get("targetIdx")) and JS.t(State.combat.get("playerTurn"))):
+				BattleFx.battleFxTarget(ctx, ep.get("x") + (ep.get("w") / 2.0), ep.get("y"))
 	# ── Summons ──
-	var _arr18 = JS.iter(JS.arr(JS.or_(State.combat.get("summons"), [])).filter(func(s = null): return s.get("hp") > 0))
-	for i in range(len(_arr18)):
+	var _arr19 = JS.iter(JS.arr(JS.or_(State.combat.get("summons"), [])).filter(func(s = null): return s.get("hp") > 0))
+	for i in range(len(_arr19)):
 		var sp = summonSpritePos(i, W, H)
 		ctx.save()
 		ctx.globalAlpha = 0.22
@@ -1346,15 +1410,16 @@ func renderBattlefield():
 		State.combat.hitFlashes = JS.arr(State.combat.get("hitFlashes")).filter(func(f = null): return f.get("frames") > 0)
 	# ── Spell / effect animations ──
 	Animations.tickAnims(ctx, W, H)
+	BattleFx.battleFxTick(ctx, W, H)
 
 func startBattleLoop():
 	if JS.t(_battleRAF):
 		JS.cancelAnimationFrame(_battleRAF)
 	var loop = [null]
-	var _fn19 = func():
+	var _fn20 = func():
 		renderBattlefield()
 		_battleRAF = JS.requestAnimationFrame(loop[0])
-	loop[0] = _fn19
+	loop[0] = _fn20
 	loop[0].call()
 
 func stopBattleLoop():
@@ -1376,14 +1441,14 @@ func initBattleCanvas():
 	canvas.style.height = "100%"
 	# Re-size on container resize (mobile orientation change, browser bar show/hide)
 	if (JS.t(arena) and not JS.t(arena.get("_battleResizeObserver"))):
-		var _fn20 = func():
+		var _fn21 = func():
 			var nw = JS.or_(arena.get("offsetWidth"), 480)
 			var nh = max(160, (arena.get("offsetHeight") if JS.t(arena.get("offsetHeight")) else JS.round(nw * 0.38)))
 			if (nw != canvas.width or nh != canvas.height):
 				canvas.width = nw
 				canvas.height = nh
 				UI.renderEnemyCards()
-		arena._battleResizeObserver = JSResizeObserver.new(_fn20)
+		arena._battleResizeObserver = JSResizeObserver.new(_fn21)
 		arena.get("_battleResizeObserver").observe(arena)
 
 var _sprite_pal_cache := {}

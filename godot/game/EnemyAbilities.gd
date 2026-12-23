@@ -5,6 +5,13 @@ var ENEMY_SPELL_VALUES = null
 var ENEMY_ABILITY_CATALOGUE = null
 var ENEMY_ABILITY_POOL = null
 var ENEMY_SPELL_POOL_BY_ELEMENT = null
+var RIVAL_LEGENDARY_FROM_ZONE_IDX = 3
+var ENEMY_SMART_CHANCE_BY_ZONE = null
+var ENEMY_AI_STATUS_ROUNDS = 3
+# how many rounds a lasting status is expected to matter
+var ENEMY_AI_FOLLOW_UP = 0.9
+# weight of the best follow-up move (this is what sets up combos)
+var ENEMY_AI_LETHAL = 1000
 var ENEMY_ITEM_CATALOGUE = null
 var ENEMY_ABILITY_HINTS = null
 
@@ -24,6 +31,7 @@ func _boot():
 		"ember_storm": {"baseDmg": 5, "hits": 3, "effects": [{"type": "burn", "stacks": 3}], "baseCd": 3},
 		"flame_wave": {"baseDmg": 12, "hits": 1, "effects": [{"type": "burn", "stacks": 7}], "baseCd": 3},
 		"forge_blast": {"baseDmg": 8, "hits": 1, "effects": [{"type": "burn", "stacks": 8}], "baseCd": 3},
+		"white_heat": {"baseDmg": 40, "hits": 1, "effects": [], "crackArmor": 15, "baseCd": 5},
 		"tidal_surge": {"baseDmg": 20, "hits": 1, "effects": [], "heal": 10, "baseCd": 2},
 		"riptide": {"baseDmg": 8, "hits": 3, "effects": [], "baseCd": 3},
 		"whirlpool": {"baseDmg": 18, "hits": 1, "effects": [], "foam": 3, "baseCd": 3},
@@ -478,7 +486,7 @@ func _boot():
 		},
 	}
 	ENEMY_SPELL_POOL_BY_ELEMENT = {
-		"Fire": {"0": ["ignite", "ember_storm"], "1": ["flame_wave", "forge_blast"], "2": []},
+		"Fire": {"0": ["ignite", "ember_storm"], "1": ["flame_wave", "forge_blast"], "2": ["white_heat"]},
 		"Water": {"0": ["tidal_surge", "riptide"], "1": ["whirlpool", "healing_tide"], "2": ["tsunami"]},
 		"Ice": {"0": ["frost_bolt", "glacial_spike", "snowstorm"], "1": ["flash_freeze"], "2": ["ice_age"]},
 		"Lightning": {"0": ["zap", "chain_lightning"], "1": ["thunder_strike", "megavolt"], "2": ["thunderclap"]},
@@ -487,6 +495,12 @@ func _boot():
 		"Plasma": {"0": [], "1": [], "2": []},
 		"Air": {"0": ["quintuple_hit", "tornado"], "1": ["windy_takedown", "slipcut"], "2": ["storm_rush"]},
 	}
+	# ── MOVE CHOICE ──────────────────────────────────────────────────────────────
+	# Enemies plan a whole turn at round start. For each action they either look for the best move
+	# (chance below, by zone) or pick with _pickRandomAbility, which lands on the best move about
+	# 30% of the time. Together that is roughly 40 / 55 / 70 / 85% best moves in zones 1 to 4+.
+	# Move values are in rough HP: damage dealt, damage prevented, or HP restored.
+	ENEMY_SMART_CHANCE_BY_ZONE = [0.15, 0.35, 0.55, 0.8]
 	# ── ENEMY ITEM CATALOGUE ──────────────────────────────────────────────────────
 	ENEMY_ITEM_CATALOGUE = [
 		{
@@ -666,9 +680,12 @@ func maxAbilityTierForZone(gymIdx = null):
 	# zones 3-4: up to secondary
 	return 2
 
+func enemyBraceBlock(e = null):
+	return JS.round((5 + floori((JS.or_(e.get("statDef"), 0)) / 5.0)) * 1.625)
+
 # Build ability list for an enemy based on element + zone depth
 # incantLvl: number of failed bonus-action rolls — boosts the priority ability's _scaleMult
-func buildEnemyAbilities(element = null, gymIdx = null, difficulty = null, bonusActions = null, incantLvl = null):
+func buildEnemyAbilities(element = null, gymIdx = null, difficulty = null, bonusActions = null, incantLvl = null, isRival = null):
 	var pool = JS.idx(ENEMY_SPELL_POOL_BY_ELEMENT, element)
 	if not JS.t(pool):
 		return []
@@ -691,6 +708,11 @@ func buildEnemyAbilities(element = null, gymIdx = null, difficulty = null, bonus
 	JS.sort(remaining, func(a = null, b = null): return JS.un(b.get("tier")) - JS.un(a.get("tier")))
 	while (len(chosen) < count and JS.t(len(remaining))):
 		chosen.append(remaining.pop_front())
+	# From zone 4 the rival always brings one legendary spell
+	if ((JS.t(isRival) and gymIdx >= RIVAL_LEGENDARY_FROM_ZONE_IDX) and not JS.some(chosen, func(c = null): return JS.eq(c.get("tier"), 2))):
+		var legendary = BattleReward.pickRandom(JS.or_(JS.idx(pool, 2), []), 1)
+		if JS.t(len(legendary)):
+			chosen.append({"id": JS.idx(legendary, 0), "tier": 2})
 	# Build live ability objects from SPELL_CATALOGUE + ENEMY_SPELL_VALUES
 	var built = JS.arr(chosen).map(func(c = null): return _buildEnemyAbilityFromSpell(c.id))
 	# Apply incantation boost to the highest-tier ability
@@ -717,13 +739,219 @@ func tickEnemyAbilityCDs():
 				e._staticPowerBonus = 0
 				UI.log_("🌩️ " + JS.s(e.get("name")) + "'s Static Field fades.", "status")
 
-# Pick an ability for this enemy to use (returns ability obj or null)
-func pickEnemyAbility(e = null, gymIdx = null):
-	if (not JS.t(e.get("abilities")) or len(e.get("abilities")) == 0):
-		return null
-	var ready = JS.arr(e.get("abilities")).filter(func(a = null): return a.get("cd") <= 0)
+# bonus for a move that should defeat the player
+func enemySmartChance(gymIdx = null):
+	var last = len(ENEMY_SMART_CHANCE_BY_ZONE) - 1
+	return JS.idx(ENEMY_SMART_CHANCE_BY_ZONE, max(0, min(last, JS.or_(gymIdx, 0))))
+
+# Snapshot of the fight as this enemy sees it. Updated move by move while it plans its turn.
+func _enemyPlanState(e = null):
+	var prevIdx = State.combat.get("activeEnemyIdx")
+	State.combat.activeEnemyIdx = JS.indexOf(State.combat.get("enemies"), e)
+	var p = State.status.get("player")
+	var el = Helpers.primaryElement(JS.or_(e.get("element"), ""))
+	var efx = Helpers.effectPowerFor("enemy")
+	var conduction = (0.02 if Main.enemyHasPassive("lightning_conduction") else 0)
+	var playerEfx = Helpers.effectPowerFor("player")
+	var shockCut = min(0.75, (JS.or_(e.get("status").get("shockStacks"), 0)) * (((3 + (playerEfx / 10.0)) / 100.0) + conduction))
+	var st = {
+		"element": el,
+		"efx": efx,
+		"pow": Helpers.attackPowerFor("enemy", "player"),
+		"def": Helpers.defenseFor("player"),
+		"dmgMult": (1.2 if JS.eq(State.combat.get("activeZoneElement"), el) else 1) * (1 - shockCut),
+		"hitChance": 1 - min(1, Helpers.dodgeChanceFor("player")),
+		"doubleChance": (min(1, (30 + floori(efx / 2.0)) / 100.0) if Main.enemyHasPassive("lightning_double") else 0),
+		"burnPerStack": Helpers.burnDmgPerStack("enemy", efx),
+		"combustion": Main.enemyHasPassive("fire_combustion"),
+		"pyromaniac": Main.enemyHasPassive("fire_pyromaniac"),
+		"seaFoam": Main.enemyHasPassive("water_sea_foam"),
+		"thorns": Main.enemyHasPassive("nature_thorned_strikes"),
+		"threat": (Constants.BASE_DMG + Helpers.attackPowerFor("player", "enemy")) * (Constants.BASE_ACTIONS_PER_TURN + (JS.or_(State.player.get("bonusActions"), 0))),
+		"playerHP": State.player.get("hp"),
+		"block": Helpers.effectiveArmor("player"),
+		"burn": JS.or_(p.get("burnStacks"), 0),
+		"frost": JS.or_(p.get("frostStacks"), 0),
+		"frozen": (not (not JS.t(p.get("frozen")))),
+		"root": JS.or_(p.get("rootStacks"), 0),
+		"growth": JS.or_(p.get("overgrowthStacks"), 0),
+		"immune": (JS.or_(p.get("debuffImmune"), 0)) > 0,
+		"stunned": (JS.or_(p.get("stunned"), 0)) > 0,
+		"hp": e.get("hp"),
+		"maxHP": e.get("enemyMaxHP"),
+		"selfBlock": JS.or_(e.get("status").get("block"), 0),
+	}
+	# rough damage the player can deal in a turn
+	State.combat.activeEnemyIdx = prevIdx
+	return st
+
+# What a move does, in one shape for spells, Brace and the basic attack
+func _enemyMoveSpec(e = null, ability = null):
+	if not JS.t(ability):
+		var el = Helpers.primaryElement(JS.or_(e.get("element"), ""))
+		return {
+			"base": e.get("enemyDmg"),
+			"hits": 1,
+			"effects": Helpers.enemyElementalEffects(el),
+			"frost": (2 if el == "Ice" else 0),
+			"foam": (1 if el == "Water" else 0),
+			"root": 0,
+			"shock": 0,
+			"heal": 0,
+			"armor": 0,
+			"crack": (5 if el == "Earth" else 0),
+		}
+	if ability.get("id") == "brace":
+		return {
+			"base": 0,
+			"hits": 0,
+			"effects": [],
+			"frost": 0,
+			"foam": 0,
+			"root": 0,
+			"shock": 0,
+			"heal": 0,
+			"armor": enemyBraceBlock(e),
+			"crack": 0,
+		}
+	var v = JS.or_(JS.idx(ENEMY_SPELL_VALUES, ability.id), {})
+	return {
+		"base": JS.round((JS.or_(v.get("baseDmg"), 0)) * (JS.or_(ability.get("_scaleMult"), 0.6))),
+		"hits": JS.or_(v.get("hits"), 0),
+		"effects": JS.or_(v.get("effects"), []),
+		"frost": JS.or_(v.get("frost"), 0),
+		"foam": JS.or_(v.get("foam"), 0),
+		"root": JS.or_(v.get("root"), 0),
+		"shock": JS.or_(v.get("shock"), 0),
+		"heal": JS.or_(v.get("heal"), 0),
+		"armor": JS.or_(v.get("armor"), 0),
+		"crack": JS.or_(v.get("crackArmor"), 0),
+	}
+
+# Returns the value of a move and changes st to what the fight should look like afterwards
+func _enemyApplyMove(st = null, m = null):
+	var value = [null]
+	value[0] = 0
+	var damage = 0
+	var rootBonus = Constants.ROOT_POWER_PER_STACK + floori(st.get("efx") / 10.0)
+	var swings = ((max(1, m.get("hits")) * (1 + st.get("doubleChance"))) * st.get("hitChance") if (m.get("base") > 0 or len(m.get("effects")) > 0) else 0)
+	var left = swings
+	while left > 0:
+		var part = min(1, left)
+		if m.get("base") > 0:
+			var dmg = max(0, ((m.get("base") + st.get("pow")) * st.get("dmgMult")) - max(0, st.get("def")))
+			if (JS.t(st.get("frozen")) and st.get("element") == "Ice"):
+				dmg *= 1.5
+				st.frozen = false
+				st.frost = max(0, JS.un(st.get("frost")) - 10)
+			var absorbed = min(st.get("block"), dmg)
+			# negative block means extra damage
+			dmg -= absorbed
+			if st.get("block") > 0:
+				st.block = max(0, st.get("block") - (absorbed * part))
+			if JS.t(st.get("thorns")):
+				dmg += (JS.un(st.get("root")) + st.get("growth")) * 5
+			damage += dmg * part
+		if not JS.t(st.get("immune")):
+			for eff in JS.iter(m.get("effects")):
+				if JS.un(st.get("root")) > 0:
+					st.root -= 1
+					st.pow = max(0, st.get("pow") - rootBonus)
+					continue
+				# Root soaks one effect
+				if eff.get("type") == "burn":
+					var stacks = (eff.get("stacks") + floori(st.get("efx") * 0.2)) + (3 if JS.t(st.get("pyromaniac")) else 0)
+					if (JS.t(st.get("combustion")) and st.get("burn") > 0):
+						stacks += 1 + floori(st.get("burn") / 5.0)
+					st.burn += stacks * part
+					value[0] += ((stacks * part) * st.get("burnPerStack")) * ENEMY_AI_STATUS_ROUNDS
+				elif (eff.get("type") == "stun" and not JS.t(st.get("stunned"))):
+					st.stunned = true
+					value[0] += st.get("threat") * 0.6
+		if (st.get("element") == "Nature" and m.get("base") > 0):
+			st.root += Constants.ROOT_PROC_CHANCE * part
+			st.pow += (rootBonus * Constants.ROOT_PROC_CHANCE) * part
+			value[0] += (rootBonus * Constants.ROOT_PROC_CHANCE) * part
+		left -= 1
+	var statusScale = 1 + (st.get("efx") / 50.0)
+	var foam = (JS.un(m.get("foam")) + (swings if JS.t(st.get("seaFoam")) else 0)) * statusScale
+	if foam > 0:
+		st.def -= foam * 1.5
+		st.pow += foam * 1.5
+		value[0] += (foam * 1.5) * ENEMY_AI_STATUS_ROUNDS
+	if JS.un(m.get("frost")) > 0:
+		var frost = JS.un(m.get("frost")) * statusScale
+		var before = st.get("frost")
+		st.frost += frost
+		st.block -= frost
+		value[0] += frost * ENEMY_AI_STATUS_ROUNDS
+		if ((before < 10 and JS.un(st.get("frost")) >= 10) and not JS.t(st.get("frozen"))):
+			st.frozen = true
+			value[0] += st.get("threat") * 0.4
+	if JS.un(m.get("root")) > 0:
+		st.root += m.get("root")
+		st.pow += JS.un(m.get("root")) * rootBonus
+		value[0] += (JS.un(m.get("root")) * rootBonus) * 2
+	if JS.un(m.get("shock")) > 0:
+		value[0] += (min(0.75, (JS.un(m.get("shock")) * (3 + (st.get("efx") / 10.0))) / 100.0) * st.get("threat")) * 2
+	if (m.get("crack") > 0 and st.get("block") > 0):
+		var crack = min(st.get("block"), m.get("crack"))
+		st.block -= crack
+		value[0] += crack
+	if JS.un(m.get("heal")) > 0:
+		var healed = min(m.get("heal"), st.get("maxHP") - st.get("hp"))
+		st.hp += healed
+		value[0] += healed * (1.4 if st.get("hp") < (st.get("maxHP") * 0.5) else 1)
+	if JS.un(m.get("armor")) > 0:
+		# Block only helps up to what the player can deal in a turn
+		var useful = min(m.get("armor"), max(0, st.get("threat") - st.get("selfBlock")))
+		st.selfBlock += m.get("armor")
+		value[0] += useful * (1.3 if st.get("hp") < (st.get("maxHP") * 0.5) else 0.8)
+	value[0] += min(damage, st.get("playerHP"))
+	if (damage > 0 and damage >= st.get("playerHP")):
+		value[0] += ENEMY_AI_LETHAL
+	st.playerHP = max(0, st.get("playerHP") - damage)
+	return value[0]
+
+# Best move now, counting the best follow-up if another action is left. null means basic attack.
+func _pickBestAbility(e = null, ready = null, st = null, canBasic = null, slotsLeft = null):
+	var best = [null]
+	var bestScore = [null]
+	var moves = ([null] + JS.arr(ready) if JS.t(canBasic) else JS.arr(ready))
+	best[0] = null
+	bestScore[0] = -1
+	for move in JS.iter(moves):
+		var after = JS.merge([st])
+		var score = _enemyApplyMove(after, _enemyMoveSpec(e, move))
+		if slotsLeft > 0:
+			var follow = [null]
+			follow[0] = 0
+			var nextMoves = ([null] + JS.arr(ready) if JS.t(move) else JS.arr(ready))
+			for next in JS.iter(nextMoves):
+				if ((JS.t(next) and JS.t(move)) and JS.eq(next.id, move.id)):
+					continue
+				follow[0] = max(follow[0], _enemyApplyMove(JS.merge([after]), _enemyMoveSpec(e, next)))
+			score += follow[0] * ENEMY_AI_FOLLOW_UP
+		if score > bestScore[0]:
+			bestScore[0] = score
+			best[0] = move
+	return best[0]
+
+# Pick an ability for this enemy to use. Returns null for a basic attack
+# (or for no action, when canBasic is false because the basic attack is on cooldown).
+func pickEnemyAbility(e = null, gymIdx = null, canBasic = null, slotsLeft = null):
+	var ready = JS.arr(JS.or_(e.get("abilities"), [])).filter(func(a = null): return a.get("cd") <= 0)
 	if not JS.t(len(ready)):
 		return null
+	if not JS.t(e.get("_plan")):
+		e._plan = _enemyPlanState(e)
+	var choice = (_pickBestAbility(e, ready, e.get("_plan"), canBasic, slotsLeft) if JS.random() < enemySmartChance(gymIdx) else _pickRandomAbility(e, ready))
+	if (JS.t(choice) or JS.t(canBasic)):
+		_enemyApplyMove(e.get("_plan"), _enemyMoveSpec(e, choice))
+	return choice
+
+# The "mistake" pick: reacts to its own health and Block, otherwise random
+func _pickRandomAbility(e = null, ready = null):
 	var hpPct = e.get("hp") / float(e.get("enemyMaxHP"))
 	var hasNoBlock = (JS.or_(e.get("status").get("block"), 0)) == 0
 	# Brace: use proactively when undefended
@@ -769,7 +997,7 @@ func scaleEnemyForZone(enc = null, gymIdx = null):
 func ENEMY_ABILITY_CATALOGUE__brace__fn(i = null):
 	# ═══ UNIVERSAL ═══
 	var e = JS.idx(State.combat.get("enemies"), i)
-	var armor = JS.round((5 + floori((JS.or_(e.get("statDef"), 0)) / 5.0)) * 1.625)
+	var armor = enemyBraceBlock(e)
 	e.get("status").block = (JS.or_(e.get("status").get("block"), 0)) + armor
 	UI.log_("🛡️ " + JS.s(e.get("name")) + " braces! (+" + JS.s(armor) + " Block)", "enemy")
 	UI.renderStatusTags()

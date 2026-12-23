@@ -285,7 +285,7 @@ func startRound():
 	State.combat.turnInBattle += 1
 	State.combat.actionQueue = []
 	State.combat._aoPriorityShift = 0
-	State.combat.actionsLeft = Helpers.actionsPerTurnFor("player") + Artifacts.artifactExtraActions()
+	State.combat.actionsLeft = Helpers.actionsPerTurnFor("player") + Staffs.staffExtraActions()
 	# ── Air: Slipstream talent — bonus action every N turns ──
 	if ((JS.eq(State.playerElement, "Air") and JS.t(State.player.get("_slipstreamInterval"))) and (JS.mod(State.combat.get("turnInBattle"), State.player.get("_slipstreamInterval"))) == 0):
 		State.combat.actionsLeft += 1
@@ -369,12 +369,18 @@ func startRound():
 			actions = max(0, actions - penalty)
 			e.get("status").nextTurnActionPenalty = 0
 			UI.log_("🧊 " + JS.s(e.get("name")) + " frozen! −" + JS.s(penalty) + " action" + ("s" if penalty > 1 else "") + " this turn.", "status")
-		return buildEnemyQueueFor(i, actions)
+		var queue = buildEnemyQueueFor(i, actions)
+		# This turn is now planned without abilities, so it uses up one turn of Silence
+		e._silencedNow = (JS.or_(e.get("_silenced"), 0)) > 0
+		if JS.t(e.get("_silencedNow")):
+			e._silenced -= 1
+		return queue
 	State.combat.prebuiltEnemyQueues = JS.map(State.combat.get("enemies"), _fn4)
 	UI.renderEnemyCards()
 	renderQueue()
 	updateActionUI()
 	UI.setPlayerTurnUI(true)
+	BattleHud.battleRoundBanner()
 
 # ── Air: extra priority added to each queued action ─────────────────────────
 func _airQueuePriorityBonus():
@@ -408,6 +414,8 @@ func queueAction(label = null, fn = null, opts = null):
 	if (JS.t(opts) and JS.t(opts.get("onQueue"))):
 		JS.callm(opts, "onQueue", [])
 	var snapTarget = State.combat.get("targetIdx")
+	var laterShift = JS.or_((opts.get("laterShift") if JS.t(opts) else opts), 0)
+	State.combat._queueSeq = (JS.or_(State.combat.get("_queueSeq"), 0)) + 1
 	State.combat.get("actionQueue").append({
 		"label": label,
 		"fn": fn,
@@ -422,7 +430,11 @@ func queueAction(label = null, fn = null, opts = null):
 		"spellObj": JS.or_((opts.get("spellObj") if JS.t(opts) else opts), null),
 		"hintFn": JS.or_((opts.get("hintFn") if JS.t(opts) else opts), null),
 		"priority": ((JS.or_((opts.get("priority") if JS.t(opts) else opts), 0)) + (JS.or_(State.combat.get("_aoPriorityShift"), 0))) + _airQueuePriorityBonus(),
+		"laterShift": laterShift,
+		"queueSeq": State.combat.get("_queueSeq"),
 	})
+	# Wind Surge: the shift starts with the next action queued, not this one
+	State.combat._aoPriorityShift = (JS.or_(State.combat.get("_aoPriorityShift"), 0)) + laterShift
 	renderQueue()
 	updateActionUI()
 	UI.renderSpellButtons()
@@ -448,6 +460,19 @@ func queuePlasmaAction(label = null, fn = null, chargeToReserve = null, spellId 
 	updateActionUI()
 	UI.renderSpellButtons()
 
+# Total shift from queued spells that change the priority of what follows (Wind Surge)
+func _queuedLaterShift():
+	return JS.reduce(JS.or_(State.combat.get("actionQueue"), []), func(sum = null, a = null): return sum + (JS.or_(a.get("laterShift"), 0)), 0)
+
+# Unqueueing such a spell takes its shift back from everything queued after it
+func _undoLaterShift(removed = null):
+	if (not JS.t(removed) or not JS.t(removed.get("laterShift"))):
+		return
+	State.combat._aoPriorityShift = (JS.or_(State.combat.get("_aoPriorityShift"), 0)) - removed.get("laterShift")
+	for a in JS.iter(State.combat.get("actionQueue")):
+		if (JS.or_(a.get("queueSeq"), 0)) > removed.get("queueSeq"):
+			a.priority = (JS.or_(a.get("priority"), 0)) - removed.get("laterShift")
+
 func removeFromQueue(idx = null):
 	if (not JS.t(State.combat.get("playerTurn")) or JS.t(State.combat.get("over"))):
 		return
@@ -456,6 +481,7 @@ func removeFromQueue(idx = null):
 		JS.callm(a, "undoCD", [])
 	if (JS.t(a) and JS.t(a.get("undoOnQueue"))):
 		JS.callm(a, "undoOnQueue", [])
+	_undoLaterShift(a)
 	# Refund reserved Plasma charge
 	if ((JS.t(a) and JS.t(a.get("isPlasma"))) and a.get("chargeReserved") > 0):
 		State.combat.plasmaChargeReserved = max(0, (JS.or_(State.combat.get("plasmaChargeReserved"), 0)) - a.get("chargeReserved"))
@@ -465,6 +491,7 @@ func removeFromQueue(idx = null):
 	if (JS.t(a) and JS.t(a.get("stormRushAction"))):
 		for i in range(len(State.combat.get("actionQueue")) - 1, 0 - 1, -1):
 			if JS.t(State.combat.get("actionQueue")[i].get("stormRushDependent")):
+				_undoLaterShift(State.combat.get("actionQueue")[i])
 				JS.splice(State.combat.get("actionQueue"), i, 1)
 	renderQueue()
 	updateActionUI()
@@ -481,6 +508,7 @@ func renderQueue():
 		slots.innerHTML = ""
 		if JS.t(playedRow):
 			var _dragSrcQIdx = [null]
+			var _order = [null]
 			playedRow.innerHTML = ""
 			# ── Build interleaved preview (same logic as commitEndTurn) ────────────
 			var _fn10 = func():
@@ -533,20 +561,15 @@ func renderQueue():
 				return flat
 			var _previewFlat = (_fn10).call()
 			_dragSrcQIdx[0] = null
+			_order[0] = 0
 			for entry in JS.iter(_previewFlat):
 				var isPlayer = JS.idx(entry, "isPlayer")
 				var action = JS.idx(entry, "action")
 				var qIdx = JS.idx(entry, "qIdx")
-				var eab = JS.idx(entry, "eab")
-				var pc = document.createElement("div")
+				_order[0] += 1
+				var pc = BattleHud.turnCard(isPlayer, action, (null if JS.t(isPlayer) else JS.idx(State.combat.get("enemies"), entry.get("p").get("idx"))), _order[0], false)
 				if JS.t(isPlayer):
-					pc.className = "played-card"
 					pc.draggable = true
-					var _pcIcon = (SpellIcons.spellIconSVG(action.get("spellObj"), 22) if (JS.t(action.get("spellObj")) and true) else "<span>" + (JS.or_(JS.idx(JS.split(JS.or_(action.get("label"), ""), " "), 0), "✦")) + "</span>")
-					var _pcPri = JS.or_(action.get("priority"), 0)
-					var _priBadge = ("<div class=\"pc-priority\" style=\"font-size:.65rem;color:" + ("#7af" if _pcPri > 0 else "#f97") + ";line-height:1;\">" + ("↑" if _pcPri > 0 else "↓") + JS.s(abs(_pcPri)) + "</div>" if _pcPri != 0 else "")
-					var _eabBadge = ("<div style=\"font-size:.52rem;color:#f97;line-height:1;margin-top:1px;\" title=\"Enemy acts " + JS.s(eab) + "x before this spell\">⚔" + JS.s(eab) + "</div>" if eab > 0 else "")
-					pc.innerHTML = "<div class=\"pc-emoji\">" + _pcIcon + "</div><div class=\"pc-name\">" + JS.replace(JS.or_(action.get("label"), ""), JS.re("^[^\\s]+\\s*", ""), "") + "</div>" + _priBadge + _eabBadge
 					pc.title = "Drag to reorder · Click to unqueue"
 					pc.onclick = func(): return removeFromQueue(qIdx)
 					var _fn11 = func(e = null):
@@ -574,23 +597,6 @@ func renderQueue():
 						renderQueue()
 						UI.renderSpellButtons()
 					pc.addEventListener("drop", _fn14)
-				else:
-					# Enemy action card
-					var _eEnemy = JS.idx(State.combat.get("enemies"), entry.get("p").get("idx"))
-					var _eName = (_eEnemy.get("name") if JS.t(_eEnemy) else "Enemy")
-					var _pcPri = JS.or_(action.get("priority"), 0)
-					var _priBadge = ("<div class=\"pc-priority\" style=\"font-size:.65rem;color:" + ("#f97" if _pcPri > 0 else "#7af") + ";line-height:1;\">" + ("↑" if _pcPri > 0 else "↓") + JS.s(abs(_pcPri)) + "</div>" if _pcPri != 0 else "")
-					var _ie = action.get("_intentEntry")
-					var _hint = ((JS.callm(_ie, "hintFn", []) if JS.t(_ie.get("hintFn")) else JS.or_(_ie.get("hint"), "")) if JS.t(_ie) else "")
-					var _eElem = (JS.or_(_eEnemy.get("element"), "Neutral") if JS.t(_eEnemy) else "Neutral")
-					var _eRawId = JS.or_((_ie.get("id") if JS.t(_ie) else _ie), "")
-					var _eStrippedId = JS.replace(_eRawId, JS.re("^(fire|water|ice|lightning|earth|nature|plasma|air)_", ""), "")
-					var _eIconId = (_eRawId if (true and JS.t(JS.idx(SpellIcons.SPELL_ICON_DATA, _eRawId))) else (_eStrippedId if (true and JS.t(JS.idx(SpellIcons.SPELL_ICON_DATA, _eStrippedId))) else null))
-					var _eIcon = (SpellIcons.spellIconSVG({"id": _eIconId, "element": _eElem}, 22) if (JS.t(_eIconId) and true) else "<span>" + (JS.or_(JS.idx(JS.split(JS.or_(action.get("label"), ""), " "), 0), "⚔")) + "</span>")
-					pc.className = "played-card enemy-queued-card"
-					pc.style.cssText = "background:#1a0a0a;border-color:#5a1a1a;cursor:default;opacity:.85;"
-					pc.innerHTML = "<div class=\"pc-emoji\">" + _eIcon + "</div><div class=\"pc-name\" style=\"color:#d08080;\">" + (JS.or_(action.get("label"), "Attack")) + "</div>" + _priBadge
-					pc.title = JS.s(_eName) + ": " + (JS.or_(action.get("label"), "Attack")) + ("\n" + JS.s(_hint) if JS.t(_hint) else "")
 				playedRow.appendChild(pc)
 			# Drop zone on card-hand-area to drag a played card back to hand (unqueue)
 			var handArea = document.getElementById("card-hand-area")
@@ -626,7 +632,7 @@ func renderQueue():
 			s.className = "queue-slot"
 			var tname = (" → " + JS.s(JS.idx(State.combat.get("enemies"), a.get("targetIdx")).get("name")) if JS.t(JS.idx(State.combat.get("enemies"), a.get("targetIdx"))) else "")
 			var dmgHint = (JS.callm(a, "hintFn", []) if JS.t(a.get("hintFn")) else "")
-			s.innerHTML = JS.s(a.get("label")) + tname + ("<div style=\"font-size:.48rem;color:#8aaa88;opacity:.85;margin-top:1px;\">" + JS.s(dmgHint) + "</div>" if JS.t(dmgHint) else "") + " <span class=\"qs-x\">✕</span>"
+			s.innerHTML = JS.s(a.get("label")) + tname + ("<div style=\"font-size:.63rem;color:#8aaa88;opacity:.85;margin-top:1px;\">" + JS.s(dmgHint) + "</div>" if JS.t(dmgHint) else "") + " <span class=\"qs-x\">✕</span>"
 			s.onclick = func(): return removeFromQueue(i)
 			slots.appendChild(s)
 	UI.renderEnemyCards()
@@ -792,6 +798,7 @@ func commitEndTurn():
 	if JS.t(State.combat.get("_afterburnActive")):
 		_tickAfterburn("before")
 	State.combat._gen = (JS.or_(State.combat.get("_gen"), 0)) + 1
+	BattleHud.showTurnOrder(flatActions)
 	resolveFlat(flatActions, 0, State.combat.get("_gen"))
 
 func _tickAfterburn(phase = null):
@@ -839,6 +846,9 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 	var p = JS.idx(_d28, "p")
 	var action = JS.idx(_d28, "action")
 	var isPlasmaFinal = JS.idx(_d28, "isPlasmaFinal")
+	BattleHud.stepTurnOrder(idx)
+	if (p.get("id") == "player" or ((JS.t(JS.idx(State.combat.get("enemies"), p.get("idx"))) and JS.t(JS.idx(State.combat.get("enemies"), p.get("idx")).get("alive"))) and not (JS.idx(State.combat.get("enemies"), p.get("idx")).get("status").get("stunned") > 0))):
+		BattleFx.battleFxLunge(("player" if p.get("id") == "player" else "enemy"), JS.or_(p.get("idx"), 0))
 	var _fn29 = func():
 		if not JS.t(State.combat.get("over")):
 			JS.setTimeout(func(): return resolveFlat(flatActions, idx + 1, chainGen), 320)
@@ -926,8 +936,7 @@ func _liveAttackHint(idx = null, baseDmg = null, el = null):
 	# Enemy shock reduces their outgoing damage
 	var shockStacks = JS.or_(es.get("shockStacks"), 0)
 	if (shockStacks > 0 and dmg > 0):
-		var reduction = min(0.75, shockStacks * 0.03)
-		dmg = max(0, JS.round(dmg * (1 - reduction)))
+		dmg = max(0, JS.round(dmg * (1 - Helpers.shockReductionFor("enemy", shockStacks))))
 	# Player block absorbs
 	var block = JS.or_(ps.get("block"), 0)
 	var afterBlock = max(0, dmg - block)
@@ -953,6 +962,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 	var q = []
 	# Clear previous intent
 	e.intentQueue = []
+	e._plan = null
 	# Target dummy: never attacks, just stands still
 	if JS.t(e.get("isTargetDummy")):
 		for j in range(ceili(count)):
@@ -1036,7 +1046,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 				q.append({"label": chargeLabel, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry, "fn": _fn33})
 			else:
 				# Try to use an ability this action (blocked if silenced)
-				var ability = (null if JS.un(e.get("_silenced")) > 0 else EnemyAbilities.pickEnemyAbility(e, State.currentGymIdx))
+				var ability = (null if JS.un(e.get("_silenced")) > 0 else EnemyAbilities.pickEnemyAbility(e, State.currentGymIdx, true, (count - 1) - j))
 				if JS.t(ability):
 					ability.cd = ability.get("baseCd")
 					var snapAbility = ability
@@ -1098,7 +1108,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 		else:
 			# Basic attack on cooldown — try to use an ability instead of waiting
 			var snapIdx = idx
-			var ability2 = (null if JS.un(e.get("_silenced")) > 0 else EnemyAbilities.pickEnemyAbility(e, State.currentGymIdx))
+			var ability2 = (null if JS.un(e.get("_silenced")) > 0 else EnemyAbilities.pickEnemyAbility(e, State.currentGymIdx, false, (count - 1) - j))
 			if JS.t(ability2):
 				ability2.cd = ability2.get("baseCd")
 				var snapAbility2 = ability2
@@ -1214,7 +1224,7 @@ func renderCombatInventory():
 			var item = _arr38[idx]
 			var b = document.createElement("button")
 			b.className = "inv-item-btn"
-			b.innerHTML = "<span>" + JS.s(item.get("emoji")) + " " + JS.s(item.get("name")) + " <span style=\"color:#666;font-size:.63rem;\">— " + JS.s(item.get("desc")) + "</span></span><span style=\"color:#555;font-size:.63rem;\">USE (1)</span>"
+			b.innerHTML = "<span>" + JS.s(item.get("emoji")) + " " + JS.s(item.get("name")) + " <span style=\"color:#878787;font-size:.67rem;\">— " + JS.s(item.get("desc")) + "</span></span><span style=\"color:#838383;font-size:.67rem;\">USE (1)</span>"
 			b.onclick = func(): return useItemInCombat(idx)
 			panel.appendChild(b)
 
@@ -1223,21 +1233,27 @@ func endBattle(won = null):
 		return
 	State.combat.over = true
 	UI.setPlayerTurnUI(false)
-	Sprites.stopBattleLoop()
+	PartDiscovery.hidePartMeeting()
 	State.combat.summons = []
 	if JS.t(won):
 		var _lootItemId = [null]
 		var isGym = JS.some(State.combat.get("enemies"), func(e = null): return JS.t(e.get("isGym")))
 		UI.log_("⚔ Victory!", "win")
+		BattleHud.battleBanner("Victory", "", "win")
+		JS.setTimeout(Sprites.stopBattleLoop, 880)
+		# the last blow still plays out
 		if JS.t(State.player.get("_ktRecoveryPct")):
 			Helpers.applyHeal("player", floori(Helpers.maxHPFor("player") * JS.un(State.player.get("_ktRecoveryPct"))), "💊 Recovery")
+		Staffs.staffWinRewards()
 		var goldBase = JS.or_(State.combat.get("totalGold"), 0)
 		var gold = JS.round(goldBase * (1 + (JS.or_(State.player.get("_goldBonus"), 0))))
 		State.player.gold += gold
 		if gold > 0:
 			UI.log_("✦ Gained " + JS.s(gold) + " gold" + (" (" + JS.s(JS.round(State.player.get("_goldBonus") * 100)) + "% bonus)" if State.player.get("_goldBonus") > 0 else "") + ".", "item")
 		_lootItemId[0] = null
-		if JS.random() < Constants.ITEM_DROP_CHANCE:
+		var staffLoot = {"won": null, "offer": [], "reward": "", "news": []}
+		# staff parts for the loot screen
+		if JS.random() < (Constants.ITEM_DROP_CHANCE + Staffs.fittedValue("scavenger")):
 			_lootItemId[0] = JS.idx(Items.ITEM_DROP_POOL, floori(JS.random() * len(Items.ITEM_DROP_POOL)))
 			Spells.addItem(_lootItemId[0])
 			UI.log_("✦ Item dropped: " + JS.s(JS.idx(Items.ITEM_CATALOGUE, _lootItemId[0]).get("emoji")) + " " + JS.s(JS.idx(Items.ITEM_CATALOGUE, _lootItemId[0]).get("name")) + "!", "item")
@@ -1255,12 +1271,7 @@ func endBattle(won = null):
 			var gymIdx = State.currentGymIdx
 			if JS.t(beatenGym):
 				UI.log_("🏆 Gym " + JS.s(JS.add(State.currentGymIdx, 1)) + " — " + JS.s(beatenGym.get("name")) + " defeated!", "win")
-			# Artifact discovery (65% chance)
-			var newArt = Artifacts.onGymDefeated(gymIdx)
-			if JS.t(newArt):
-				var def = JS.idx(Artifacts.ARTIFACT_CATALOGUE, newArt.id)
-				if JS.t(def):
-					UI.log_("🏺 Artifact Discovered: " + JS.s(def.get("emoji")) + " " + JS.s(def.get("name")) + " — check the Vault!", "item")
+			staffLoot.news = Artifacts.onGymDefeated(gymIdx)
 			var _beatenGymIdx = State.currentGymIdx
 			# capture before advancing
 			# Gauntlet boss victory — not a zone gym
@@ -1274,16 +1285,21 @@ func endBattle(won = null):
 					# Next gauntlet boss
 					JS.setTimeout(BattleLoad._loadGauntletBoss, 1400)
 				return
+			staffLoot.reward = "gym" + JS.s(gymIdx)
+			if (not JS.t(Constants.sandboxMode) and not Staffs.staffRewardTaken(staffLoot.get("reward"))):
+				staffLoot.offer = Staffs.gymPartOffer()
 			Helpers.advanceToNextGym()
 			# resets zoneBattleCount and gymSkips
+			if not JS.t(State.gymDefeated):
+				Staffs.staffZoneStart()
 			# After the final zone gym — arm the gauntlet sequence.
 			# showMap() will detect gymDefeated and redirect into the gauntlet after rewards.
-			# Non-sandbox: 3 released-element gyms (indices 0-2) → Dark One (GAUNTLET_ROSTER index 2).
+			# Non-sandbox: 3 released-element gyms (indices 0-2) → Game Master (GAUNTLET_ROSTER index 2).
 			# Sandbox: 8 gyms (indices 0-7) → full gauntlet from Skar (index 0).
 			var lastGymIdx = len(Encounters.GYM_ROSTER) - 1
 			if _beatenGymIdx == lastGymIdx:
 				Encounters._gauntletBossIdx = (0 if JS.t(Constants.sandboxMode) else 2)
-				# sandbox: full gauntlet; non-sandbox: Dark One only
+				# sandbox: full gauntlet; non-sandbox: Game Master only
 				State.battleNumber += 1
 		elif isRival:
 			# Fall through to showPostBattleLoot — showMap() will load gauntlet after rewards
@@ -1300,24 +1316,20 @@ func endBattle(won = null):
 			State.zoneBattleCount += 1
 			# track progress through this gym's zone
 			Artifacts.checkBattleRecord()
-		# Warlord's Banner reward on every win
-		Artifacts.applyBannerReward()
-		# Increment active artifact room counter for non-gym battles
-		if not isGym:
-			var artUpgrade = Artifacts.incrementArtifactRooms()
-			if JS.t(artUpgrade):
-				var def = JS.idx(Artifacts.ARTIFACT_CATALOGUE, artUpgrade.id)
-				if JS.t(def):
-					UI.log_("🏺 " + JS.s(def.get("emoji")) + " " + JS.s(def.get("name")) + " " + "★".repeat(artUpgrade.get("star")) + " — Artifact leveled up!", "item")
+		# Beating a wizard who carries a staff wins their part
+		if JS.t(State.combat.get("_staffPart")):
+			staffLoot.won = Staffs.takeStaffReward("zone" + JS.s(State.currentGymIdx), State.combat.get("_staffPart"))
+			if JS.t(staffLoot.get("won")):
+				UI.log_("🪄 Staff part won: " + JS.s(JS.idx(Staffs.STAFF_PARTS, State.combat.get("_staffPart")).get("name")) + "!", "item")
 		var _fn39 = func():
-			BattleReward.showPostBattleLoot(isGym, JS.or_(State.combat.get("_isSpellBattle"), false), isRival, gold, _lootItemId[0])
+			BattleReward.showPostBattleLoot(isGym, JS.or_(State.combat.get("_isSpellBattle"), false), isRival, gold, _lootItemId[0], staffLoot)
 		JS.setTimeout(_fn39, 900)
 	else:
 		if State.player.get("revives") > 0:
 			State.player.revives -= 1
 			var revivePct = min(1.0, 0.75 + (JS.or_(State.player.get("_talentReviveBonus"), 0)))
 			var reviveHP = floori(Helpers.maxHPFor("player") * revivePct)
-			State.player.hp = reviveHP + (JS.or_(State.player.get("_gritHealOnRevive"), 0))
+			State.player.hp = reviveHP + Staffs.staffReviveHeal()
 			State.player.hp = min(State.player.get("hp"), Helpers.maxHPFor("player"))
 			# Clear all negative debuffs on revive
 			State.status.get("player").burnStacks = 0
@@ -1335,6 +1347,8 @@ func endBattle(won = null):
 			JS.setTimeout(startRound, 1400)
 		else:
 			UI.log_("💀 All lives lost. Your run ends here.", "lose")
+			BattleHud.battleBanner("Defeated", "", "lose")
+			JS.setTimeout(Sprites.stopBattleLoop, 1180)
 			JS.setTimeout(MapLogic.showGameOver, 1200)
 
 # ── ZONE TICK ─────────────────────────────────────────────────────────────────

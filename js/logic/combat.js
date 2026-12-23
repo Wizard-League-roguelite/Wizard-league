@@ -294,7 +294,7 @@ function startRound(){
   combat.turnInBattle++;
   combat.actionQueue=[];
   combat._aoPriorityShift=0;
-  combat.actionsLeft=actionsPerTurnFor('player') + artifactExtraActions();
+  combat.actionsLeft=actionsPerTurnFor('player') + staffExtraActions();
   // ── Air: Slipstream talent — bonus action every N turns ──
   if(playerElement==='Air' && player._slipstreamInterval && combat.turnInBattle % player._slipstreamInterval === 0){
     combat.actionsLeft++;
@@ -386,12 +386,17 @@ function startRound(){
       e.status.nextTurnActionPenalty = 0;
       log(`🧊 ${e.name} frozen! −${penalty} action${penalty>1?'s':''} this turn.`, 'status');
     }
-    return buildEnemyQueueFor(i, actions);
+    const queue = buildEnemyQueueFor(i, actions);
+    // This turn is now planned without abilities, so it uses up one turn of Silence
+    e._silencedNow = (e._silenced || 0) > 0;
+    if (e._silencedNow) e._silenced--;
+    return queue;
   });
   renderEnemyCards();
   renderQueue();
   updateActionUI();
   setPlayerTurnUI(true);
+  battleRoundBanner();
 }
 
 // ── Air: extra priority added to each queued action ─────────────────────────
@@ -423,6 +428,8 @@ function queueAction(label, fn, opts){
   // Immediate effect at queue time (e.g. Storm Rush +3 actions)
   if(opts && opts.onQueue) opts.onQueue();
   const snapTarget = combat.targetIdx;
+  const laterShift = (opts && opts.laterShift) || 0;
+  combat._queueSeq = (combat._queueSeq || 0) + 1;
   combat.actionQueue.push({label, fn, targetIdx:snapTarget, isPlasma:false, isFree:!!isFree,
     stormRushAction:    !!(opts && opts.stormRushAction),
     stormRushDependent: !!(opts && opts.stormRushDependent),
@@ -432,7 +439,11 @@ function queueAction(label, fn, opts){
     spellObj:           (opts && opts.spellObj) || null,
     hintFn:             (opts && opts.hintFn) || null,
     priority:           ((opts && opts.priority) || 0) + (combat._aoPriorityShift || 0) + _airQueuePriorityBonus(),
+    laterShift,
+    queueSeq:           combat._queueSeq,
   });
+  // Wind Surge: the shift starts with the next action queued, not this one
+  combat._aoPriorityShift = (combat._aoPriorityShift || 0) + laterShift;
   renderQueue();
   updateActionUI();
   renderSpellButtons();
@@ -451,11 +462,26 @@ function queuePlasmaAction(label, fn, chargeToReserve, spellId){
   renderSpellButtons();
 }
 
+// Total shift from queued spells that change the priority of what follows (Wind Surge)
+function _queuedLaterShift(){
+  return (combat.actionQueue||[]).reduce((sum, a) => sum + (a.laterShift||0), 0);
+}
+
+// Unqueueing such a spell takes its shift back from everything queued after it
+function _undoLaterShift(removed){
+  if(!removed || !removed.laterShift) return;
+  combat._aoPriorityShift = (combat._aoPriorityShift||0) - removed.laterShift;
+  combat.actionQueue.forEach(a => {
+    if((a.queueSeq||0) > removed.queueSeq) a.priority = (a.priority||0) - removed.laterShift;
+  });
+}
+
 function removeFromQueue(idx){
   if(!combat.playerTurn||combat.over) return;
   const a = combat.actionQueue[idx];
   if(a && a.undoCD) a.undoCD();
   if(a && a.undoOnQueue) a.undoOnQueue();
+  _undoLaterShift(a);
   // Refund reserved Plasma charge
   if(a && a.isPlasma && a.chargeReserved > 0){
     combat.plasmaChargeReserved = Math.max(0, (combat.plasmaChargeReserved||0) - a.chargeReserved);
@@ -465,7 +491,10 @@ function removeFromQueue(idx){
   // Storm Rush removed — cascade-remove any spells that were only queueable due to its CD preview
   if(a && a.stormRushAction){
     for(let i = combat.actionQueue.length-1; i >= 0; i--){
-      if(combat.actionQueue[i].stormRushDependent) combat.actionQueue.splice(i,1);
+      if(combat.actionQueue[i].stormRushDependent){
+        _undoLaterShift(combat.actionQueue[i]);
+        combat.actionQueue.splice(i,1);
+      }
     }
   }
   renderQueue();
@@ -527,24 +556,13 @@ function renderQueue(){
       })();
 
       let _dragSrcQIdx = null;
+      let _order = 0;
       _previewFlat.forEach(entry => {
-        const { isPlayer, action, qIdx, eab } = entry;
-        const pc = document.createElement('div');
+        const { isPlayer, action, qIdx } = entry;
+        const pc = turnCard(isPlayer, action, isPlayer ? null : combat.enemies[entry.p.idx], ++_order, false);
 
         if (isPlayer) {
-          pc.className = 'played-card';
           pc.draggable = true;
-          const _pcIcon = (action.spellObj && typeof spellIconSVG === 'function')
-            ? spellIconSVG(action.spellObj, 22)
-            : `<span>${(action.label||'').split(' ')[0]||'✦'}</span>`;
-          const _pcPri = action.priority || 0;
-          const _priBadge = _pcPri !== 0
-            ? `<div class="pc-priority" style="font-size:.65rem;color:${_pcPri>0?'#7af':'#f97'};line-height:1;">${_pcPri>0?'↑':'↓'}${Math.abs(_pcPri)}</div>`
-            : '';
-          const _eabBadge = eab > 0
-            ? `<div style="font-size:.52rem;color:#f97;line-height:1;margin-top:1px;" title="Enemy acts ${eab}x before this spell">⚔${eab}</div>`
-            : '';
-          pc.innerHTML = `<div class="pc-emoji">${_pcIcon}</div><div class="pc-name">${(action.label||'').replace(/^[^\s]+\s*/,'')}</div>${_priBadge}${_eabBadge}`;
           pc.title = 'Drag to reorder · Click to unqueue';
           pc.onclick = () => removeFromQueue(qIdx);
           pc.addEventListener('dragstart', e => {
@@ -563,28 +581,6 @@ function renderQueue(){
             _dragSrcQIdx = null;
             renderQueue(); renderSpellButtons();
           });
-        } else {
-          // Enemy action card
-          const _eEnemy = combat.enemies[entry.p.idx];
-          const _eName  = _eEnemy ? _eEnemy.name : 'Enemy';
-          const _pcPri  = (action.priority) || 0;
-          const _priBadge = _pcPri !== 0
-            ? `<div class="pc-priority" style="font-size:.65rem;color:${_pcPri>0?'#f97':'#7af'};line-height:1;">${_pcPri>0?'↑':'↓'}${Math.abs(_pcPri)}</div>`
-            : '';
-          const _ie   = action._intentEntry;
-          const _hint = _ie ? (_ie.hintFn ? _ie.hintFn() : (_ie.hint || '')) : '';
-          const _eElem = _eEnemy ? (_eEnemy.element || 'Neutral') : 'Neutral';
-          const _eRawId = (_ie && _ie.id) || '';
-          const _eStrippedId = _eRawId.replace(/^(fire|water|ice|lightning|earth|nature|plasma|air)_/, '');
-          const _eIconId = (typeof SPELL_ICON_DATA !== 'undefined' && SPELL_ICON_DATA[_eRawId]) ? _eRawId
-                         : (typeof SPELL_ICON_DATA !== 'undefined' && SPELL_ICON_DATA[_eStrippedId]) ? _eStrippedId : null;
-          const _eIcon = (_eIconId && typeof spellIconSVG === 'function')
-            ? spellIconSVG({id: _eIconId, element: _eElem}, 22)
-            : `<span>${(action.label||'').split(' ')[0]||'⚔'}</span>`;
-          pc.className = 'played-card enemy-queued-card';
-          pc.style.cssText = 'background:#1a0a0a;border-color:#5a1a1a;cursor:default;opacity:.85;';
-          pc.innerHTML = `<div class="pc-emoji">${_eIcon}</div><div class="pc-name" style="color:#d08080;">${action.label||'Attack'}</div>${_priBadge}`;
-          pc.title = `${_eName}: ${action.label||'Attack'}${_hint ? '\n' + _hint : ''}`;
         }
 
         playedRow.appendChild(pc);
@@ -620,7 +616,7 @@ function renderQueue(){
       const s=document.createElement("div"); s.className="queue-slot";
       const tname = combat.enemies[a.targetIdx]?` → ${combat.enemies[a.targetIdx].name}`:'';
       const dmgHint = a.hintFn ? a.hintFn() : '';
-      s.innerHTML=`${a.label}${tname}${dmgHint?`<div style="font-size:.48rem;color:#8aaa88;opacity:.85;margin-top:1px;">${dmgHint}</div>`:''} <span class="qs-x">✕</span>`;
+      s.innerHTML=`${a.label}${tname}${dmgHint?`<div style="font-size:.63rem;color:#8aaa88;opacity:.85;margin-top:1px;">${dmgHint}</div>`:''} <span class="qs-x">✕</span>`;
       s.onclick=()=>removeFromQueue(i);
       slots.appendChild(s);
     });
@@ -792,6 +788,7 @@ function commitEndTurn(){
   if(combat._afterburnActive) _tickAfterburn('before');
 
   combat._gen = (combat._gen||0) + 1;
+  showTurnOrder(flatActions);
   resolveFlat(flatActions, 0, combat._gen);
 }
 
@@ -836,6 +833,9 @@ function resolveFlat(flatActions, idx, chainGen){
   }
 
   const {p, action, isPlasmaFinal} = flatActions[idx];
+  stepTurnOrder(idx);
+  if(p.id === 'player' || (combat.enemies[p.idx] && combat.enemies[p.idx].alive && !(combat.enemies[p.idx].status.stunned > 0)))
+    battleFxLunge(p.id === 'player' ? 'player' : 'enemy', p.idx || 0);
   const next = ()=>{ if(!combat.over) setTimeout(()=>resolveFlat(flatActions, idx+1, chainGen), 320); };
 
   if(p.id === 'player'){
@@ -917,8 +917,7 @@ function _liveAttackHint(idx, baseDmg, el){
   // Enemy shock reduces their outgoing damage
   const shockStacks = es.shockStacks || 0;
   if(shockStacks > 0 && dmg > 0){
-    const reduction = Math.min(0.75, shockStacks * 0.03);
-    dmg = Math.max(0, Math.round(dmg * (1 - reduction)));
+    dmg = Math.max(0, Math.round(dmg * (1 - shockReductionFor('enemy', shockStacks))));
   }
   // Player block absorbs
   const block = ps.block || 0;
@@ -940,6 +939,7 @@ function buildEnemyQueueFor(idx, count){
 
   // Clear previous intent
   e.intentQueue = [];
+  e._plan = null;
 
   // Target dummy: never attacks, just stands still
   if(e.isTargetDummy){
@@ -1008,7 +1008,7 @@ function buildEnemyQueueFor(idx, count){
         }});
       } else {
         // Try to use an ability this action (blocked if silenced)
-        const ability = (e._silenced > 0) ? null : pickEnemyAbility(e, currentGymIdx);
+        const ability = (e._silenced > 0) ? null : pickEnemyAbility(e, currentGymIdx, true, count-1-j);
         if(ability){
           ability.cd = ability.baseCd;
           const snapAbility = ability;
@@ -1050,7 +1050,7 @@ function buildEnemyQueueFor(idx, count){
     } else {
       // Basic attack on cooldown — try to use an ability instead of waiting
       const snapIdx=idx;
-      const ability2 = (e._silenced > 0) ? null : pickEnemyAbility(e, currentGymIdx);
+      const ability2 = (e._silenced > 0) ? null : pickEnemyAbility(e, currentGymIdx, false, count-1-j);
       if(ability2){
         ability2.cd = ability2.baseCd;
         const snapAbility2 = ability2;
@@ -1146,7 +1146,7 @@ function renderCombatInventory(){
   else {
     player.inventory.forEach((item,idx)=>{
       const b=document.createElement("button"); b.className="inv-item-btn";
-      b.innerHTML=`<span>${item.emoji} ${item.name} <span style="color:#666;font-size:.63rem;">— ${item.desc}</span></span><span style="color:#555;font-size:.63rem;">USE (1)</span>`;
+      b.innerHTML=`<span>${item.emoji} ${item.name} <span style="color:#878787;font-size:.67rem;">— ${item.desc}</span></span><span style="color:#838383;font-size:.67rem;">USE (1)</span>`;
       b.onclick=()=>useItemInCombat(idx);
       panel.appendChild(b);
     });
@@ -1159,18 +1159,22 @@ function renderCombatInventory(){
 function endBattle(won){
   if(combat.over) return;
   combat.over=true; setPlayerTurnUI(false);
-  stopBattleLoop();
+  hidePartMeeting();
   combat.summons=[];
   if(won){
     const isGym=combat.enemies.some(e=>e.isGym);
     log(`⚔ Victory!`,"win");
+    battleBanner('Victory', '', 'win');
+    setTimeout(stopBattleLoop, 880);  // the last blow still plays out
     if(player._ktRecoveryPct) applyHeal('player', Math.floor(maxHPFor('player') * player._ktRecoveryPct), '💊 Recovery');
+    staffWinRewards();
     const goldBase=combat.totalGold||0;
     const gold=Math.round(goldBase*(1+(player._goldBonus||0)));
     player.gold+=gold;
     if(gold>0) log(`✦ Gained ${gold} gold${player._goldBonus>0?' ('+Math.round(player._goldBonus*100)+'% bonus)':''}.`,"item");
     let _lootItemId=null;
-    if(Math.random()<ITEM_DROP_CHANCE){
+    const staffLoot={ won:null, offer:[], reward:'', news:[] };  // staff parts for the loot screen
+    if(Math.random()<ITEM_DROP_CHANCE + fittedValue('scavenger')){
       _lootItemId=ITEM_DROP_POOL[Math.floor(Math.random()*ITEM_DROP_POOL.length)];
       addItem(_lootItemId); log(`✦ Item dropped: ${ITEM_CATALOGUE[_lootItemId].emoji} ${ITEM_CATALOGUE[_lootItemId].name}!`,"item");
     }
@@ -1185,12 +1189,7 @@ function endBattle(won){
       const beatenGym = currentGymDef();
       const gymIdx = currentGymIdx;
       if(beatenGym) log('🏆 Gym '+(currentGymIdx+1)+' — '+beatenGym.name+' defeated!','win');
-      // Artifact discovery (65% chance)
-      const newArt = onGymDefeated(gymIdx);
-      if(newArt){
-        const def = ARTIFACT_CATALOGUE[newArt.id];
-        if(def) log('🏺 Artifact Discovered: '+def.emoji+' '+def.name+' — check the Vault!', 'item');
-      }
+      staffLoot.news = onGymDefeated(gymIdx);
       const _beatenGymIdx = currentGymIdx; // capture before advancing
 
       // Gauntlet boss victory — not a zone gym
@@ -1207,14 +1206,17 @@ function endBattle(won){
         return;
       }
 
+      staffLoot.reward = 'gym'+gymIdx;
+      if(!sandboxMode && !staffRewardTaken(staffLoot.reward)) staffLoot.offer = gymPartOffer();
       advanceToNextGym(); // resets zoneBattleCount and gymSkips
+      if(!gymDefeated) staffZoneStart();
       // After the final zone gym — arm the gauntlet sequence.
       // showMap() will detect gymDefeated and redirect into the gauntlet after rewards.
-      // Non-sandbox: 3 released-element gyms (indices 0-2) → Dark One (GAUNTLET_ROSTER index 2).
+      // Non-sandbox: 3 released-element gyms (indices 0-2) → Game Master (GAUNTLET_ROSTER index 2).
       // Sandbox: 8 gyms (indices 0-7) → full gauntlet from Skar (index 0).
       const lastGymIdx = GYM_ROSTER.length - 1;
       if (_beatenGymIdx === lastGymIdx) {
-        _gauntletBossIdx = sandboxMode ? 0 : 2; // sandbox: full gauntlet; non-sandbox: Dark One only
+        _gauntletBossIdx = sandboxMode ? 0 : 2; // sandbox: full gauntlet; non-sandbox: Game Master only
         battleNumber++;
         // Fall through to showPostBattleLoot — showMap() will load gauntlet after rewards
       }
@@ -1231,23 +1233,18 @@ function endBattle(won){
       zoneBattleCount++; // track progress through this gym's zone
       if(typeof checkBattleRecord === 'function') checkBattleRecord();
     }
-    // Warlord's Banner reward on every win
-    applyBannerReward();
-    // Increment active artifact room counter for non-gym battles
-    if(!isGym){
-      const artUpgrade = incrementArtifactRooms();
-      if(artUpgrade){
-        const def = ARTIFACT_CATALOGUE[artUpgrade.id];
-        if(def) log(`🏺 ${def.emoji} ${def.name} ${'★'.repeat(artUpgrade.star)} — Artifact leveled up!`, 'item');
-      }
+    // Beating a wizard who carries a staff wins their part
+    if(combat._staffPart){
+      staffLoot.won = takeStaffReward('zone'+currentGymIdx, combat._staffPart);
+      if(staffLoot.won) log(`🪄 Staff part won: ${STAFF_PARTS[combat._staffPart].name}!`, 'item');
     }
-    setTimeout(()=>{ showPostBattleLoot(isGym, combat._isSpellBattle||false, isRival, gold, _lootItemId); }, 900);
+    setTimeout(()=>{ showPostBattleLoot(isGym, combat._isSpellBattle||false, isRival, gold, _lootItemId, staffLoot); }, 900);
   } else {
     if(player.revives > 0){
       player.revives--;
       const revivePct = Math.min(1.0, 0.75 + (player._talentReviveBonus||0));
       const reviveHP = Math.floor(maxHPFor('player') * revivePct);
-      player.hp = reviveHP + (player._gritHealOnRevive||0);
+      player.hp = reviveHP + staffReviveHeal();
       player.hp = Math.min(player.hp, maxHPFor('player'));
       // Clear all negative debuffs on revive
       status.player.burnStacks = 0;
@@ -1264,6 +1261,8 @@ function endBattle(won){
       setTimeout(startRound, 1400);
     } else {
       log("💀 All lives lost. Your run ends here.", "lose");
+      battleBanner('Defeated', '', 'lose');
+      setTimeout(stopBattleLoop, 1180);
       setTimeout(showGameOver, 1200);
     }
   }

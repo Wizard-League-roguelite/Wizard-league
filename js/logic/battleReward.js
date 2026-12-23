@@ -137,7 +137,7 @@ function toggleRewardLog(btn) {
     btn.textContent = '📋 Battle Log ▾';
   } else {
     const src = document.getElementById('battle-log');
-    panel.innerHTML = src ? src.innerHTML : '<span style="color:#333">No log.</span>';
+    panel.innerHTML = src ? src.innerHTML : '<span style="color:#7d7d7d">No log.</span>';
     panel.style.display = 'block';
     panel.scrollTop = panel.scrollHeight;
     btn.textContent = '📋 Battle Log ▴';
@@ -160,9 +160,10 @@ let _pendingLootInProgress = false;
 let _lootGoldClaimed   = false;
 let _lootItemClaimed   = false;
 let _lootRewardClaimed = false;
+let _lootPartClaimed   = true;
 
 function _checkPblAllClaimed() {
-  if (_lootGoldClaimed && _lootItemClaimed && _lootRewardClaimed) {
+  if (_lootGoldClaimed && _lootItemClaimed && _lootRewardClaimed && _lootPartClaimed) {
     const btn = document.getElementById('pbl-continue-btn');
     if (btn) btn.style.display = 'block';
   }
@@ -185,12 +186,46 @@ function _claimPblCard(card, onClaim) {
   if (onClaim) onClaim();
 }
 
-function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId) {
+// Staff parts on the loot screen: the part a carrier held, or a choice of parts after a gym
+function _addStaffLootCards(cards, loot) {
+  loot.news.forEach(n => {
+    const card = document.createElement('div');
+    card.className = 'pbl-card pbl-card-staff-news';
+    card.innerHTML = `<div class="pbl-card-icon">🪄</div><div class="pbl-card-body"><div class="pbl-card-label">${n.title}</div><div class="pbl-card-sub">${n.text}</div></div>`;
+    cards.appendChild(card);
+  });
+  if (!loot.won && !loot.offer.length) return;
+
+  _lootPartClaimed = false;
+  const part = loot.won ? STAFF_PARTS[loot.won.id] : null;
+  const card = document.createElement('div');
+  card.className = 'pbl-card pbl-card-reward pbl-card-staff';
+  card.innerHTML = `<div class="pbl-card-icon">${part ? _partPictureHTML(part.id, partHome(part.id), false) : '🪄'}</div><div class="pbl-card-body">
+    <div class="pbl-card-label">${part ? part.name : 'Staff Part'}</div>
+    <div class="pbl-card-sub">${part ? 'It fell from their staff. Click to pick it up' : 'Click to choose'}</div></div><div class="pbl-card-arrow">›</div>`;
+  card.onclick = () => {
+    if (part) {
+      showPartFound(loot.won, () => _claimPblCard(card, () => { _lootPartClaimed = true; _checkPblAllClaimed(); }));
+      return;
+    }
+    showPartChoice(loot.offer, id => {
+      const won = takeStaffReward(loot.reward, id);
+      const label = card.querySelector('.pbl-card-label');
+      if (label && won) label.textContent = `${STAFF_PARTS[id].name} · Level ${won.level}`;
+      _claimPblCard(card, () => { _lootPartClaimed = true; _checkPblAllClaimed(); });
+    });
+  };
+  cards.appendChild(card);
+  paintStaffArt();
+}
+
+function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId, staffLoot) {
   window._lastBattleWasGym = !!isGym;
   _pendingLootInProgress = true;
   _lootGoldClaimed   = false;
   _lootItemClaimed   = !itemId; // no item = auto-claimed
   _lootRewardClaimed = false;
+  _lootPartClaimed   = true;  // set to false if there is a part to collect
 
   const cards = document.getElementById('pbl-cards');
   if (!cards) { showBattleRewardScreen(isGym, isSpellBattle, isRival); return; }
@@ -212,6 +247,8 @@ function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId) {
     itemCard.onclick = () => _claimPblCard(itemCard, () => { _lootItemClaimed = true; _checkPblAllClaimed(); });
     cards.appendChild(itemCard);
   }
+
+  if (staffLoot) _addStaffLootCards(cards, staffLoot);
 
   // Reward card (interactive — click to open choice screen)
   const rewardType = isGym ? 'gym' : isRival ? 'rival'
@@ -264,7 +301,7 @@ function togglePblLog(btn) {
     btn.textContent = '📋 Battle Log ▾';
   } else {
     const src = document.getElementById('battle-log');
-    panel.innerHTML = src ? src.innerHTML : '<span style="color:#333">No log.</span>';
+    panel.innerHTML = src ? src.innerHTML : '<span style="color:#7d7d7d">No log.</span>';
     panel.style.display = 'block';
     panel.scrollTop = panel.scrollHeight;
     btn.textContent = '📋 Battle Log ▴';
@@ -466,7 +503,7 @@ function _showPickupBookChoice() {
     const lvl        = (meta.bookUpgradeLevels || {})[id] || 0;
     const rarityColor = cat.rarity === 'legendary' ? '#d4a0ff' : cat.rarity === 'generic' ? '#80c8ff' : '#c8a060';
     const rarityLabel = cat.rarity === 'legendary' ? '✦ Legendary' : cat.rarity === 'generic' ? '⚡ Generic' : (cat.element || 'Element') + ' Book';
-    const newBadge    = isOwned ? '' : '<span style="font-size:.55rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;">NEW</span>';
+    const newBadge    = isOwned ? '' : '<span style="font-size:.65rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;">NEW</span>';
 
     const btn = document.createElement('button');
     btn.className = 'prog-choice-btn';
@@ -474,7 +511,7 @@ function _showPickupBookChoice() {
       <div class="pc-tag">${rarityLabel}</div>
       <div class="pc-name" style="color:${rarityColor};">${cat.emoji} ${cat.name}${newBadge}</div>
       <div class="pc-desc">${cat.levelDescs ? cat.levelDescs[lvl] : cat.desc}</div>
-      <div class="pc-desc" style="color:#7a4a30;margin-top:2px;">⚠ ${cat.negative}</div>`;
+      <div class="pc-desc" style="color:#b8724b;margin-top:2px;">⚠ ${cat.negative}</div>`;
     btn.onclick = () => {
       if (!isOwned) {
         if (!meta.ownedBookIds)  meta.ownedBookIds  = [];
@@ -572,14 +609,14 @@ function showBookDiscoveryScreen() {
     const lvl = (meta.bookUpgradeLevels || {})[id] || 0;
     const rarityColor = cat.rarity === 'legendary' ? '#d4a0ff' : cat.rarity === 'generic' ? '#80c8ff' : '#c8a060';
     const rarityLabel = cat.rarity === 'legendary' ? '✦ Legendary' : cat.rarity === 'generic' ? '⚡ Generic' : (cat.element || 'Element') + ' Book';
-    const newBadge = isOwned ? '' : '<span style="font-size:.55rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;">NEW</span>';
+    const newBadge = isOwned ? '' : '<span style="font-size:.65rem;background:#1a2a0a;border:1px solid #5a8a20;color:#90c040;padding:.1rem .4rem;border-radius:3px;margin-left:.4rem;">NEW</span>';
 
     const btn = document.createElement('button');
     btn.className = 'prog-choice-btn';
     btn.innerHTML = `<div class="pc-tag">${rarityLabel}</div>
       <div class="pc-name" style="color:${rarityColor};">${cat.emoji} ${cat.name}${newBadge}</div>
       <div class="pc-desc">${cat.levelDescs ? cat.levelDescs[lvl] : cat.desc}</div>
-      <div style="font-size:.58rem;color:#6a4a3a;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
+      <div style="font-size:.66rem;color:#a7775f;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
     btn.onclick = () => {
       // Add to permanent collection if not already owned
       if (!isOwned) {
@@ -744,7 +781,11 @@ function showIncantationChoiceScreen(level) {
       log(`✦ Incantation: ${spell.emoji} ${spell.name} upgraded to level ${spell.incantationLevel}!`, 'win');
       _afterRewardChosen();
     };
-    cont.appendChild(btn);
+    const row = document.createElement('div');
+    row.className = 'spell-choice-row';
+    row.appendChild(btn);
+    row.appendChild(makeSpellInfoBtn(spell));
+    cont.appendChild(row);
   });
   _appendStatPad(cont, 3 - picks.length, _afterRewardChosen);
 
@@ -853,14 +894,17 @@ function showSpellChoiceScreen(level, tier='secondary', forElement=null){
           <div class="pc-desc" style="white-space:normal;color:${descColor};">${opt.desc} · CD:${opt.baseCooldown}</div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;">
-          <div style="display:flex;gap:1px;">${Array.from({length:cfg.stars},(_,i)=>`<span style="font-size:.45rem;color:${cfg.tagColor};display:inline-block;animation:incStarPulse ${5.5+i*0.7}s ease-in-out ${i*1.0}s infinite;">✦</span>`).join('')}</div>
-          <div style="font-size:.62rem;color:${cfg.textColor};font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;">${cfg.label}</div>
+          <div style="display:flex;gap:1px;">${Array.from({length:cfg.stars},(_,i)=>`<span style="font-size:.63rem;color:${cfg.tagColor};display:inline-block;animation:incStarPulse ${5.5+i*0.7}s ease-in-out ${i*1.0}s infinite;">✦</span>`).join('')}</div>
+          <div style="font-size:.67rem;color:${cfg.textColor};font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;">${cfg.label}</div>
         </div>`;
       // Wrapper provides the gradient border (padding trick)
       const wrapper=document.createElement('div');
+      wrapper.className='spell-choice-row';
       wrapper.style.cssText=`padding:3px;background:${cfg.borderGrad};border-radius:7px;${wrapperAnim}`;
       btn.style.background=cfg.cardBg;
       wrapper.appendChild(btn);
+      const rolledLevel=SPELL_RARITY[rarity] ? SPELL_RARITY[rarity].level : 1;
+      wrapper.appendChild(makeSpellInfoBtn({...opt, rarity, incantationLevel:rolledLevel}));
       cont.appendChild(wrapper);
     }
   });
@@ -873,6 +917,7 @@ function showSpellChoiceScreen(level, tier='secondary', forElement=null){
         background:linear-gradient(to right,transparent,rgba(255,255,255,.09),transparent);
         animation:incShimmer 3.5s linear infinite;"></div>`;
     const wrapper = document.createElement('div');
+    wrapper.className = 'spell-choice-row';
     wrapper.style.cssText = `padding:3px;background:${cfg.borderGrad};border-radius:7px;`;
     const btn = document.createElement('button');
     btn.className = 'prog-choice-btn spell-btn-el';
@@ -889,10 +934,11 @@ function showSpellChoiceScreen(level, tier='secondary', forElement=null){
         <div class="pc-desc" style="white-space:normal;color:rgba(255,255,255,.75);">${duoSpell.desc} · CD:${duoSpell.baseCooldown}</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;">
-        <div style="display:flex;gap:1px;">${Array.from({length:5},(_,i)=>`<span style="font-size:.45rem;color:${cfg.tagColor};display:inline-block;animation:incStarPulse ${5.5+i*0.7}s ease-in-out ${i*1.0}s infinite;">✦</span>`).join('')}</div>
-        <div style="font-size:.62rem;color:${cfg.textColor};font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;">${cfg.label}</div>
+        <div style="display:flex;gap:1px;">${Array.from({length:5},(_,i)=>`<span style="font-size:.63rem;color:${cfg.tagColor};display:inline-block;animation:incStarPulse ${5.5+i*0.7}s ease-in-out ${i*1.0}s infinite;">✦</span>`).join('')}</div>
+        <div style="font-size:.67rem;color:${cfg.textColor};font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;">${cfg.label}</div>
       </div>`;
     wrapper.appendChild(btn);
+    wrapper.appendChild(makeSpellInfoBtn(duoSpell));
     cont.appendChild(wrapper);
   }
 

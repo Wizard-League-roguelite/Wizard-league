@@ -246,7 +246,7 @@ function getWizColorMap() {
   const glowClr  = WIZ_STAFF_GLOWS.find(g => g.id === b.staffGlow)  || WIZ_STAFF_GLOWS[0];
   const eyeClr   = WIZ_EYE_COLORS.find(e => e.id === b.eyeColor)    || WIZ_EYE_COLORS[0];
   const showBeard = b.beardStyle !== 'none';
-  return {
+  return withStaffTints({
     '.': null,
     '1': outClr.p0,
     '2': outClr.p1,
@@ -259,7 +259,7 @@ function getWizColorMap() {
     'w': showBeard ? beardClr.color : null,
     'f': staffClr.color,
     'g': glowClr.color || outClr.p3,
-  };
+  });
 }
 
 function showCharacterScreen() {
@@ -307,7 +307,7 @@ function _wizOpt(selected, onclick, swatchStyle, label, extra) {
 function _buildColorOpts(list, key, styleFn, noneOpt) {
   return list.map(c => {
     const selected = _wizBuild[key] === c.id;
-    const noneX = (c.id === 'none') ? '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3a2a10;font-size:11px;">✕</div>' : '';
+    const noneX = (c.id === 'none') ? '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a0742c;font-size:11px;">✕</div>' : '';
     return _wizOpt(selected, `_applyWizBuild({${key}:'${c.id}'})`, styleFn(c), c.name, noneX);
   }).join('');
 }
@@ -346,7 +346,7 @@ function _buildBeardOpts() {
       ? 'background:#0a0806;'
       : 'background:#e8e0d0;';
     const extra = s.id === 'none'
-      ? '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#3a2a10;font-size:11px;">✕</div>'
+      ? '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a0742c;font-size:11px;">✕</div>'
       : '<div style="position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:14px;height:10px;background:#e8e0d0;border-radius:3px 3px 5px 5px;"></div>';
     return _wizOpt(selected, `_applyWizBuild({beardStyle:'${s.id}'})`, swatchStyle, s.name, extra);
   }).join('');
@@ -368,9 +368,9 @@ function _renderWizBoon() {
   if (!arch) return;
   const row = document.createElement('div');
   row.className = 'wiz-boon-row';
-  row.style.cssText = 'margin-top:.45rem;padding:.35rem .5rem;background:#0e0c06;border:1px solid #1e1808;border-radius:5px;font-size:.56rem;line-height:1.5;';
-  row.innerHTML = `<div style="color:#7a5828;font-size:.47rem;font-family:Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.15rem;">${arch.desc}</div>`
-    + (buff ? `<div style="color:#5a4020;font-size:.46rem;font-family:Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.1rem;">Starting Boon (re-rolled each run)</div><div style="color:#c8a060;">${buff.emoji} ${buff.name} — <span style="color:#7a6040;">${buff.desc}</span></div>` : '');
+  row.style.cssText = 'margin-top:.45rem;padding:.35rem .5rem;background:#0e0c06;border:1px solid #1e1808;border-radius:5px;font-size:.65rem;line-height:1.5;';
+  row.innerHTML = `<div style="color:#ab7b38;font-size:.63rem;font-family:Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.15rem;">${arch.desc}</div>`
+    + (buff ? `<div style="color:#a7773b;font-size:.63rem;font-family:Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.1rem;">Starting Boon (re-rolled each run)</div><div style="color:#c8a060;">${buff.emoji} ${buff.name} — <span style="color:#a38156;">${buff.desc}</span></div>` : '');
   secEl.appendChild(row);
 }
 
@@ -407,17 +407,11 @@ function _renderWizPreview() {
   ctx.fillRect(0, H - 28, W, 1);
 
   // Get sprite rows based on archetype
-  const rows = {
-    battlemage: typeof SPRITE_CHAR_WARRIOR !== 'undefined' ? SPRITE_CHAR_WARRIOR : null,
-    hexblade:   typeof SPRITE_CHAR_ROGUE   !== 'undefined' ? SPRITE_CHAR_ROGUE   : null,
-    arcanist:   typeof SPRITE_CHAR_MAGE    !== 'undefined' ? SPRITE_CHAR_MAGE    : null,
-  }[b.archetype] || SPRITE_CHAR_WARRIOR;
-
-  if (!rows) return;
+  const rows = getPlayerCharSprite(b.archetype);
 
   // Build full custom color map — overrides charToColor for every character
   const showBeard = b.beardStyle !== 'none';
-  const customColorMap = {
+  const customColorMap = withStaffTints({
     '.': null,
     '1': outClr.p0,
     '2': outClr.p1,
@@ -430,7 +424,7 @@ function _renderWizPreview() {
     'w': showBeard ? beardClr.color : null,  // null = transparent (no beard)
     'f': staffClr.color,
     'g': glowClr.color,
-  };
+  });
 
   // Draw sprite using custom color map
   const scale = 4;

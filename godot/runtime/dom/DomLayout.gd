@@ -681,7 +681,21 @@ func _flex_items(n: DomNode, kids: Array) -> Array:
 			if c.data.strip_edges() != "": items.append([n, [c]])
 		elif is_out_of_flow(c): continue
 		else: items.append(c)
-	return items
+	return _by_order(items)
+
+# CSS `order`: lower numbers first, document order between equals
+func _by_order(items: Array) -> Array:
+	var keys := {}
+	for it in items:
+		var o := 0 if it is Array else int(CssValue.f(it.cs.get("order", "0")))
+		if not keys.has(o): keys[o] = []
+		keys[o].append(it)
+	if keys.size() < 2: return items
+	var nums := keys.keys()
+	nums.sort()
+	var out := []
+	for k in nums: out.append_array(keys[k])
+	return out
 
 func layout_flex(n: DomNode, inner_w: float, inner_h: float, cb_h: float, auto_h: bool) -> Vector2:
 	var cs := n.cs

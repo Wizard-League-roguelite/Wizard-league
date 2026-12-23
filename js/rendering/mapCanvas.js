@@ -4,6 +4,7 @@
 function showMap(){
   // If all gyms beaten and gauntlet hasn't loaded yet, redirect into gauntlet
   if(gymDefeated && _gauntletBossIdx < GAUNTLET_ROSTER.length){
+    saveRun();
     setTimeout(_loadGauntletBoss, 400);
     return;
   }
@@ -16,11 +17,11 @@ function showMap(){
   if(sandboxBar){
     if(typeof sandboxMode !== 'undefined' && sandboxMode){
       sandboxBar.style.display = 'flex';
-      sandboxBar.innerHTML = '<span style="color:#888;font-size:.6rem;align-self:center;margin-right:4px;">ZONE:</span>';
+      sandboxBar.innerHTML = '<span style="color:#888;font-size:.66rem;align-self:center;margin-right:4px;">ZONE:</span>';
       (GYM_ROSTER||[]).forEach((gym, i) => {
         const btn = document.createElement('button');
         btn.textContent = gym.emoji + ' ' + gym.element;
-        btn.style.cssText = `background:${i===currentGymIdx?gym.color+'33':'#111'};border:1px solid ${i===currentGymIdx?gym.color:'#333'};color:${i===currentGymIdx?gym.color:'#888'};border-radius:4px;padding:2px 7px;font-size:.58rem;font-family:'Cinzel',serif;cursor:pointer;`;
+        btn.style.cssText = `background:${i===currentGymIdx?gym.color+'33':'#111'};border:1px solid ${i===currentGymIdx?gym.color:'#7d7d7d'};color:${i===currentGymIdx?gym.color:'#888'};border-radius:4px;padding:2px 7px;font-size:.66rem;font-family:'Cinzel',serif;cursor:pointer;`;
         btn.onclick = () => {
           currentGymIdx = i;
           gymDefeated = false;
@@ -38,7 +39,7 @@ function showMap(){
   // ── HP bar ──
   const pMax = maxHPFor('player');
   const pPct = Math.max(0,(player.hp/pMax)*100);
-  document.getElementById('map-player-hp').textContent = `HP ${player.hp}/${pMax}`;
+  document.getElementById('map-player-hp').textContent = `${player.hp} / ${pMax}`;
   const bar = document.getElementById('map-hp-bar');
   bar.style.width = pPct+'%'; bar.style.background = hpColor(pPct);
 
@@ -48,7 +49,7 @@ function showMap(){
 
   // ── Gold ──
   const goldEl = document.getElementById('map-gold-inline');
-  if(goldEl) goldEl.textContent = `💰 ${player.gold}g`;
+  if(goldEl) goldEl.textContent = `💰 ${player.gold}`;
 
   // ── Stats strip (ATK / EFX / DEF) ──
   const statsStrip = document.getElementById('map-stats-strip');
@@ -56,12 +57,7 @@ function showMap(){
     const atk = player.attackPower || 0;
     const efx = player.effectPower || 0;
     const def = player.defense || 0;
-    const chips = [];
-    if(atk !== 0) chips.push(`<span class="map-stat-chip" style="color:#e07050;">⚔ <b>${atk>0?'+':''}${atk}</b> ATK</span>`);
-    if(efx !== 0) chips.push(`<span class="map-stat-chip" style="color:#8080e0;">✦ <b>${efx>0?'+':''}${efx}</b> EFX</span>`);
-    if(def !== 0) chips.push(`<span class="map-stat-chip" style="color:#50a0e0;">🛡 <b>${def>0?'+':''}${def}</b> DEF</span>`);
-    statsStrip.innerHTML = chips.length ? chips.join('<span style="color:#2a2040;font-size:.55rem;"> · </span>') : '';
-    statsStrip.style.display = chips.length ? 'flex' : 'none';
+    statsStrip.innerHTML = `<span class="hud-stat atk" title="Attack">⚔ <b>${atk}</b></span><span class="hud-stat efx" title="Effect">✦ <b>${efx}</b></span><span class="hud-stat def" title="Defense">🛡 <b>${def}</b></span>`;
   }
 
   // ── Zone pill ──
@@ -73,8 +69,7 @@ function showMap(){
       zonePill.style.borderColor = '#5a4aaa';
       zonePill.style.color = '#9a7aff';
     } else if(gym){
-      zonePill.textContent = `Zone ${currentGymIdx + 1} · ${gym.element} · Battle ${zoneBattleCount}`;
-      zonePill.style.borderColor = gym.color+'55';
+      zonePill.innerHTML = `${elemHatSVG(gym.element, 20)}<span>Zone ${currentGymIdx + 1}</span><span class="mz-el">${gym.element}</span>`;
       zonePill.style.color = gym.color;
     }
   }
@@ -85,19 +80,19 @@ function showMap(){
     const remaining = GYM_ZONE_FORCE - zoneBattleCount;
     if(gymIsForced()){
       banner.innerHTML = `⚠ ${gym.name} — FORCED FIGHT`;
-      banner.style.cssText = 'display:block;background:#1a0a0a;border-color:#6a1a1a;color:#aa4444;border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;';
+      banner.style.cssText = 'display:block;background:#1a0a0a;border-color:#6a1a1a;color:#c56e6e;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;';
     } else if(gymShouldAppear() && remaining <= 3){
       banner.innerHTML = `⚠ ${gym.name} — ${remaining} battle${remaining===1?'':'s'} until forced`;
-      banner.style.cssText = 'display:block;background:#1a0a0a;border-color:#6a1a1a;color:#aa4444;border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;';
+      banner.style.cssText = 'display:block;background:#1a0a0a;border-color:#6a1a1a;color:#c56e6e;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;';
     } else if(gymShouldAppear()){
       banner.innerHTML = `🏛 ${gym.name} is ready`;
-      banner.style.cssText = `display:block;background:${gym.color}11;border-color:${gym.color}44;color:${gym.color};border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;`;
+      banner.style.cssText = `display:block;background:${gym.color}11;border-color:${gym.color}44;color:${gym.color};border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;`;
     } else {
       banner.style.display = 'none';
     }
   } else if(gymDefeated){
     banner.innerHTML = '✦ All 8 Gym Leaders defeated.';
-    banner.style.cssText = 'display:block;background:#0a0820;border-color:#4a3a8a;color:#9a7aff;border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;';
+    banner.style.cssText = 'display:block;background:#0a0820;border-color:#4a3a8a;color:#9a7aff;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;';
   } else {
     banner.style.display = 'none';
   }
@@ -124,6 +119,8 @@ function showMap(){
     }
   }
 
+  saveRun();
+
   // ── Background sky/terrain canvas (no interactive nodes) ──
   _buildAndShowCanvas([], []);
 
@@ -139,6 +136,7 @@ function showMap(){
   }, 0);
 }
 let _znMapTimer   = null;
+let _znTravelling = false;
 let _znWizardRaf  = null;
 let _znWizardX    = 0;
 let _znWizardY    = 0;
@@ -461,7 +459,7 @@ function makeCombatCard(enc){
   card.innerHTML = `
     <div style="line-height:1;animation:${cfg.anim};">${_nodeIcon(cfg.iconType, cfg.color, 48)}</div>
     <div style="font-family:'Cinzel',serif;font-size:.78rem;color:${cfg.color};letter-spacing:.08em;margin-top:.1rem;">${cfg.label}</div>
-    <div style="font-size:.58rem;color:#444;margin-top:.1rem;">⚔ Battle · ${gold}g</div>
+    <div style="font-size:.66rem;color:#7f7f7f;margin-top:.1rem;">⚔ Battle · ${gold}g</div>
   `;
 
   card.onclick = () => loadBattle(enc);
@@ -475,7 +473,7 @@ function makeGymCard(forced){
   const bHP=gymBossDisplayHP();
   const battlesLeft = GYM_ZONE_FORCE - zoneBattleCount;
   const skipNote=gymSkips>0?` (+${gymSkips*GYM_SKIP_BONUS} skip HP)`:"";
-  card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:${forced?"#cc4444":gym.color}">🏛 Gym ${currentGymIdx+1} — ${gym.name}</div><div class="enc-desc" style="color:${forced?"#7a2a2a":"#888"}">${gym.element} · HP:${bHP}${skipNote} · Dmg:${gymBossDisplayDmg()} · ${forced?"MUST FIGHT NOW":"zone battle "+zoneBattleCount+"/"+GYM_ZONE_FORCE}</div><div style="font-size:.57rem;color:#555;margin-top:2px;">${gym.signature}</div></div><div class="enc-right" style="color:${forced?"#cc4444":gym.color};font-family:'Cinzel',serif;font-size:.62rem;">${forced?"FORCED":"BOSS"}</div>`;
+  card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:${forced?"#d66969":gym.color}">🏛 Gym ${currentGymIdx+1} — ${gym.name}</div><div class="enc-desc" style="color:${forced?"#c86060":"#888"}">${gym.element} · HP:${bHP}${skipNote} · Dmg:${gymBossDisplayDmg()} · ${forced?"MUST FIGHT NOW":"zone battle "+zoneBattleCount+"/"+GYM_ZONE_FORCE}</div><div style="font-size:.65rem;color:#838383;margin-top:2px;">${gym.signature}</div></div><div class="enc-right" style="color:${forced?"#d66969":gym.color};font-family:'Cinzel',serif;font-size:.67rem;">${forced?"FORCED":"BOSS"}</div>`;
   card.onclick=()=>showGymIntro(forced);
   return card;
 }
@@ -484,16 +482,16 @@ function makeSpecialCard(type){
   const card=document.createElement("div"); card.className="special-card";
   if(type==="campfire"){
     card.classList.add("card-campfire");
-    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#d4822a">🔥 Campfire</div><div class="enc-desc" style="color:#7a5a2a">Recover 50% HP</div></div><div class="enc-right" style="color:#7a5a2a">REST</div>`;
+    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#d4822a">🔥 Campfire</div><div class="enc-desc" style="color:#a97d3a">Recover 50% HP</div></div><div class="enc-right" style="color:#a97d3a">REST</div>`;
     card.onclick=()=>enterCampfire();
   } else if(type==="rival"){
     const rHP=rivalHP(), rDmg=rivalDmg();
     card.style.borderColor='#3a1a6a';
-    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#9a6aee">🧢 Rival ${RIVAL.name}</div><div class="enc-desc" style="color:#6a4a90">${playerElement} · HP:${rHP} · Dmg:${rDmg}/turn</div><div style="font-size:.57rem;color:#4a3a60;margin-top:2px;">Reward: ✦ Passive Ability</div></div><div class="enc-right" style="color:#9a6aee;font-family:'Cinzel',serif;font-size:.62rem;">RIVAL</div>`;
+    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#9a6aee">🧢 Rival ${RIVAL.name}</div><div class="enc-desc" style="color:#9577b9">${playerElement} · HP:${rHP} · Dmg:${rDmg}/turn</div><div style="font-size:.65rem;color:#8c75ac;margin-top:2px;">Reward: ✦ Passive Ability</div></div><div class="enc-right" style="color:#9a6aee;font-family:'Cinzel',serif;font-size:.67rem;">RIVAL</div>`;
     card.onclick=()=>showRivalIntro();
   } else {
     card.classList.add("card-shop");
-    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#2aaa7a">🏪 Shop</div><div class="enc-desc" style="color:#2a6a4a">Spend gold on items</div></div><div class="enc-right" style="color:#2a6a4a">SHOP</div>`;
+    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#2aaa7a">🏪 Shop</div><div class="enc-desc" style="color:#3b9468">Spend gold on items</div></div><div class="enc-right" style="color:#3b9468">SHOP</div>`;
     card.onclick=()=>enterShop();
   }
   return card;
@@ -504,7 +502,7 @@ function makeSpecialCard(type){
 const ZN_TIERS    = 15;   // total tiers: tier 1 = start (bottom), tier 15 = gym (top)
 const ZN_COLS     = 4;    // max columns (0-3)
 const ZN_TIER_H   = 130;  // px per tier (used for canvas height only)
-const ZN_PAD      = 40;   // bottom padding in stage
+const ZN_PAD      = 150;  // room under the first stop, for the card about the picked one
 const ZN_SKY_FRAC = 0.13; // fraction of canvas that is sky — nodes stay below this
 
 // ── Graph generation ──────────────────────────────────────────────────────────
@@ -640,6 +638,7 @@ function generateZoneGraph(){
     }
   }
 
+  placeStaffCarrier(nodes, (currentGymDef() || {}).element);
   _zoneGraph = {nodes, edges};
 
   // Zone 2+: player hasn't picked a starting tile yet — hide wizard until they choose
@@ -689,28 +688,18 @@ function _drawZoneBgTall(canvas, W, H, nodePositions, edges){
   // Sky, stars, moon, nebulae, clouds
   if(typeof _drawNightSky === 'function')   _drawNightSky(ctx, W, H, horizY, tick);
 
-  // Zone-specific terrain (mountains, ground, trees, lava/ice/etc.)
-  if(typeof _drawTerrain === 'function')    _drawTerrain(ctx, W, H, horizY, tick);
-
-  // Animated details (critters, sparks — static snapshot at tick)
-  if(typeof _drawZoneDetails === 'function') _drawZoneDetails(ctx, W, H, horizY, tick);
+  // Mountains, ground, pools, trees and rocks around the paths
+  if(nodePositions && edges) drawMapLand(ctx, W, H, horizY, nodePositions, edges);
 
   // Cobblestone paths between nodes — drawn on top of terrain
   if(nodePositions && edges && typeof _drawCobblestonePath === 'function'){
     for(const [fid, tid] of edges){
       const f = nodePositions[fid], t = nodePositions[tid];
       if(!f || !t) continue;
-      // Gentle S-curve control point: perpendicular offset at midpoint
-      const mx = (f.x + t.x) * 0.5, my = (f.y + t.y) * 0.5;
-      const dx = t.x - f.x, dy = t.y - f.y;
-      const dist = Math.sqrt(dx*dx + dy*dy) || 1;
-      const perp = Math.min(dist * 0.12, 28);
-      // Alternate curve direction using endpoint hash for variety
-      const side = ((fid * 7 + tid * 13) % 2 === 0) ? 1 : -1;
-      const cpx = mx + (-dy/dist) * perp * side;
-      const cpy = my + ( dx/dist) * perp * side;
-      _drawCobblestonePath(ctx, f.x, f.y, cpx, cpy, t.x, t.y, 10);
+      const c = znPathBend(fid, tid, f, t);
+      _drawCobblestonePath(ctx, f.x, f.y, c.x, c.y, t.x, t.y, 13);
     }
+    drawPathStates(ctx, nodePositions);
   }
 }
 
@@ -754,10 +743,7 @@ function drawZoneMap(){
   const {nodes, edges} = _zoneGraph;
   const nodePositions = {};
   for(const n of nodes){
-    nodePositions[n.id] = {
-      x: _znColToX(n.col, stageW),
-      y: _znTierToY(n.tier, stageH),
-    };
+    nodePositions[n.id] = znNodePos(n, stageW, stageH);
   }
 
   // Background + cobblestone paths (drawn together on one canvas)
@@ -776,7 +762,9 @@ function drawZoneMap(){
   const nodeMap = {};
   for(const n of nodes) nodeMap[n.id] = n;
   const availIds = _znAvailableIds();
+  const reach = znReachable();
   const gym = currentGymDef();
+  closeMapCard();
 
   // Draw nodes (no emoji wizard — wizard lives on its own animated canvas)
   for(const node of nodes){
@@ -784,7 +772,9 @@ function drawZoneMap(){
     const cfg = _znNodeCfg(node, gym);
 
     const el = document.createElement('div');
-    el.className = 'zn-node';
+    el.className = 'zn-node zn-' + node.type;
+    el.dataset.node = String(node.id);
+    el.style.setProperty('--c', cfg.color);
     el.style.left = x + 'px';
     el.style.top  = y + 'px';
 
@@ -795,12 +785,13 @@ function drawZoneMap(){
     if(isCurrent) el.classList.add('zn-current');
     if(isDone)    el.classList.add('zn-done');
     if(isAvail)   el.classList.add('zn-available');
+    if(!isCurrent && !isDone && !reach[node.id]) el.classList.add('zn-lost');
 
     const circle = document.createElement('div');
     circle.className = 'zn-circle';
     circle.style.borderColor = cfg.color;
     circle.style.setProperty('--zn-glow', cfg.color+'bb');
-    circle.innerHTML = _nodeIcon(cfg.iconType, cfg.color);
+    circle.innerHTML = _nodeIcon(cfg.iconType, '#fff4dc', node.type === 'gym' ? 46 : node.type === 'rival' ? 34 : 28);
 
     if(isDone){
       const chk = document.createElement('div');
@@ -809,32 +800,51 @@ function drawZoneMap(){
       circle.appendChild(chk);
     }
 
+    // Who waits there: their element, and how many of them
+    if(node.type === 'battle' && node.enc && !isDone && !isCurrent){
+      const foe = document.createElement('div');
+      foe.className = 'zn-foe';
+      const lead = node.enc.isPack ? node.enc.members[0] : node.enc;
+      foe.innerHTML = elemHatSVG(lead.element || 'Neutral', 16) + (node.enc.isPack ? `<b>${node.enc.members.length}</b>` : '');
+      circle.appendChild(foe);
+    }
+
+    // A wizard who carries a staff shows the part you would win
+    const part = node.enc && node.enc._staffPart ? STAFF_PARTS[node.enc._staffPart] : null;
+    if(part && !isDone){
+      const hex = STAFF_COLORS[part.color].hex;
+      const badge = document.createElement('div');
+      badge.className = 'zn-staff-part';
+      badge.style.setProperty('--zn-glow', hex);
+      badge.innerHTML = partArtHTML(part.id, partHome(part.id), 1, !isPartKnown(part.id));
+      circle.appendChild(badge);
+      circle.style.borderColor = hex;
+      circle.style.setProperty('--zn-glow', hex+'bb');
+    }
+
     const lbl = document.createElement('div');
     lbl.className = 'zn-label';
     lbl.textContent = cfg.label;
 
     el.appendChild(circle);
     el.appendChild(lbl);
+    if(part && !isDone){
+      const pl = document.createElement('div');
+      pl.className = 'zn-label zn-part-label';
+      pl.style.color = STAFF_COLORS[part.color].hex;
+      pl.textContent = partMapName(part.id);
+      el.appendChild(pl);
+    }
 
-    if(isAvail) el.onclick = () => _startNodeEncounter(node.id);
+    el.onclick = () => pickMapNode(node.id);
     stage.appendChild(el);
   }
 
   // Wizard canvas — animated pixel sprite above current node
   _znStartWizardAnim(stage, stageW, stageH);
-
-  // Zone label at the bottom of the stage
-  let zoneLbl = stage.querySelector('.zn-zone-label');
-  if(!zoneLbl){
-    zoneLbl = document.createElement('div');
-    zoneLbl.className = 'zn-zone-label';
-    stage.appendChild(zoneLbl);
-  }
-  const gymDef = currentGymDef();
-  zoneLbl.textContent = gymDef ? `Zone ${currentGymIdx+1} — ${gymDef.element}` : 'Zone Start';
-  zoneLbl.style.cssText = `position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
-    font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.13em;text-transform:uppercase;
-    color:${gymDef ? gymDef.color : '#c8a060'}88;text-shadow:0 1px 6px #000;pointer-events:none;white-space:nowrap;`;
+  drawPartSighting();
+  drawMapProgress();
+  paintStaffArt();
 
   overlay.style.display = 'block';
   // Hide old canvas hint text
@@ -843,7 +853,7 @@ function drawZoneMap(){
 }
 
 function _znNodeCfg(node, gym){
-  const zoneColor = gym ? gym.color : '#7060b0';
+  const zoneColor = gym ? gym.color : '#8c7fc0';
   switch(node.type){
     case 'gym':      return {iconType:'crown',   label: gym ? gym.name : 'Gym Leader', color: zoneColor};
     case 'rival':    return {iconType:'crossed', label:'Rival',    color:'#9a6aee'};
@@ -880,7 +890,7 @@ function _scrollToPlayer(){
     if(node) tier = node.tier;
   }
   const nodeY = _znTierToY(tier, stageH);
-  overlay.scrollTop = Math.max(0, nodeY - overlay.clientHeight * 0.55);
+  overlay.scrollTop = Math.max(0, nodeY - mapEyeLine(overlay.clientHeight));
 }
 
 function _playZoneIntroAnim(){
@@ -900,28 +910,33 @@ function _playZoneIntroAnim(){
 
   const banner = document.createElement('div');
   banner.id = 'zn-intro-banner';
-  banner.textContent = `Zone ${currentGymIdx + 1}${gym ? ' — ' + gym.element : ''}`;
+  banner.innerHTML = `Zone ${currentGymIdx + 1}${gym ? ': ' + gym.element : ''}<div class="zi-sub">${gym ? gym.name + ' is waiting' : ''}</div>`;
+  let skip = false;
+  const wrap = overlay.parentElement;
+  const onTap = () => { skip = true; };
+  wrap.addEventListener('pointerdown', onTap);
   // Position at the very top of the stage (gym area), centered
-  banner.style.cssText = `position:absolute;top:${Math.round(vh * 0.18)}px;left:0;right:0;
+  banner.style.cssText = `position:absolute;top:${Math.round(vh * 0.46)}px;left:0;right:0;
     text-align:center;padding:1.2rem 1rem;z-index:20;
-    font-family:'Cinzel',serif;font-size:2rem;letter-spacing:.18em;text-transform:uppercase;
+    font-family:'Cinzel',serif;font-size:2rem;letter-spacing:.04em;font-weight:700;
     color:${gym ? gym.color : '#c8a060'};text-shadow:0 0 30px ${gym ? gym.color : '#c8a060'}88;
-    background:linear-gradient(to bottom,#000c,#0000);
+    background:linear-gradient(90deg,rgba(8,4,10,0) 0%,rgba(8,4,10,.9) 25%,rgba(8,4,10,.9) 75%,rgba(8,4,10,0) 100%);
     pointer-events:none;opacity:0;transition:opacity .5s;`;
   if(stage) stage.appendChild(banner);
   requestAnimationFrame(()=>{ banner.style.opacity = '1'; });
 
   const playerTier = (_playerNodeId >= 0 && _zoneGraph)
     ? (_zoneGraph.nodes.find(n=>n.id===_playerNodeId)||{tier:1}).tier : 1;
-  const playerScroll = Math.max(0, _znTierToY(playerTier, stageH) - vh * 0.55);
+  const playerScroll = Math.max(0, _znTierToY(playerTier, stageH) - mapEyeLine(vh));
 
   // Hold briefly, then scroll down and fade banner out as scroll completes
   setTimeout(()=>{
     let t0 = null;
-    const dur = 5000;
+    const dur = 3200;
     function step(ts){
       if(!t0) t0 = ts;
-      const p = Math.min((ts-t0)/dur, 1);
+      const k = skip ? 1 : Math.min((ts-t0)/dur, 1);
+      const p = k * k * (3 - 2 * k);
       overlay.scrollTop = playerScroll * p;
       // Fade banner out in the second half of the scroll
       if(p > 0.5) banner.style.opacity = String(1 - (p - 0.5) * 2);
@@ -929,12 +944,13 @@ function _playZoneIntroAnim(){
         requestAnimationFrame(step);
       } else {
         banner.remove();
+        wrap.removeEventListener('pointerdown', onTap);
         overlay.style.pointerEvents = '';
         overlay.style.overflowY = 'auto';
       }
     }
     requestAnimationFrame(step);
-  }, 1400);
+  }, 1100);
 }
 
 function _startNodeEncounter(nodeId){
@@ -945,7 +961,9 @@ function _startNodeEncounter(nodeId){
   const overlay = document.getElementById('zone-map-overlay');
   if(overlay) overlay.style.pointerEvents = 'none';
 
+  _znTravelling = true;
   _animTravelToNode(nodeId, ()=>{
+    _znTravelling = false;
     _pendingNodeId = nodeId;
     if(overlay) overlay.style.pointerEvents = '';
     switch(node.type){
@@ -969,8 +987,9 @@ function _animTravelToNode(nodeId, cb){
     if(tn){
       const sw = overlay.clientWidth || window.innerWidth;
       const sh = ZN_TIERS * ZN_TIER_H + ZN_PAD*2;
-      _znWizardX = _znColToX(tn.col, sw);
-      _znWizardY = _znTierToY(tn.tier, sh) - 28;
+      const at = znNodePos(tn, sw, sh);
+      _znWizardX = at.x;
+      _znWizardY = at.y - 28;
     }
     cb(); return;
   }
@@ -984,29 +1003,11 @@ function _animTravelToNode(nodeId, cb){
   const stageW = overlay.clientWidth || window.innerWidth;
   const stageH = ZN_TIERS * ZN_TIER_H + ZN_PAD*2;
 
-  const x1 = _znColToX(fromNode.col, stageW), y1 = _znTierToY(fromNode.tier, stageH);
-  const x2 = _znColToX(toNode.col,   stageW), y2 = _znTierToY(toNode.tier,   stageH);
-
-  // Compute the EXACT same bezier control point used when drawing the cobblestone path
-  const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5;
-  const dx = x2 - x1, dy = y2 - y1;
-  const dist = Math.sqrt(dx*dx + dy*dy) || 1;
-  const perp = Math.min(dist * 0.12, 28);
-  const side = ((fromNode.id * 7 + toNode.id * 13) % 2 === 0) ? 1 : -1;
-  const cpx = mx + (-dy/dist) * perp * side;
-  const cpy = my + ( dx/dist) * perp * side;
-
-  // Quadratic bezier sampler — matches the drawn path exactly
-  function bezPt(t){
-    const mt = 1 - t;
-    return {
-      x: mt*mt*x1 + 2*mt*t*cpx + t*t*x2,
-      y: mt*mt*y1 + 2*mt*t*cpy + t*t*y2,
-    };
-  }
+  const from = znNodePos(fromNode, stageW, stageH), to = znNodePos(toNode, stageW, stageH);
+  const bend = znPathBend(fromNode.id, toNode.id, from, to);
 
   // Scroll destination
-  const targetScroll = Math.max(0, y2 - overlay.clientHeight * 0.55);
+  const targetScroll = Math.max(0, to.y - mapEyeLine(overlay.clientHeight));
   const startScroll  = overlay.scrollTop;
   const TRAVEL_MS    = 700;
   let t0 = null;
@@ -1018,7 +1019,7 @@ function _animTravelToNode(nodeId, cb){
     const p = Math.min((ts-t0)/TRAVEL_MS, 1);
     const e = ease(p);
     // Follow the bezier curve so wizard stays on the cobblestone path
-    const bp = bezPt(e);
+    const bp = znPathPoint(from, bend, to, e);
     _znWizardX = bp.x;
     _znWizardY = bp.y - 28;
     overlay.scrollTop = startScroll + (targetScroll - startScroll)*e;
@@ -1050,8 +1051,9 @@ function _znStartWizardAnim(stage, W, H){
   if(_zoneGraph && _playerNodeId >= 0){
     const node = _zoneGraph.nodes.find(n=>n.id===_playerNodeId);
     if(node){
-      _znWizardX = _znColToX(node.col, W);
-      _znWizardY = _znTierToY(node.tier, H) - 28;
+      const at = znNodePos(node, W, H);
+      _znWizardX = at.x;
+      _znWizardY = at.y - 28;
     }
   }
 
@@ -1069,6 +1071,7 @@ function _znTickWizard(){
   const W = wc.width, H = wc.height;
   const ctx = wc.getContext('2d');
   ctx.clearRect(0, 0, W, H);
+  drawPathLights(ctx, W, H);
   if(typeof _drawMapPlayer === 'function' && (_znWizardX || _znWizardY)){
     _drawMapPlayer(ctx, _znWizardX, _znWizardY, Date.now());
   }

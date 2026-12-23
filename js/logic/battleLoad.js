@@ -22,8 +22,8 @@ function makeEnemyObj(enc){
 
   // Zone scale applies to all enemies except dummies and gauntlet bosses (gauntlet has fixed HP)
   const zoneScaled = (enc.isTargetDummy || enc.isGauntletBoss) ? {} : scaleEnemyForZone(enc, currentGymIdx);
-  const mistHPMult  = player._mistEnemyHPMult  || 1.0;
-  const mistDmgMult = player._mistEnemyDmgMult || 1.0;
+  const mistHPMult  = (player._mistEnemyHPMult  || 1.0) * enemyHPMult(enc);
+  const mistDmgMult = (player._mistEnemyDmgMult || 1.0) * enemyDmgMult(enc);
   // Per-battle HP ramp: quadratic curve applies to regular enemies AND gym bosses.
   // Gauntlet bosses have fixed HP, target dummies unchanged.
   const _bnRaw  = (!enc.isTargetDummy && !enc.isGauntletBoss && battleNumber > 6) ? (battleNumber - 6) : 0;
@@ -50,7 +50,7 @@ function makeEnemyObj(enc){
 
   // Build ability list based on element + zone depth + bonus actions + incantation level
   const _difficulty = enc.difficulty || (enc.enemyMaxHP > 120 ? 'hard' : enc.enemyMaxHP > 100 ? 'medium' : 'easy');
-  const abilities = (enc.isGym || enc.isTargetDummy) ? [] : buildEnemyAbilities(el, currentGymIdx, _difficulty, bonusActions, incantLvl);
+  const abilities = (enc.isGym || enc.isTargetDummy) ? [] : buildEnemyAbilities(el, currentGymIdx, _difficulty, bonusActions, incantLvl, enc.isRival);
 
   // Mist: extra passives for non-dummy enemies
   let extraPassives = [];
@@ -92,6 +92,8 @@ function loadBattle(enc){
   combat._gen=0; combat.basicCD=0; combat.actionQueue=[]; combat.summons=[];
   combat.totalGold=0; combat.hitFlashes=[]; combat.turnInBattle=0;
   combat._chosenRewardType = enc._rewardType || null;
+  combat._staffPart = enc._staffPart || null;  // the part this wizard carries
+  staffBattleStart();
   combat.activeZoneElement=(battleNumber === 1) ? null : ((inGymZone()&&!enc.isGym)?(currentGymDef()||{}).element:null);
   combat._echoReady = false;    // will be set true in startRound
   combat._swiftbladeSwitch = 0; // reset per-battle swiftblade switch counter
@@ -118,6 +120,7 @@ function loadBattle(enc){
   const _gymDef = currentGymDef();
   _setZoneElement((_gymDef && _gymDef.element) ? _gymDef.element : playerElement);
   resetStatusForBattle();
+  battleFxReset();
   // Initialize all books' spells (CDs reset, PP calculated) so non-active books are ready too
   (player.spellbooks||[]).forEach(book => {
     book.spells.forEach(s=>{
@@ -167,7 +170,9 @@ function loadBattle(enc){
 
   const label=enc.isGym?`⚔ Gym ${currentGymIdx+1} — ${enc.name} ⚔`
     :enc.isPack?`⚔ Pack Encounter ⚔`:`⚔ Battle ${battleNumber} ⚔`;
-  document.getElementById("combat-round-label").textContent=label;
+  document.getElementById("combat-round-label").textContent=label.replace(/⚔/g,'').trim();
+  combat._title=label.replace(/⚔/g,'').trim();
+  drawHudPortrait();
   // player-hud-name is set by updateHPBars; set element badge
   const badge=document.getElementById("combat-element-badge");
   const gym=currentGymDef();
@@ -197,12 +202,12 @@ function loadBattle(enc){
   if(combatZoneBar){
     if(typeof sandboxMode !== 'undefined' && sandboxMode){
       combatZoneBar.style.display = 'flex';
-      combatZoneBar.innerHTML = '<span style="color:#888;font-size:.6rem;align-self:center;margin-right:4px;">ZONE:</span>';
+      combatZoneBar.innerHTML = '<span style="color:#888;font-size:.66rem;align-self:center;margin-right:4px;">ZONE:</span>';
       (GYM_ROSTER||[]).forEach(gym => {
         const btn = document.createElement('button');
         btn.textContent = gym.emoji + ' ' + gym.element;
         const isActive = combat.activeZoneElement === gym.element;
-        btn.style.cssText = `background:${isActive?gym.color+'33':'#111'};border:1px solid ${isActive?gym.color:'#333'};color:${isActive?gym.color:'#888'};border-radius:4px;padding:2px 7px;font-size:.58rem;font-family:'Cinzel',serif;cursor:pointer;`;
+        btn.style.cssText = `background:${isActive?gym.color+'33':'#111'};border:1px solid ${isActive?gym.color:'#7d7d7d'};color:${isActive?gym.color:'#888'};border-radius:4px;padding:2px 7px;font-size:.66rem;font-family:'Cinzel',serif;cursor:pointer;`;
         btn.onclick = () => sandboxSetCombatZone(gym.element);
         combatZoneBar.appendChild(btn);
       });
@@ -222,6 +227,10 @@ function loadBattle(enc){
     log(`⚔ ${enc.packName} attacks! (${enc.members.length} enemies)`,"system");
   } else {
     log(`${enc.name} appears!`,"system");
+    if(enc._staffPart && !staffRewardTaken('zone'+currentGymIdx)){
+      log(`🪄 Their staff holds ${STAFF_PARTS[enc._staffPart].name}. Win to take it.`,"item");
+      showPartMeeting(enc._staffPart);
+    }
   }
   if(combat.activeZoneElement){
     const zd=ZONE_EFFECTS[combat.activeZoneElement];
@@ -238,7 +247,7 @@ function loadBattle(enc){
 function _loadGauntletBoss(){
   if(_gauntletBossIdx >= GAUNTLET_ROSTER.length) return;
   const enc = GAUNTLET_ROSTER[_gauntletBossIdx];
-  if(enc.name === 'The Dark One' && typeof playDarkOneIntro === 'function'){
+  if(enc.name === 'The Game Master' && typeof playDarkOneIntro === 'function'){
     playDarkOneIntro(() => loadBattle({ ...enc, _rewardType: 'gym' }));
   } else {
     loadBattle({ ...enc, _rewardType: 'gym' });

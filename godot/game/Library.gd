@@ -125,23 +125,23 @@ func _libSpellFormulaHtml(spell = null):
 		var baseDisp = fmtVal.call(base)
 		var lv2Disp = fmtVal.call(base + cfg.get("baseScale"))
 		var decayNote = (" (×" + JS.s(cfg.get("decay")) + " decay)" if cfg.get("decay") < 1 else "")
-		lines.append("<div style=\"color:#a0c0ff;font-size:.62rem;\"><span style=\"color:#6a8aaa;\">Incantation:</span> " + JS.s(label) + " — base " + JS.s(baseDisp) + ", lv2 " + JS.s(lv2Disp) + ", +" + JS.s(cfg.get("baseScale")) + decayNote + "</div>")
+		lines.append("<div style=\"color:#a0c0ff;font-size:.67rem;\"><span style=\"color:#6a8aaa;\">Incantation:</span> " + JS.s(label) + " — base " + JS.s(baseDisp) + ", lv2 " + JS.s(lv2Disp) + ", +" + JS.s(cfg.get("baseScale")) + decayNote + "</div>")
 	# Tags
 	if (JS.t(spell.get("tags")) and JS.t(len(spell.get("tags")))):
-		lines.append("<div style=\"color:#888;font-size:.58rem;\">Tags: " + JS.join(spell.get("tags"), ", ") + "</div>")
+		lines.append("<div style=\"color:#888;font-size:.66rem;\">Tags: " + JS.join(spell.get("tags"), ", ") + "</div>")
 	# CD
-	lines.append("<div style=\"color:#666;font-size:.58rem;\">Cooldown: " + JS.s(spell.get("baseCooldown")) + " turn" + ("s" if not JS.eq(spell.get("baseCooldown"), 1) else "") + "</div>")
+	lines.append("<div style=\"color:#878787;font-size:.66rem;\">Cooldown: " + JS.s(spell.get("baseCooldown")) + " turn" + ("s" if not JS.eq(spell.get("baseCooldown"), 1) else "") + "</div>")
 	if not JS.t(len(lines)):
-		return "<div style=\"color:#666;font-size:.62rem;\">No formula data.</div>"
-	return "<div style=\"font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;\">" + SpellIcons.spellIconSVG(spell, 18) + " " + JS.s(spell.get("name")) + "</div>" + JS.join(lines, "")
+		return "<div style=\"color:#878787;font-size:.67rem;\">No formula data.</div>"
+	return "<div style=\"font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;\">" + SpellIcons.spellIconSVG(spell, 18) + " " + JS.s(spell.get("name")) + "</div>" + JS.join(lines, "")
 
 # Build formula HTML for a passive
 func _libPassiveFormulaHtml(passive = null):
 	var detail = passive.detail
-	var name_ = "<div style=\"font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;\">" + PassiveIcons.passiveIconSVG(passive, 16) + " " + JS.s(passive.title) + "</div>"
+	var name_ = "<div style=\"font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;\">" + PassiveIcons.passiveIconSVG(passive, 16) + " " + JS.s(passive.title) + "</div>"
 	if JS.t(detail):
-		return name_ + ("<div style=\"color:#a0c0ff;font-size:.62rem;line-height:1.5;\">" + JS.s(detail) + "</div>")
-	return name_ + "<div style=\"color:#555;font-size:.62rem;\">No additional formula data.</div>"
+		return name_ + ("<div style=\"color:#a0c0ff;font-size:.67rem;line-height:1.5;\">" + JS.s(detail) + "</div>")
+	return name_ + "<div style=\"color:#838383;font-size:.67rem;\">No additional formula data.</div>"
 
 func _libGetTabs():
 	return ((_libRoot if JS.t(_libRoot) else document.getElementById("spell-library-overlay"))).querySelector(".lib-tabs")
@@ -196,7 +196,7 @@ func _libRenderTabs():
 			"border:1px solid " + ("#c8a060" if active else "#2a2420") + ";",
 			"background:" + ("#1a1208" if active else "#0a0906") + ";",
 		], "")
-		btn.innerHTML = "\n      <span style=\"font-size:.85rem;line-height:1;\">" + emoji + "</span>\n      <span style=\"font-size:.45rem;color:" + countCol + ";font-family:'Cinzel',serif;\">" + JS.s(seen) + "/" + JS.s(total) + "</span>"
+		btn.innerHTML = "\n      <span style=\"font-size:.85rem;line-height:1;\">" + emoji + "</span>\n      <span style=\"font-size:.63rem;color:" + countCol + ";font-family:'Cinzel',serif;\">" + JS.s(seen) + "/" + JS.s(total) + "</span>"
 		btn.title = el
 		var _fn3 = func():
 			_libActiveEl = el
@@ -216,7 +216,7 @@ func _libRenderTabs():
 			"display:flex;align-items:center;justify-content:center;gap:.3rem;",
 			"border:1px solid " + ("#6a8aaa" if active else "#1e2830") + ";",
 			"background:" + ("#091420" if active else "#060c14") + ";",
-			"color:#6a9ac0;font-size:.6rem;font-family:'Cinzel',serif;letter-spacing:.04em;",
+			"color:#6a9ac0;font-size:.66rem;font-family:'Cinzel',serif;letter-spacing:.04em;",
 		], "")
 		btn.innerHTML = "<span style=\"font-size:.75rem;\">" + emoji + "</span><span>" + JS.s(tab) + "</span>"
 		var _fn4 = func():
@@ -287,7 +287,7 @@ func _libRenderContent():
 			cont.appendChild(_libPassiveRow(p, seenPassives.has(p.id)))
 	if not JS.t(len(cont.children)):
 		var empty = document.createElement("div")
-		empty.style.cssText = "color:#444;font-size:.7rem;padding:1.5rem;text-align:center;"
+		empty.style.cssText = "color:#7f7f7f;font-size:.7rem;padding:1.5rem;text-align:center;"
 		empty.textContent = "Nothing recorded for this element yet."
 		cont.appendChild(empty)
 
@@ -451,12 +451,12 @@ func _libCombatPreviewHtml(spell = null):
 	var healEvents = JS.arr(events).filter(func(e = null): return e.get("type") == "heal")
 	var totalDmg = JS.reduce(dmgEvents, func(s = null, e = null): return s + e.get("total"), 0) + JS.reduce(meltEvents, func(s = null, e = null): return s + (JS.or_(e.get("hpDmg"), 0)), 0)
 	var effectEmojiMap = {"burn": "🔥", "frost": "❄️", "stun": "💫", "shock": "⚡", "root": "🌿", "foam": "🫧", "block": "🛡️"}
-	html[0] = "<div style=\"font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.35rem;padding-bottom:.25rem;border-bottom:1px solid #2a2010;\">\n    ⚔️ " + JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " — Combat Preview\n  </div>"
-	html[0] += "<div style=\"font-size:.52rem;color:#6a4a20;margin-bottom:.3rem;\">vs. Dummy Enemy &nbsp;·&nbsp; 50 HP &nbsp;·&nbsp; 50 Armor</div>"
-	html[0] += "<div style=\"font-size:.58rem;line-height:1.75;color:#c0a870;\">"
-	html[0] += "<div style=\"color:#7080a0;margin-bottom:.2rem;\">🧙 You cast the spell...</div>"
+	html[0] = "<div style=\"font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.35rem;padding-bottom:.25rem;border-bottom:1px solid #2a2010;\">\n    ⚔️ " + JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " — Combat Preview\n  </div>"
+	html[0] += "<div style=\"font-size:.64rem;color:#ac7834;margin-bottom:.3rem;\">vs. Dummy Enemy &nbsp;·&nbsp; 50 HP &nbsp;·&nbsp; 50 Armor</div>"
+	html[0] += "<div style=\"font-size:.66rem;line-height:1.75;color:#c0a870;\">"
+	html[0] += "<div style=\"color:#808eab;margin-bottom:.2rem;\">🧙 You cast the spell...</div>"
 	if ((len(dmgEvents) == 0 and len(meltEvents) == 0) and len(healEvents) == 0):
-		html[0] += "<div style=\"color:#6a5a40;font-style:italic;\">No direct damage — buff / effect spell</div>"
+		html[0] += "<div style=\"color:#98815c;font-style:italic;\">No direct damage — buff / effect spell</div>"
 	for ev in JS.iter(dmgEvents):
 		var simEfx = State.player.get("effectPower")
 		# Build breakdown suffix
@@ -468,11 +468,11 @@ func _libCombatPreviewHtml(spell = null):
 			var base = max(0, ev.get("dmgPerHit") - simAtk)
 			breakdown = "(" + JS.s(base) + " base + " + JS.s(simAtk) + " ATK)"
 		if JS.t(ev.get("isAOE")):
-			html[0] += "<div>💥 AoE hit → <span style=\"color:#ffcc88;font-weight:bold;\">" + JS.s(ev.get("dmgPerHit")) + " dmg</span> <span style=\"color:#443a28;font-size:.5rem;\">each · " + breakdown + "</span></div>"
+			html[0] += "<div>💥 AoE hit → <span style=\"color:#ffcc88;font-weight:bold;\">" + JS.s(ev.get("dmgPerHit")) + " dmg</span> <span style=\"color:#917c55;font-size:.64rem;\">each · " + breakdown + "</span></div>"
 		elif ev.get("hits") > 1:
-			html[0] += "<div>⚔️ " + JS.s(ev.get("hits")) + " hits × <span style=\"color:#ffcc88;\">" + JS.s(ev.get("dmgPerHit")) + "</span> = <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("total")) + " dmg</span> <span style=\"color:#3e3020;font-size:.5rem;\">" + breakdown + "</span></div>"
+			html[0] += "<div>⚔️ " + JS.s(ev.get("hits")) + " hits × <span style=\"color:#ffcc88;\">" + JS.s(ev.get("dmgPerHit")) + "</span> = <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("total")) + " dmg</span> <span style=\"color:#99774f;font-size:.64rem;\">" + breakdown + "</span></div>"
 		else:
-			html[0] += "<div>⚔️ <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("total")) + " dmg</span> <span style=\"color:#3e3020;font-size:.5rem;\">" + breakdown + "</span></div>"
+			html[0] += "<div>⚔️ <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("total")) + " dmg</span> <span style=\"color:#99774f;font-size:.64rem;\">" + breakdown + "</span></div>"
 		# Effects from this hit — multiply per-hit stacks by number of hits
 		var efGrp = {}
 		for ef in JS.iter(JS.or_(ev.get("effects"), [])):
@@ -487,7 +487,7 @@ func _libCombatPreviewHtml(spell = null):
 		if (ev.get("armorDestroyed") > 0 and ev.get("hpDmg") > 0):
 			html[0] += "<div>⚒️ Melt → strips <span style=\"color:#aaddff;\">" + JS.s(ev.get("armorDestroyed")) + " armor</span>, then <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("hpDmg")) + " HP dmg</span></div>"
 		elif ev.get("armorDestroyed") > 0:
-			html[0] += "<div>⚒️ Melt → strips <span style=\"color:#aaddff;\">" + JS.s(ev.get("armorDestroyed")) + " armor</span> <span style=\"color:#3e3020;font-size:.5rem;\">(no HP dmg — not enough pts)</span></div>"
+			html[0] += "<div>⚒️ Melt → strips <span style=\"color:#aaddff;\">" + JS.s(ev.get("armorDestroyed")) + " armor</span> <span style=\"color:#99774f;font-size:.64rem;\">(no HP dmg — not enough pts)</span></div>"
 		else:
 			html[0] += "<div>⚒️ Melt → <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("hpDmg")) + " HP dmg</span></div>"
 	for ev in JS.iter(healEvents):
@@ -496,7 +496,7 @@ func _libCombatPreviewHtml(spell = null):
 		html[0] += "<div style=\"margin-top:.25rem;padding-top:.25rem;border-top:1px solid #2a2010;color:#ffee99;font-weight:bold;\">Total: " + JS.s(totalDmg) + " dmg</div>"
 	html[0] += "</div>"
 	var simEfxFooter = State.player.get("effectPower")
-	html[0] += "<div style=\"font-size:.44rem;color:#3a2818;margin-top:.3rem;padding-top:.25rem;border-top:1px solid #1a1208;\">Simulated · ATK: " + JS.s(simAtk) + " &nbsp;·&nbsp; EFX: " + JS.s(simEfxFooter) + "</div>"
+	html[0] += "<div style=\"font-size:.62rem;color:#a57244;margin-top:.3rem;padding-top:.25rem;border-top:1px solid #1a1208;\">Simulated · ATK: " + JS.s(simAtk) + " &nbsp;·&nbsp; EFX: " + JS.s(simEfxFooter) + "</div>"
 	return html[0]
 
 # ─── ROW BUILDERS ──────────────────────────────────────────────────────────
@@ -504,7 +504,7 @@ func _libSectionHdr(label = null, seen = null, total = null):
 	var d = document.createElement("div")
 	var pct = (seen / float(total) if total > 0 else 0)
 	var col = ("#4aaa6a" if pct >= 1 else ("#c8a060" if pct > 0 else "#6a4a20"))
-	d.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:.56rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.65rem 0 .2rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;"
+	d.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:.65rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.65rem 0 .2rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;"
 	d.innerHTML = "<span>" + JS.s(label) + "</span><span style=\"color:" + col + ";\">" + JS.s(seen) + " / " + JS.s(total) + "</span>"
 	return d
 
@@ -517,22 +517,23 @@ func _libSpellRow(spell = null, revealed = null):
 		var tier = JS.or_(spell.get("tier"), "secondary")
 		var tierCol = JS.or_(JS.idx(tierColors, tier), "#555")
 		var hasFormula = JS.idx(Incantations.SPELL_INCANTATION_CONFIG, spell.id)
-		var infoHint = ("<span style=\"font-size:.44rem;color:#4a6a8a;margin-left:.3rem;\" title=\"Hover for formula\">ℹ</span>" if JS.t(hasFormula) else "")
-		row.innerHTML = "\n      <span style=\"flex-shrink:0;\">" + SpellIcons.spellIconSVG(spell, 20) + "</span>\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;\">\n          <span style=\"font-size:.68rem;color:#c8a060;font-family:'Cinzel',serif;\">" + JS.s(spell.get("name")) + infoHint + "</span>\n          <span style=\"font-size:.44rem;color:" + tierCol + ";border:1px solid " + tierCol + ";border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;\">" + tier + "</span>\n          <span style=\"font-size:.46rem;color:#444;margin-left:auto;flex-shrink:0;\">CD:" + JS.s(spell.get("baseCooldown")) + "</span>\n        </div>\n        <div style=\"font-size:.6rem;color:#5a5a5a;line-height:1.5;white-space:normal;\">" + (JS.or_(spell.get("desc"), "")) + "</div>\n      </div>"
+		var infoHint = ("<span style=\"font-size:.62rem;color:#688bae;margin-left:.3rem;\" title=\"Hover for formula\">ℹ</span>" if JS.t(hasFormula) else "")
+		row.innerHTML = "\n      <span style=\"flex-shrink:0;\">" + SpellIcons.spellIconSVG(spell, 20) + "</span>\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;\">\n          <span style=\"font-size:.68rem;color:#c8a060;font-family:'Cinzel',serif;\">" + JS.s(spell.get("name")) + infoHint + "</span>\n          <span style=\"font-size:.62rem;color:" + tierCol + ";border:1px solid " + tierCol + ";border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;\">" + tier + "</span>\n          <span style=\"font-size:.63rem;color:#7f7f7f;margin-left:auto;flex-shrink:0;\">CD:" + JS.s(spell.get("baseCooldown")) + "</span>\n        </div>\n        <div style=\"font-size:.66rem;color:#848484;line-height:1.5;white-space:normal;\">" + (JS.or_(spell.get("desc"), "")) + "</div>\n      </div>"
 		var _fn15 = func():
 			var preview = _libCombatPreviewHtml(spell)
 			var formula = _libSpellFormulaHtml(spell)
 			return JS.s(preview) + "<div style=\"border-top:1px solid #2a2010;margin:.45rem 0 .3rem;\"></div>" + formula
 		_libTip(row, _fn15)
+		row.appendChild(UI.makeSpellInfoBtn(spell))
 	else:
 		row.style.opacity = "0.4"
-		row.innerHTML = "\n      <span style=\"font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);\">⬛</span>\n      <div>\n        <div style=\"font-size:.68rem;color:#252525;font-family:'Cinzel',serif;letter-spacing:.06em;\">?????? ??????</div>\n        <div style=\"font-size:.58rem;color:#1e1e1e;margin-top:.15rem;\">Undiscovered</div>\n      </div>"
+		row.innerHTML = "\n      <span style=\"font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);\">⬛</span>\n      <div>\n        <div style=\"font-size:.68rem;color:#7c7c7c;font-family:'Cinzel',serif;letter-spacing:.06em;\">?????? ??????</div>\n        <div style=\"font-size:.66rem;color:#7b7b7b;margin-top:.15rem;\">Undiscovered</div>\n      </div>"
 	return row
 
 # ─── GUIDE TABS ────────────────────────────────────────────────────────────
 func _guideSection(cont = null, title = null, emoji = null):
 	var hdr = document.createElement("div")
-	hdr.style.cssText = "display:flex;align-items:center;gap:.4rem;font-size:.6rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.75rem 0 .3rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;font-family:'Cinzel',serif;"
+	hdr.style.cssText = "display:flex;align-items:center;gap:.4rem;font-size:.66rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.75rem 0 .3rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;font-family:'Cinzel',serif;"
 	hdr.innerHTML = "<span>" + JS.s(emoji) + "</span><span>" + JS.s(title) + "</span>"
 	cont.appendChild(hdr)
 
@@ -540,36 +541,36 @@ func _guideEntry(cont = null, label = null, body = null, labelColor = null):
 	var d = document.createElement("div")
 	d.style.cssText = "display:flex;flex-direction:column;gap:.15rem;padding:.28rem .42rem;background:#0d0b09;border:1px solid #1a1512;border-radius:3px;margin-bottom:.15rem;"
 	var col = JS.or_(labelColor, "#c8a060")
-	d.innerHTML = ("<div style=\"font-size:.63rem;color:" + col + ";font-family:'Cinzel',serif;\">" + JS.s(label) + "</div>") + ("<div style=\"font-size:.6rem;color:#5a5a5a;line-height:1.6;\">" + JS.s(body) + "</div>")
+	d.innerHTML = ("<div style=\"font-size:.67rem;color:" + col + ";font-family:'Cinzel',serif;\">" + JS.s(label) + "</div>") + ("<div style=\"font-size:.66rem;color:#848484;line-height:1.6;\">" + JS.s(body) + "</div>")
 	cont.appendChild(d)
 
 func _libRenderMechanics(cont = null):
 	_guideSection(cont, "Core Stats", "📊")
-	_guideEntry(cont, "ATK — Attack Power", "Your base damage output. Spells multiply ATK by their own scaling factor. Higher ATK = bigger hits. Talents, passives, and items can raise it.")
-	_guideEntry(cont, "EFX — Elemental Force", "Amplifies all elemental effects you apply: burn damage per stack, frost stacks applied, root stacks, stone stacks, and momentum all scale with EFX. Formula: effect × (1 + EFX/50). Also boosts root bonus damage by +1 per 10 EFX.")
-	_guideEntry(cont, "Defense", "Scales how much <b>Armor</b> you gain (+2 per Defense point) and scales healing received. Also directly reduces enemy ATK and EFX, weakening their attacks. <b>Foam reduces Defense</b> — at negative Defense, enemies deal bonus damage per hit.")
+	_guideEntry(cont, "ATK — Attack Power", "Added to the damage of every hit. A few spells add more or less than your full ATK. Talents, passives, and items can raise it.")
+	_guideEntry(cont, "EFX — Elemental Force", "Strengthens your elemental effects. Frost, Foam, Stone and Momentum gain extra stacks: stacks × (1 + EFX/50). Burning hits add +1 Burn per 5 EFX, and Burn deals +1% damage per stack per EFX. Every 10 EFX makes Root give +1 more ATK per stack and Shock weaken by 1% more per stack.")
+	_guideEntry(cont, "Defense", "Scales how much <b>Armor</b> you gain (+2 per Defense point) and healing you receive (+1 per 2 Defense). Each point also takes 1 damage off every hit and lowers enemy ATK and EFX by 1. <b>Foam reduces Defense</b> — at negative Defense, enemies deal bonus damage per hit.")
 	_guideEntry(cont, "Armor", "Consumable damage shield. Absorbs incoming hits before HP, then depletes. Gained from the Armor action and spells. The amount gained scales with your Defense stat.")
-	_guideEntry(cont, "Block", "Flat damage reduction per hit — reusable, never depleted. Does <b>not</b> apply to effect/DoT damage. Currently granted by the Earth Hard Shell passive (10 flat reduction per hit).")
+	_guideEntry(cont, "Block", "Flat damage reduction per hit — reusable, never depleted. Also applies to Burn and Frost damage. Currently granted by the Earth Hard Shell passive (10 flat reduction per hit).")
 	_guideSection(cont, "Status Effects", "💥")
 	_guideEntry(cont, "🔥 Burn", "Stacks accumulate on a target. Each turn, deals <b>stacks × damage-per-stack</b> to HP, bypassing armor.<br>" + "Damage per stack = <span style=\"color:#a0c0ff;\">1.0 + yourEFX/100 + talentBonus</span> (or 1.5 with Roaring Heat) — uses your <b>current EFX</b> each tick, so EFX buffs gained mid-battle increase burn damage immediately.<br>" + "Burn does <b>not decay</b> — stacks persist until the enemy dies or is cleansed.", "#c86030")
-	_guideEntry(cont, "❄️ Frost", "Each stack reduces enemy ATK and EFX by 1, and reduces armor absorption by 1 per hit. Stacks scale with your EFX when applied: <span style=\"color:#a0c0ff;\">stacks × (1 + EFX/50)</span>.<br>" + "Decays 1 stack per turn. At 10 stacks → triggers <b>Freeze</b>: enemy skips a turn. An Ice hit on a frozen target deals 1.5× damage and consumes 10 stacks. Freeze also wears off naturally as frost decays to 0.", "#60a0cc")
-	_guideEntry(cont, "⚡ Shock", "Reduces the shocked target's outgoing damage by <b>5% per stack</b> (max 75%). Applied by Lightning spells and abilities. Passives like Conduction add +1 shock per hit.", "#c0c020")
-	_guideEntry(cont, "⚡ Surge (Lightning)", "A charged detonation. Loading spells fill the Surge meter; when it reaches the <b>threshold (default 60)</b>, Surge explodes for its stored damage.<br>" + "Only one Surge active per target at a time. Hair Trigger lowers threshold to 50. Static Build adds +20 stored damage per turn it doesn't trigger.", "#c0c020")
-	_guideEntry(cont, "🌿 Root", "Each root stack adds <b>+5 bonus damage taken</b> per incoming attack (+1 per 10 EFX of the attacker).<br>" + "Rooted targets cannot dodge. Thorned Strikes passive doubles this bonus. Root stacks accumulate — they don't decay on their own.<br>" + "<b>Root also blocks incoming effects</b> (Burn, Stun, etc.) applied to the rooted target, consuming 1 stack per effect blocked. With Overgrowth passive, blocked stacks convert to Overgrowth instead of being lost.", "#3a8a3a")
-	_guideEntry(cont, "🌿 Overgrowth", "Permanent root — same <b>+5 bonus damage taken per stack</b> as regular Root, but these stacks never decay and are never consumed.<br>" + "Applied by the Overgrowth passive, which converts Root stacks into Overgrowth stacks whenever Root would block an effect.", "#50a050")
-	_guideEntry(cont, "🪨 Stone", "Grants <b>+3 ATK and +2 Armor per stack</b>. Both bonuses are doubled during Stone Stance. Stacks scale with EFX when applied: <span style=\"color:#a0c0ff;\">stacks × (1 + EFX/50)</span>. Decay slowly each turn.", "#8a8a6a")
-	_guideEntry(cont, "🫧 Foam", "Reduces <b>Defense by 1.5 per stack</b>. Since Defense scales Armor gains and attenuates enemy stats, heavy Foam prevents effective blocking. At negative Defense, each enemy hit deals bonus damage equal to the deficit. Stacks scale with applier's EFX.", "#4080a0")
-	_guideEntry(cont, "💨 Momentum", "Each stack grants <b>+0.8 ATK</b> and <b>+2% dodge chance</b> (cap 80%). Stacks scale with EFX: <span style=\"color:#a0c0ff;\">stacks × (1 + EFX/50)</span>. Gained on every hit landed.<br>" + "On dodge: lose <b>25% of stacks</b> (10% with Slipstream passive). Become Wind ability prevents this decay for one dodge.", "#80a0c0")
+	_guideEntry(cont, "❄️ Frost", "Each turn, deals <b>1 damage per stack</b>, bypassing armor. Each stack also lowers ATK, EFX and armor absorption by 1, and every 2 stacks lower Defense by 1. Stacks scale with your EFX when applied: <span style=\"color:#a0c0ff;\">stacks × (1 + EFX/50)</span>.<br>" + "Decays 1 stack per turn. At 10 stacks → triggers <b>Freeze</b>: the target loses 1 action next turn and takes no Frost damage while frozen. An Ice hit on a frozen target deals 1.5× damage, consumes 10 stacks and ends the Freeze. Freeze also wears off naturally as frost decays to 0.", "#60a0cc")
+	_guideEntry(cont, "⚡ Shock", "Reduces the shocked target's outgoing damage by <b>3% per stack</b>, plus 1% per stack for every 10 EFX of whoever applied it (max 75%). A quarter of the stacks fade each turn.<br>" + "Applied by Lightning spells and abilities. <b>Conduction</b> adds +1 Shock per hit and another 2% per stack.", "#c0c020")
+	_guideEntry(cont, "⚡ Surge (Lightning)", "A charged detonation. Damage you deal to the target fills the Surge meter (Burn and Frost do not count). When it reaches the <b>threshold (default 60)</b>, Surge explodes for its stored damage.<br>" + "Only one Surge active per target at a time. Hair Trigger lowers threshold to 50. Static Build adds +20 stored damage per turn it doesn't trigger.", "#c0c020")
+	_guideEntry(cont, "🌿 Root", "The attacker gains <b>+5 ATK per root stack</b> on the target (+1 more per 10 EFX of the attacker). Root <b>loses 1 stack each turn</b>.<br>" + "Thorned Strikes doubles this bonus and adds 5 more damage per stack to every hit.<br>" + "<b>Root also blocks Burn and Stun</b> from hits on the rooted target, consuming 1 stack per effect blocked. With Overgrowth passive, blocked stacks convert to Overgrowth instead of being lost.", "#3a8a3a")
+	_guideEntry(cont, "🌿 Overgrowth", "Permanent root — same <b>+5 ATK per stack for the attacker</b> as regular Root, but these stacks never decay and are not used up by blocking effects.<br>" + "Applied by the Overgrowth passive, which converts Root stacks into Overgrowth stacks whenever Root would block an effect.", "#50a050")
+	_guideEntry(cont, "🪨 Stone", "Grants <b>+3 ATK and +2 Armor per stack</b>. Both bonuses are doubled during Stone Stance. Stacks scale with EFX when applied: <span style=\"color:#a0c0ff;\">stacks × (1 + EFX/50)</span>. A quarter of the stacks fade each turn.", "#8a8a6a")
+	_guideEntry(cont, "🫧 Foam", "Reduces <b>Defense by 1.5 per stack</b>. Since Defense scales Armor gains and attenuates enemy stats, heavy Foam prevents effective blocking. At negative Defense, each enemy hit deals bonus damage equal to the deficit. Stacks scale with applier's EFX and drop by 1 each turn.", "#4080a0")
+	_guideEntry(cont, "💨 Momentum", "Each stack grants <b>+0.8 ATK</b> and <b>+2% dodge chance</b> (cap 80%). Stacks scale with EFX: <span style=\"color:#a0c0ff;\">stacks × (1 + EFX/50)</span>. Air wizards have a 50% chance to gain 1 with each hit that deals damage.<br>" + "On dodge: lose <b>25% of stacks</b> (10% with Slipstream passive). Become Wind ability prevents this decay for one dodge.", "#80a0c0")
 	_guideSection(cont, "Dodge & Phase", "💨")
 	_guideEntry(cont, "Dodge", "Some elements and passives grant a chance to fully evade incoming hits. A dodged attack deals no damage and applies no effects.<br>" + "<b>Air:</b> +2% dodge per Momentum stack (cap 80%). Each dodge costs 25% of Momentum (10% with Slipstream).<br>" + "<b>Plasma:</b> Ghost Step talent grants a flat dodge chance (up to 50%).<br>" + "Dodge does not protect against DoT/effect damage (burn ticks, frost ticks, etc.).")
-	_guideEntry(cont, "Phase", "Full phase grants <b>100% dodge</b> for N turns. Every incoming hit is evaded — no damage, no effects. Phase is consumed one turn at a time.")
+	_guideEntry(cont, "Phase", "Phase evades the <b>next incoming hit</b> completely: no damage, no effects. Each hit evaded uses up 1 Phase.")
 	_guideSection(cont, "Nature Seeds", "🌱")
-	_guideEntry(cont, "Seeds — Germination System", "Seeds are planted mid-combat and bloom after a 5-turn timer. Planting the same type again adds stacks — all bloom on the original timer (timer does not reset).<br>" + "<b>Damage Seed:</b> deals 30 + EFX/2 direct damage per stack when it blooms.<br>" + "<b>Root Seed:</b> applies 3 root stacks per stack when it blooms.<br>" + "<b>Healing Seed:</b> planted on <i>yourself</i> — blooms to restore <b>50 + DEF HP per stack</b> (scales with incantation level).<br>" + "<b>Silence Seed:</b> planted on the enemy — blooms to <b>silence</b> them, disabling their active spellbook for 1 turn (scales with incantation level). Each cast is independent and does not merge.<br>" + "The Perennial passive replants any bloomed seed at a 4-turn timer. Deep Roots passive reduces seed timers by 1 every 3rd root applied.", "#50a050")
-	_guideEntry(cont, "🤫 Silence", "A silenced enemy cannot use abilities for the duration. Basic attacks still fire. Silence is applied by Silence Seed on bloom and decays 1 turn per round.", "#a050a0")
+	_guideEntry(cont, "Seeds — Germination System", "Seeds are planted mid-combat and bloom when their timer runs out: <b>3 turns</b> for single Seed spells, 5 for World Tree. Planting the same type again adds stacks — all bloom on the original timer (timer does not reset).<br>" + "<b>Damage Seed:</b> deals 30 + EFX/2 damage per stack when it blooms. Armor and Defense still reduce it.<br>" + "<b>Root Seed:</b> applies 3 root stacks per stack when it blooms.<br>" + "<b>Armor Seed:</b> planted on <i>yourself</i> — blooms to give <b>30 Armor per stack</b>, plus the usual Defense bonus.<br>" + "<b>Silence Seed:</b> planted on the enemy — blooms to <b>silence</b> them for 1 turn. Each cast is independent and does not merge.<br>" + "Damage, Root, Armor and Silence Seeds all get stronger with incantation level.<br>" + "The Perennial passive replants 1 stack of any bloomed seed with a 3-turn timer. Deep Roots passive reduces a target's seed timers by 1 every 3rd time you apply Root to it. Patient Bloom adds 1 turn to every timer, but Damage, Root and Armor Seeds bloom 30% stronger and Silence lasts 1 turn longer.", "#50a050")
+	_guideEntry(cont, "🤫 Silence", "A silenced enemy cannot use abilities for the duration. It can still use basic attacks and items, and Gym Bosses can still charge and enrage. Silence comes from Silence Seeds and wears off 1 turn at a time. Turns from several Seeds add up.", "#a050a0")
 	_guideSection(cont, "Fire Melt", "🔩")
-	_guideEntry(cont, "Melt — Armor Destruction", "Each melt point strips <b>3 Armor</b> from the target. To fully break all Armor costs <b>ceil(Armor ÷ 3)</b> melt points — any melt left over converts to <b>direct HP damage at 1:1</b>. If you can't break all the Armor in one hit, no HP damage is dealt — only Armor is chipped.<br>" + "<b>Forge Master:</b> +30% melt points. <b>Deep Heat:</b> +EFX/5 bonus melt points; also converts 50% of stripped Armor into bonus melt. <b>Meltdown</b> legendary: when Armor fully breaks, gain bonus melt equal to its peak value.", "#c06030")
+	_guideEntry(cont, "Melt — Armor Destruction", "Each melt point strips <b>3 Armor</b> from the target. To fully break all Armor costs <b>ceil(Armor ÷ 3)</b> melt points — each melt point left over deals <b>1.5 direct HP damage</b>. If you can't break all the Armor in one hit, no HP damage is dealt — only Armor is chipped.<br>" + "<b>Forge Master:</b> +30% melt points. <b>Deep Heat:</b> +EFX/5 bonus melt points; also converts 50% of stripped Armor into bonus melt. <b>Meltdown</b> legendary: when Armor fully breaks, gain bonus melt equal to its peak value.", "#c06030")
 	_guideSection(cont, "Incantations", "✦")
-	_guideEntry(cont, "Spell Upgrades", "Incantations upgrade individual spells. Each level boosts one stat (e.g. burn stacks, damage, root chance) by a base amount that decays slightly with each additional level.<br>" + "Formula: <span style=\"color:#a0c0ff;\">+baseScale × decay^(level−2)</span> per upgrade beyond lv1. Hover any spell in the element tabs to see its scaling.")
+	_guideEntry(cont, "Spell Upgrades", "Incantations upgrade individual spells. Each level boosts one stat (e.g. burn stacks, damage, root chance) by a base amount that decays slightly with each additional level.<br>" + "Formula: <span style=\"color:#a0c0ff;\">+baseScale × decay^(level−2)</span> per upgrade beyond lv1. Tap the i on a spell in the element tabs to see its effects.")
 
 func _libRenderCombat(cont = null):
 	_guideSection(cont, "Run Structure", "🗺️")
@@ -617,11 +618,11 @@ func _libPassiveRow(passive = null, revealed = null):
 	var row = document.createElement("div")
 	row.style.cssText = "display:flex;align-items:flex-start;gap:.45rem;padding:.3rem .42rem;background:#0d0b09;border:1px solid #1a1512;border-radius:3px;margin-bottom:.15rem;cursor:default;"
 	if JS.t(revealed):
-		var legBadge = ("<span style=\"font-size:.44rem;color:#c8a060;border:1px solid #c8a060;border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;\">Legendary</span>" if JS.t(passive.get("legendary")) else "")
-		var infoHint = ("<span style=\"font-size:.44rem;color:#4a6a8a;margin-left:.3rem;\">ℹ</span>" if JS.t(passive.get("detail")) else "")
-		row.innerHTML = "\n      <span style=\"flex-shrink:0;display:flex;align-items:center;\">" + PassiveIcons.passiveIconSVG(passive, 20) + "</span>\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;\">\n          <span style=\"font-size:.68rem;color:#f0f0f8;font-family:'Cinzel',serif;\">" + JS.s(passive.title) + infoHint + "</span>\n          " + legBadge + "\n        </div>\n        <div style=\"font-size:.6rem;color:#5a5a5a;line-height:1.5;white-space:normal;\">" + (JS.or_(passive.get("desc"), "")) + "</div>\n      </div>"
+		var legBadge = ("<span style=\"font-size:.62rem;color:#c8a060;border:1px solid #c8a060;border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;\">Legendary</span>" if JS.t(passive.get("legendary")) else "")
+		var infoHint = ("<span style=\"font-size:.62rem;color:#688bae;margin-left:.3rem;\">ℹ</span>" if JS.t(passive.get("detail")) else "")
+		row.innerHTML = "\n      <span style=\"flex-shrink:0;display:flex;align-items:center;\">" + PassiveIcons.passiveIconSVG(passive, 20) + "</span>\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;\">\n          <span style=\"font-size:.68rem;color:#f0f0f8;font-family:'Cinzel',serif;\">" + JS.s(passive.title) + infoHint + "</span>\n          " + legBadge + "\n        </div>\n        <div style=\"font-size:.66rem;color:#848484;line-height:1.5;white-space:normal;\">" + (JS.or_(passive.get("desc"), "")) + "</div>\n      </div>"
 		_libTip(row, func(): return _libPassiveFormulaHtml(passive))
 	else:
 		row.style.opacity = "0.4"
-		row.innerHTML = "\n      <span style=\"font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);\">⬛</span>\n      <div>\n        <div style=\"font-size:.68rem;color:#252525;font-family:'Cinzel',serif;letter-spacing:.06em;\">?????? ??????</div>\n        <div style=\"font-size:.58rem;color:#1e1e1e;margin-top:.15rem;\">Undiscovered</div>\n      </div>"
+		row.innerHTML = "\n      <span style=\"font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);\">⬛</span>\n      <div>\n        <div style=\"font-size:.68rem;color:#7c7c7c;font-family:'Cinzel',serif;letter-spacing:.06em;\">?????? ??????</div>\n        <div style=\"font-size:.66rem;color:#7b7b7b;margin-top:.15rem;\">Undiscovered</div>\n      </div>"
 	return row

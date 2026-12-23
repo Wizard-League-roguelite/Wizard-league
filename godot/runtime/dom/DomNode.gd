@@ -43,6 +43,7 @@ var cs: Dictionary = {}             # computed style (strings)
 var st: Dictionary = {}             # resolved, typed style values
 var style_dirty := true
 var paint_dirty := true
+var custom_rect := false        # its bounds are set by hand (clipped boxes)
 var lx := 0.0; var ly := 0.0; var lw := 0.0; var lh := 0.0      # border box, relative to parent's border box
 var pad := [0.0, 0.0, 0.0, 0.0]     # top right bottom left
 var bor := [0.0, 0.0, 0.0, 0.0]

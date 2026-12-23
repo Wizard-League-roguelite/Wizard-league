@@ -20,6 +20,7 @@ function saveSlot(slot, data) {
 
 function deleteSlot(slot) {
   try { localStorage.removeItem(_slotKey(slot)); } catch(e) {}
+  clearRunSave(slot);
 }
 
 function getActiveSlotData() { return loadSlot(activeSaveSlot) || {}; }
@@ -31,6 +32,17 @@ function patchActiveSlot(patch) {
 }
 
 // ── SAVE SELECT SCREEN ────────────────────────────────────────────────────────
+// A save file with something in it. play and sandbox are the calls their buttons make.
+// run is the line about a run in progress, if there is one.
+function _slotHTML(name, stats, play, sandbox, corner, run) {
+  return `<div class="save-slot-head"><div class="save-slot-name">${name}</div>${corner}</div>
+    <div class="save-slot-stats">${stats}</div>${run}
+    <div class="save-slot-btns">
+      <button class="hud-btn" onclick="event.stopPropagation();${play}">⚔ Play</button>
+      <button class="hud-btn sandbox" onclick="event.stopPropagation();${sandbox}">🔬 Sandbox</button>
+    </div>`;
+}
+
 function showSaveSelect() {
   const container = document.getElementById('save-slots');
   container.innerHTML = '';
@@ -47,32 +59,18 @@ function showSaveSelect() {
 
     const card = document.createElement('div');
     const hasData = !!(data && data.playerName);
+    const savedRun = hasData ? loadRunSave(i) : null;
     card.className = 'save-slot-card ' + (hasData ? 'has-data' : 'empty');
 
     if (hasData) {
       const runs   = meta ? (meta.totalRuns  || 0) : 0;
       const best   = meta ? (meta.bestLevel  || 0) : 0;
       const gyms   = meta ? (meta.gymsBeaten || 0) : 0;
-      card.innerHTML = `
-        <div class="save-slot-left">
-          <div class="save-slot-name">${data.playerName}</div>
-          <div class="save-slot-stats">Runs: ${runs} · Best Lv.${best} · Gyms: ${gyms}</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:.5rem;">
-          <div class="save-slot-right has-data">SLOT ${i+1}</div>
-          <div class="save-slot-delete" onclick="event.stopPropagation();confirmDeleteSlot(${i})" title="Delete save">✕</div>
-        </div>
-        <div style="margin-top:.5rem;border-top:1px solid #1a1208;padding-top:.45rem;display:flex;gap:.4rem;">
-          <button onclick="event.stopPropagation();selectSaveSlot(${i})" style="flex:1;background:#0e0c06;border:1px solid #2a1e0e;color:#c8a060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">⚔ Play</button>
-          <button onclick="event.stopPropagation();selectSaveSlotSandbox(${i})" style="flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">🔬 Sandbox</button>
-        </div>`;
+      card.innerHTML = _slotHTML(data.playerName, `${runs} ${runs === 1 ? 'run' : 'runs'}, best level ${best}, ${gyms} ${gyms === 1 ? 'gym' : 'gyms'} beaten`, `selectSaveSlot(${i})`, `selectSaveSlotSandbox(${i})`,
+        `<div class="save-slot-delete" onclick="event.stopPropagation();confirmDeleteSlot(${i})" title="Delete this save">✕</div>`,
+        savedRun ? `<div class="save-slot-run">▶ ${savedRunSummary(savedRun)}</div>` : '');
     } else {
-      card.innerHTML = `
-        <div class="save-slot-left">
-          <div class="save-slot-name" style="color:#3a2a10;">Empty Slot</div>
-          <div class="save-slot-stats">— no data —</div>
-        </div>
-        <div class="save-slot-right">SLOT ${i+1}</div>`;
+      card.innerHTML = `<div class="save-slot-name">New game</div><div class="save-slot-stats">Save file ${i+1} is empty</div>`;
     }
 
     card.onclick = () => selectSaveSlot(i);
@@ -81,20 +79,8 @@ function showSaveSelect() {
 
   // Slot 3: always-unlocked full master save
   const masterCard = document.createElement('div');
-  masterCard.className = 'save-slot-card has-data';
-  masterCard.style.cssText = 'border-color:#5a4010;background:linear-gradient(160deg,#14100a,#0c0805);';
-  masterCard.innerHTML = `
-    <div class="save-slot-left">
-      <div class="save-slot-name" style="color:#e8c060;">✦ Full Unlock</div>
-      <div class="save-slot-stats" style="color:#6a5020;">All spells · All books · All talents · All artifacts</div>
-    </div>
-    <div style="display:flex;align-items:center;gap:.5rem;">
-      <div class="save-slot-right has-data" style="color:#c8a060;border-color:#5a4010;">MASTER</div>
-    </div>
-    <div style="margin-top:.5rem;border-top:1px solid #2a1a08;padding-top:.45rem;display:flex;gap:.4rem;">
-      <button onclick="event.stopPropagation();selectFullUnlockSlot(false)" style="flex:1;background:#1a1005;border:1px solid #5a3a0a;color:#e8c060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">⚔ Play</button>
-      <button onclick="event.stopPropagation();selectFullUnlockSlot(true)" style="flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;">🔬 Sandbox</button>
-    </div>`;
+  masterCard.className = 'save-slot-card has-data master';
+  masterCard.innerHTML = _slotHTML('Full Unlock', 'Every spell, deck, talent and staff', 'selectFullUnlockSlot(false)', 'selectFullUnlockSlot(true)', '', '');
   masterCard.onclick = () => selectFullUnlockSlot(false);
   container.appendChild(masterCard);
 
@@ -118,7 +104,9 @@ function selectSaveSlot(slot) {
     // Existing save — go straight to lobby
     playerName = data.playerName;
     sandboxMode = false;
+    noteLastSlot(slot);
     showBetweenRuns();
+    showSavedRunPrompt();
   } else {
     // New slot — need name entry
     showHub();
@@ -164,9 +152,9 @@ function selectFullUnlockSlot(sandbox) {
   const bookSlotUpgrades  = {};
   allBookIds.forEach(id => { bookUpgradeLevels[id] = 4; });
 
-  // ── All artifacts at star 3 ──
-  const allArtifactIds = typeof ARTIFACT_ORDER !== 'undefined' ? ARTIFACT_ORDER : [];
-  const artifacts = allArtifactIds.map(id => ({ id, star: 3, roomsUsed: 0 }));
+  // ── All staff parts at level 3, and every staff ──
+  const staffParts = {};
+  STAFF_PART_IDS.forEach(id => { staffParts[id] = STAFF_PART_MAX; });
 
   // ── All talents at max level ──
   const talents = {};
@@ -182,9 +170,14 @@ function selectFullUnlockSlot(sandbox) {
     totalRuns:        50,
     bestLevel:        99,
     gymsBeaten:       20,
-    artifacts,
-    activeArtifactId: allArtifactIds[0] || null,
-    unseenArtifacts:  [],
+    staffParts,
+    staffSlots:       {},
+    staffId:          'old',
+    staffs:           STAFF_ORDER.slice(1),
+    unseenParts:      [],
+    planted:          1,
+    treeAge:          0,
+    grudges:          {},
     ownedBookIds:     [...allBookIds],
     bookUpgradeLevels,
     bookSlotUpgrades,
@@ -206,6 +199,7 @@ function selectFullUnlockSlot(sandbox) {
   playerName  = 'Full Unlock';
   sandboxMode = !!sandbox;
   showBetweenRuns();
+  if (!sandboxMode) showSavedRunPrompt();
 }
 
 // ── HUB SCREEN ───────────────────────────────────────────────────────────────
@@ -229,9 +223,9 @@ function showHub() {
   // Stats
   const statsRow = document.getElementById('hub-stats-row');
   if (meta.totalRuns > 0) {
-    statsRow.innerHTML = `Runs: <span>${meta.totalRuns}</span> &nbsp;·&nbsp; Best Level: <span>${meta.bestLevel||0}</span> &nbsp;·&nbsp; Gyms: <span>${meta.gymsBeaten||0}</span>`;
+    statsRow.innerHTML = `Runs: <span>${meta.totalRuns}</span> Best level: <span>${meta.bestLevel||0}</span> Gyms: <span>${meta.gymsBeaten||0}</span>`;
   } else {
-    statsRow.innerHTML = hasSave ? `<span style="color:#3a2a10;">No runs yet — go fight!</span>` : `<span style="color:#3a2a10;">No runs yet</span>`;
+    statsRow.innerHTML = hasSave ? `No runs yet` : ``;
   }
 
   showScreen('hub-screen');
@@ -246,6 +240,7 @@ function _hubGetName() {
   }
   // Save name to slot
   patchActiveSlot({ playerName: val });
+  noteLastSlot(activeSaveSlot);
   playerName = val;
   return val;
 }
@@ -436,14 +431,14 @@ function showRunBookSelectionScreen(onDone) {
     const lvl = bookUpgradeLevels[id] || 0;
     const rarityColor = cat.rarity === 'generic' ? '#80c8ff' : '#c8a060';
     const rarityLabel = cat.rarity === 'generic'
-      ? (isDeck ? '⚡ Generic Deck' : '⚡ Generic')
-      : (cat.element || '') + (isDeck ? ' Deck' : ' Book');
+      ? '⚡ Generic Deck'
+      : (cat.element || '') + ' Deck';
     const btn = document.createElement('button');
     btn.className = 'prog-choice-btn';
     btn.innerHTML = `<div class="pc-tag">${rarityLabel} · Lv ${lvl}</div>
       <div class="pc-name" style="color:${rarityColor};">${cat.emoji} ${cat.name}</div>
       <div class="pc-desc">${cat.levelDescs ? cat.levelDescs[lvl] : cat.desc}</div>
-      <div style="font-size:.58rem;color:#6a4a3a;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
+      <div style="font-size:.66rem;color:#a7775f;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
     btn.onclick = () => onDone(id);
     cont.appendChild(btn);
   });
@@ -462,8 +457,8 @@ function beginRun(){
     revives:0, bonusActions:0,
     basicUpgrade:0, basicDmgMult:1.0,
     _hasteStart:false, _blockStart:0, _extraStartSpell:false, _rerolls:0,
-    _rhythmStar:-1, _quickHandsStar:-1, _gritHealOnRevive:0, _healBonus:0,
-    basicDmgFlat:0, _bannerStar:-1,
+    _healBonus:0, basicDmgFlat:0, _staff:null,
+    _rarityChanceKindled:0, _rarityChanceBlazing:0, _rarityChanceRadiant:0,
     _talentReviveBonus:0, _goldBonus:0,
     _talentBurnDmg:0, _talentBurnStart:0, _talentFireDmgMult:1.0,
     _talentFoamStart:0, _talentWaterDmgMult:1.0,
@@ -488,10 +483,10 @@ function beginRun(){
   initZoneSpecial();
 
   applyCharacterBuff();
-  applyArtifactBonuses();
   applyMistModifiers();  // mist before talents so _mistTalentReduction is set
   applyTalentBonuses(); // legacy talent tree (honours existing saves)
   applyKnowledgeTreeCards(); // equipped KT cards for this run
+  startRunStaff();  // after talents and cards, which set some of the same fields
   initSpellbooksForRun();  // create starting spellbook before spells/passives are added
   giveStarterSpell();
   ktApplyStarterSpells();
@@ -512,9 +507,9 @@ function _offerRunBookThenBattle() {
       if (cat) {
         const newBook = makeBookInstance(chosenId);
         if (newBook) {
-          // Transfer spells/passives from default book
+          // Transfer spells from default book (passives are global, on player.passives)
           const oldBook = player.spellbooks[0];
-          if (oldBook) { newBook.spells = [...oldBook.spells]; newBook.passives = [...oldBook.passives]; }
+          if (oldBook) newBook.spells = [...oldBook.spells];
           player.spellbooks[0] = newBook;
           player.activeBookIdx = 0;
           syncActiveBook();

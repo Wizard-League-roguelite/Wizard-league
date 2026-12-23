@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+### New look for the main menu, map and battle
+- Main menu: a moving night scene with the castle, and one Continue button that opens your last save. Save files and the start screen match it
+- Map: every zone has its own landscape, with mountains, pools and trees around the paths. A bar shows how far the leader is
+- Map: tap a stop to see who waits there and what you win, then tap again or press the button to go. Roads you can no longer take are dimmed
+- Battle: bigger wizards, numbers for damage, healing, armor and effects, and health bars that show what a hit took off
+- Battle: the turn order is a row of numbered cards that light up as they happen
+- Battle: your wizard's health, stats, deck and passives are together in the bottom left. Cards are larger and tinted by element
+- Everything fits phones held upright and sideways
+- Fixed: the battlefield froze after an extra life brought you back
+- Fixed: in the Godot version, the map's land, paths and wizard vanished as soon as the map scrolled
+
+### Staffs (replace Artifacts)
+- Your staff has five components (Crown, Orb, Grip, Shaft, Foot). Each holds a red, blue or yellow part
+- 15 parts with three levels each: the 11 artifacts, plus Bulwark, Loaded Dice, Scavenger and Keen Eye
+- Build your staff in the Staff Workshop, and change it after each gym
+- Beating a gym leader lets you pick one of three parts. One wizard in each zone also carries a part, marked on the map
+- Parts you have never met are a mystery: only their outline shows until you meet the wizard who carries one. The workshop tells you which zone to look in
+- A part won from a wizard can go on your staff right away
+- Winning a part you own raises its level. Parts change how your wizard's staff looks
+- Artifacts in existing saves become parts: no stars is level 1, one or two stars level 2, three stars level 3
+- Fixed: Survivor's Grit gave no extra life, and most swaps between zones did nothing until the next run
+- Fixed: the chance of rarer spells from talents and cards kept adding up from run to run until the game was reloaded
+
+### New Game Plus
+- Every staff part is drawn as a real piece of wood, metal, crystal, bone, cloth or leaf, and looks different on each component. The lobby's Staff Workshop is now a wood carver's hut
+- Beating the Game Master is now a choice: take the throne and play on as before, or plant your staff
+- Planting it grows a tree in the town square. Each run, build one of five staffs or take a random one from the tree
+- Beat Ignis, Volta, Florae and Zephyr in new game plus to unlock their staffs
+- Enemies are tougher and grow between runs, up to a limit. A leader who beats you comes back stronger
+
 ## v0.01.13
 
 ### Air Element Released

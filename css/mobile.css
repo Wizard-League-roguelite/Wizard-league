@@ -1,0 +1,94 @@
+/* ===== mobile.css =====
+   Fonts, installed-app and phone/tablet rules. Loaded after styles.css.
+   Browser-only: the Godot port reads styles.css and game-ui.css, not this file.
+   The battle, map and menu layouts for phones are in game-ui.css. */
+
+/* Bundled so the title font works offline (was Google Fonts) */
+@font-face { font-family: 'Cinzel'; font-weight: 400; font-display: swap; src: url('../fonts/Cinzel-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-weight: 700; font-display: swap; src: url('../fonts/Cinzel-Bold.woff2') format('woff2'); }
+
+/* ── Feel like an app: no pull-to-refresh, text selection, long-press menus or double-tap zoom ── */
+html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) {
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  input[type=text] { -webkit-user-select: text; user-select: text; }
+}
+
+/* ── Notches, rounded corners and the home indicator ── */
+.screen.active {
+  min-height: 100dvh;
+  padding-left: max(2.2rem, env(safe-area-inset-left));
+  padding-right: max(2.2rem, env(safe-area-inset-right));
+  padding-bottom: calc(3rem + env(safe-area-inset-bottom));
+}
+#combat-screen.active, #combat-screen.deck-mode-active, #map-screen.active {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+}
+#combat-screen.deck-mode-active { height: 100dvh; }
+#combat-screen.deck-mode-active .combat-bottom { left: env(safe-area-inset-left); right: env(safe-area-inset-right); }
+
+/* The 16:9 night sky keeps its shape in portrait instead of being stretched tall */
+@media (orientation: portrait) {
+  #bg-canvas { width: 177.78vh !important; left: calc(50vw - 88.89vh) !important; right: auto !important; }
+}
+
+/* ── Install button and help ── */
+#install-btn {
+  margin-top: 1rem; width: 200px; padding: .7rem 1rem; min-height: 44px;
+  background: #14100a; color: #c8a060; border: 1px solid #5a4010; border-radius: 4px;
+  font-family: 'Cinzel', serif; font-size: .8rem; letter-spacing: .08em; cursor: pointer;
+}
+#install-help {
+  position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+  padding: 1.5rem; background: rgba(0,0,0,.78);
+}
+#install-help > div {
+  max-width: 340px; padding: 1.3rem 1.4rem; background: #100e0c; color: #d8c8a8;
+  border: 1px solid #5a4010; border-radius: 8px; font-size: 1rem; line-height: 1.5;
+}
+#install-help h2 { font-family: 'Cinzel', serif; font-size: 1.1rem; color: #e8c060; margin-bottom: .7rem; }
+#install-help ol { padding-left: 1.3rem; }
+#install-help li { margin-bottom: .45rem; }
+#install-help p { font-size: .85rem; color: #a08a68; margin: .7rem 0 1rem; }
+#install-help .btn-main { width: 100%; }
+
+/* iOS ignores volume changes from web pages, so only the mute button is useful there */
+.ios #vol-slider { display: none; }
+
+/* ══ Phones (either way up) ══ */
+@media (max-width: 480px), (max-height: 500px) {
+  .screen h1, .screen h2, .screen .subtitle { text-align: center; }
+
+  /* Volume: top right, big enough to tap, and underneath panels rather than over them */
+  #vol-widget {
+    top: calc(44px + env(safe-area-inset-top)) !important; left: auto !important;
+    right: calc(8px + env(safe-area-inset-right)) !important;
+    z-index: 250 !important; gap: .4rem !important; padding: .35rem .55rem !important;
+  }
+  #vol-icon { font-size: 1rem !important; }
+  #vol-slider { width: 56px !important; }
+
+  /* ...and out of the way of the lobby's full-screen panels */
+  body:has(#lobby-panel[style*="block"]) #vol-widget { display: none !important; }
+
+  /* The build stamp sat on top of the player's HP */
+  body:not(:has(#title-screen.active)) #version-label { display: none; }
+}
+
+/* ══ Portrait phones ══ */
+@media (max-width: 480px) and (orientation: portrait) {
+  /* top padding keeps headings clear of the volume button */
+  .screen.active { padding: 5.2rem 1.1rem calc(3rem + env(safe-area-inset-bottom)); }
+  #between-runs-screen.active { padding: 0 !important; }
+
+  .char-screen-title { letter-spacing: .04em; font-size: 1.2rem; }
+}
+
+/* ══ Landscape phones ══ */
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen.active { padding-top: 1rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  #between-runs-screen.active { padding: 0 !important; }
+  #title-screen h1 { font-size: 2.8rem; letter-spacing: .14em; }
+  #title-screen p { margin-bottom: .5rem; }
+}

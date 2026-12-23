@@ -249,7 +249,7 @@ func _boot():
 				"id": "nature_patient_bloom",
 				"title": "Patient Bloom",
 				"emoji": "🌾",
-				"desc": "All Seeds germinate 1 turn later but bloom 30% more effectively. Silence Seeds also spill into 2 random spells in another book.",
+				"desc": "All Seeds germinate 1 turn later but bloom 30% more effectively. Silence Seeds also last 1 extra turn.",
 			},
 			{
 				"id": "nature_eternal_garden",

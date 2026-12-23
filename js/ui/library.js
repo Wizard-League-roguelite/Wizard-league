@@ -101,29 +101,29 @@ function _libSpellFormulaHtml(spell) {
     const baseDisp  = fmtVal(base);
     const lv2Disp   = fmtVal(base + cfg.baseScale);
     const decayNote = cfg.decay < 1 ? ` (×${cfg.decay} decay)` : '';
-    lines.push(`<div style="color:#a0c0ff;font-size:.62rem;"><span style="color:#6a8aaa;">Incantation:</span> ${label} — base ${baseDisp}, lv2 ${lv2Disp}, +${cfg.baseScale}${decayNote}</div>`);
+    lines.push(`<div style="color:#a0c0ff;font-size:.67rem;"><span style="color:#6a8aaa;">Incantation:</span> ${label} — base ${baseDisp}, lv2 ${lv2Disp}, +${cfg.baseScale}${decayNote}</div>`);
   }
 
   // Tags
   if (spell.tags && spell.tags.length) {
-    lines.push(`<div style="color:#888;font-size:.58rem;">Tags: ${spell.tags.join(', ')}</div>`);
+    lines.push(`<div style="color:#888;font-size:.66rem;">Tags: ${spell.tags.join(', ')}</div>`);
   }
 
   // CD
-  lines.push(`<div style="color:#666;font-size:.58rem;">Cooldown: ${spell.baseCooldown} turn${spell.baseCooldown !== 1 ? 's' : ''}</div>`);
+  lines.push(`<div style="color:#878787;font-size:.66rem;">Cooldown: ${spell.baseCooldown} turn${spell.baseCooldown !== 1 ? 's' : ''}</div>`);
 
-  if (!lines.length) return `<div style="color:#666;font-size:.62rem;">No formula data.</div>`;
-  return `<div style="font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;">${spellIconSVG(spell, 18)} ${spell.name}</div>${lines.join('')}`;
+  if (!lines.length) return `<div style="color:#878787;font-size:.67rem;">No formula data.</div>`;
+  return `<div style="font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;">${spellIconSVG(spell, 18)} ${spell.name}</div>${lines.join('')}`;
 }
 
 // Build formula HTML for a passive
 function _libPassiveFormulaHtml(passive) {
   const detail = passive.detail;
-  const name   = `<div style="font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;">${passiveIconSVG(passive, 16)} ${passive.title}</div>`;
+  const name   = `<div style="font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;">${passiveIconSVG(passive, 16)} ${passive.title}</div>`;
   if (detail) {
-    return name + `<div style="color:#a0c0ff;font-size:.62rem;line-height:1.5;">${detail}</div>`;
+    return name + `<div style="color:#a0c0ff;font-size:.67rem;line-height:1.5;">${detail}</div>`;
   }
-  return name + `<div style="color:#555;font-size:.62rem;">No additional formula data.</div>`;
+  return name + `<div style="color:#838383;font-size:.67rem;">No additional formula data.</div>`;
 }
 
 function _libGetTabs()    { return (_libRoot || document.getElementById('spell-library-overlay')).querySelector('.lib-tabs'); }
@@ -184,7 +184,7 @@ function _libRenderTabs() {
     ].join('');
     btn.innerHTML = `
       <span style="font-size:.85rem;line-height:1;">${emoji}</span>
-      <span style="font-size:.45rem;color:${countCol};font-family:'Cinzel',serif;">${seen}/${total}</span>`;
+      <span style="font-size:.63rem;color:${countCol};font-family:'Cinzel',serif;">${seen}/${total}</span>`;
     btn.title = el;
     btn.onclick = () => { _libActiveEl = el; _libRender(); };
     row1.appendChild(btn);
@@ -203,7 +203,7 @@ function _libRenderTabs() {
       'display:flex;align-items:center;justify-content:center;gap:.3rem;',
       `border:1px solid ${active ? '#6a8aaa' : '#1e2830'};`,
       `background:${active ? '#091420' : '#060c14'};`,
-      'color:#6a9ac0;font-size:.6rem;font-family:\'Cinzel\',serif;letter-spacing:.04em;',
+      'color:#6a9ac0;font-size:.66rem;font-family:\'Cinzel\',serif;letter-spacing:.04em;',
     ].join('');
     btn.innerHTML = `<span style="font-size:.75rem;">${emoji}</span><span>${tab}</span>`;
     btn.onclick = () => { _libActiveEl = tab; _libRender(); };
@@ -272,7 +272,7 @@ function _libRenderContent() {
 
   if (!cont.children.length) {
     const empty = document.createElement('div');
-    empty.style.cssText = 'color:#444;font-size:.7rem;padding:1.5rem;text-align:center;';
+    empty.style.cssText = 'color:#7f7f7f;font-size:.7rem;padding:1.5rem;text-align:center;';
     empty.textContent = 'Nothing recorded for this element yet.';
     cont.appendChild(empty);
   }
@@ -433,16 +433,16 @@ function _libCombatPreviewHtml(spell) {
     root:'🌿', foam:'🫧', block:'🛡️',
   };
 
-  let html = `<div style="font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.35rem;padding-bottom:.25rem;border-bottom:1px solid #2a2010;">
+  let html = `<div style="font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.35rem;padding-bottom:.25rem;border-bottom:1px solid #2a2010;">
     ⚔️ ${spell.emoji} ${spell.name} — Combat Preview
   </div>`;
 
-  html += `<div style="font-size:.52rem;color:#6a4a20;margin-bottom:.3rem;">vs. Dummy Enemy &nbsp;·&nbsp; 50 HP &nbsp;·&nbsp; 50 Armor</div>`;
-  html += `<div style="font-size:.58rem;line-height:1.75;color:#c0a870;">`;
-  html += `<div style="color:#7080a0;margin-bottom:.2rem;">🧙 You cast the spell...</div>`;
+  html += `<div style="font-size:.64rem;color:#ac7834;margin-bottom:.3rem;">vs. Dummy Enemy &nbsp;·&nbsp; 50 HP &nbsp;·&nbsp; 50 Armor</div>`;
+  html += `<div style="font-size:.66rem;line-height:1.75;color:#c0a870;">`;
+  html += `<div style="color:#808eab;margin-bottom:.2rem;">🧙 You cast the spell...</div>`;
 
   if (dmgEvents.length === 0 && meltEvents.length === 0 && healEvents.length === 0) {
-    html += `<div style="color:#6a5a40;font-style:italic;">No direct damage — buff / effect spell</div>`;
+    html += `<div style="color:#98815c;font-style:italic;">No direct damage — buff / effect spell</div>`;
   }
 
   dmgEvents.forEach(ev => {
@@ -457,11 +457,11 @@ function _libCombatPreviewHtml(spell) {
       breakdown = `(${base} base + ${simAtk} ATK)`;
     }
     if (ev.isAOE) {
-      html += `<div>💥 AoE hit → <span style="color:#ffcc88;font-weight:bold;">${ev.dmgPerHit} dmg</span> <span style="color:#443a28;font-size:.5rem;">each · ${breakdown}</span></div>`;
+      html += `<div>💥 AoE hit → <span style="color:#ffcc88;font-weight:bold;">${ev.dmgPerHit} dmg</span> <span style="color:#917c55;font-size:.64rem;">each · ${breakdown}</span></div>`;
     } else if (ev.hits > 1) {
-      html += `<div>⚔️ ${ev.hits} hits × <span style="color:#ffcc88;">${ev.dmgPerHit}</span> = <span style="color:#ffdd99;font-weight:bold;">${ev.total} dmg</span> <span style="color:#3e3020;font-size:.5rem;">${breakdown}</span></div>`;
+      html += `<div>⚔️ ${ev.hits} hits × <span style="color:#ffcc88;">${ev.dmgPerHit}</span> = <span style="color:#ffdd99;font-weight:bold;">${ev.total} dmg</span> <span style="color:#99774f;font-size:.64rem;">${breakdown}</span></div>`;
     } else {
-      html += `<div>⚔️ <span style="color:#ffdd99;font-weight:bold;">${ev.total} dmg</span> <span style="color:#3e3020;font-size:.5rem;">${breakdown}</span></div>`;
+      html += `<div>⚔️ <span style="color:#ffdd99;font-weight:bold;">${ev.total} dmg</span> <span style="color:#99774f;font-size:.64rem;">${breakdown}</span></div>`;
     }
     // Effects from this hit — multiply per-hit stacks by number of hits
     const efGrp = {};
@@ -481,7 +481,7 @@ function _libCombatPreviewHtml(spell) {
     if (ev.armorDestroyed > 0 && ev.hpDmg > 0) {
       html += `<div>⚒️ Melt → strips <span style="color:#aaddff;">${ev.armorDestroyed} armor</span>, then <span style="color:#ffdd99;font-weight:bold;">${ev.hpDmg} HP dmg</span></div>`;
     } else if (ev.armorDestroyed > 0) {
-      html += `<div>⚒️ Melt → strips <span style="color:#aaddff;">${ev.armorDestroyed} armor</span> <span style="color:#3e3020;font-size:.5rem;">(no HP dmg — not enough pts)</span></div>`;
+      html += `<div>⚒️ Melt → strips <span style="color:#aaddff;">${ev.armorDestroyed} armor</span> <span style="color:#99774f;font-size:.64rem;">(no HP dmg — not enough pts)</span></div>`;
     } else {
       html += `<div>⚒️ Melt → <span style="color:#ffdd99;font-weight:bold;">${ev.hpDmg} HP dmg</span></div>`;
     }
@@ -497,7 +497,7 @@ function _libCombatPreviewHtml(spell) {
 
   html += `</div>`;
   const simEfxFooter = (typeof player !== 'undefined') ? player.effectPower : 3;
-  html += `<div style="font-size:.44rem;color:#3a2818;margin-top:.3rem;padding-top:.25rem;border-top:1px solid #1a1208;">Simulated · ATK: ${simAtk} &nbsp;·&nbsp; EFX: ${simEfxFooter}</div>`;
+  html += `<div style="font-size:.62rem;color:#a57244;margin-top:.3rem;padding-top:.25rem;border-top:1px solid #1a1208;">Simulated · ATK: ${simAtk} &nbsp;·&nbsp; EFX: ${simEfxFooter}</div>`;
 
   return html;
 }
@@ -507,7 +507,7 @@ function _libSectionHdr(label, seen, total) {
   const d = document.createElement('div');
   const pct = total > 0 ? seen / total : 0;
   const col = pct >= 1 ? '#4aaa6a' : pct > 0 ? '#c8a060' : '#6a4a20';
-  d.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:.56rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.65rem 0 .2rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;';
+  d.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:.65rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.65rem 0 .2rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;';
   d.innerHTML = `<span>${label}</span><span style="color:${col};">${seen} / ${total}</span>`;
   return d;
 }
@@ -523,30 +523,31 @@ function _libSpellRow(spell, revealed) {
     const tierCol = tierColors[tier] || '#555';
     const hasFormula = (typeof SPELL_INCANTATION_CONFIG !== 'undefined' && SPELL_INCANTATION_CONFIG[spell.id]);
     const infoHint   = hasFormula
-      ? `<span style="font-size:.44rem;color:#4a6a8a;margin-left:.3rem;" title="Hover for formula">ℹ</span>`
+      ? `<span style="font-size:.62rem;color:#688bae;margin-left:.3rem;" title="Hover for formula">ℹ</span>`
       : '';
     row.innerHTML = `
       <span style="flex-shrink:0;">${spellIconSVG(spell, 20)}</span>
       <div style="flex:1;min-width:0;">
         <div style="display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;">
           <span style="font-size:.68rem;color:#c8a060;font-family:'Cinzel',serif;">${spell.name}${infoHint}</span>
-          <span style="font-size:.44rem;color:${tierCol};border:1px solid ${tierCol};border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;">${tier}</span>
-          <span style="font-size:.46rem;color:#444;margin-left:auto;flex-shrink:0;">CD:${spell.baseCooldown}</span>
+          <span style="font-size:.62rem;color:${tierCol};border:1px solid ${tierCol};border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;">${tier}</span>
+          <span style="font-size:.63rem;color:#7f7f7f;margin-left:auto;flex-shrink:0;">CD:${spell.baseCooldown}</span>
         </div>
-        <div style="font-size:.6rem;color:#5a5a5a;line-height:1.5;white-space:normal;">${spell.desc || ''}</div>
+        <div style="font-size:.66rem;color:#848484;line-height:1.5;white-space:normal;">${spell.desc || ''}</div>
       </div>`;
     _libTip(row, () => {
       const preview = _libCombatPreviewHtml(spell);
       const formula = _libSpellFormulaHtml(spell);
       return preview + `<div style="border-top:1px solid #2a2010;margin:.45rem 0 .3rem;"></div>` + formula;
     });
+    row.appendChild(makeSpellInfoBtn(spell));
   } else {
     row.style.opacity = '0.4';
     row.innerHTML = `
       <span style="font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);">⬛</span>
       <div>
-        <div style="font-size:.68rem;color:#252525;font-family:'Cinzel',serif;letter-spacing:.06em;">?????? ??????</div>
-        <div style="font-size:.58rem;color:#1e1e1e;margin-top:.15rem;">Undiscovered</div>
+        <div style="font-size:.68rem;color:#7c7c7c;font-family:'Cinzel',serif;letter-spacing:.06em;">?????? ??????</div>
+        <div style="font-size:.66rem;color:#7b7b7b;margin-top:.15rem;">Undiscovered</div>
       </div>`;
   }
   return row;
@@ -556,7 +557,7 @@ function _libSpellRow(spell, revealed) {
 
 function _guideSection(cont, title, emoji) {
   const hdr = document.createElement('div');
-  hdr.style.cssText = 'display:flex;align-items:center;gap:.4rem;font-size:.6rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.75rem 0 .3rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;font-family:\'Cinzel\',serif;';
+  hdr.style.cssText = 'display:flex;align-items:center;gap:.4rem;font-size:.66rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.75rem 0 .3rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;font-family:\'Cinzel\',serif;';
   hdr.innerHTML = `<span>${emoji}</span><span>${title}</span>`;
   cont.appendChild(hdr);
 }
@@ -565,23 +566,23 @@ function _guideEntry(cont, label, body, labelColor) {
   const d = document.createElement('div');
   d.style.cssText = 'display:flex;flex-direction:column;gap:.15rem;padding:.28rem .42rem;background:#0d0b09;border:1px solid #1a1512;border-radius:3px;margin-bottom:.15rem;';
   const col = labelColor || '#c8a060';
-  d.innerHTML = `<div style="font-size:.63rem;color:${col};font-family:'Cinzel',serif;">${label}</div>`
-              + `<div style="font-size:.6rem;color:#5a5a5a;line-height:1.6;">${body}</div>`;
+  d.innerHTML = `<div style="font-size:.67rem;color:${col};font-family:'Cinzel',serif;">${label}</div>`
+              + `<div style="font-size:.66rem;color:#848484;line-height:1.6;">${body}</div>`;
   cont.appendChild(d);
 }
 
 function _libRenderMechanics(cont) {
   _guideSection(cont, 'Core Stats', '📊');
   _guideEntry(cont, 'ATK — Attack Power',
-    'Your base damage output. Spells multiply ATK by their own scaling factor. Higher ATK = bigger hits. Talents, passives, and items can raise it.');
+    'Added to the damage of every hit. A few spells add more or less than your full ATK. Talents, passives, and items can raise it.');
   _guideEntry(cont, 'EFX — Elemental Force',
-    'Amplifies all elemental effects you apply: burn damage per stack, frost stacks applied, root stacks, stone stacks, and momentum all scale with EFX. Formula: effect × (1 + EFX/50). Also boosts root bonus damage by +1 per 10 EFX.');
+    'Strengthens your elemental effects. Frost, Foam, Stone and Momentum gain extra stacks: stacks × (1 + EFX/50). Burning hits add +1 Burn per 5 EFX, and Burn deals +1% damage per stack per EFX. Every 10 EFX makes Root give +1 more ATK per stack and Shock weaken by 1% more per stack.');
   _guideEntry(cont, 'Defense',
-    'Scales how much <b>Armor</b> you gain (+2 per Defense point) and scales healing received. Also directly reduces enemy ATK and EFX, weakening their attacks. <b>Foam reduces Defense</b> — at negative Defense, enemies deal bonus damage per hit.');
+    'Scales how much <b>Armor</b> you gain (+2 per Defense point) and healing you receive (+1 per 2 Defense). Each point also takes 1 damage off every hit and lowers enemy ATK and EFX by 1. <b>Foam reduces Defense</b> — at negative Defense, enemies deal bonus damage per hit.');
   _guideEntry(cont, 'Armor',
     'Consumable damage shield. Absorbs incoming hits before HP, then depletes. Gained from the Armor action and spells. The amount gained scales with your Defense stat.');
   _guideEntry(cont, 'Block',
-    'Flat damage reduction per hit — reusable, never depleted. Does <b>not</b> apply to effect/DoT damage. Currently granted by the Earth Hard Shell passive (10 flat reduction per hit).');
+    'Flat damage reduction per hit — reusable, never depleted. Also applies to Burn and Frost damage. Currently granted by the Earth Hard Shell passive (10 flat reduction per hit).');
 
   _guideSection(cont, 'Status Effects', '💥');
   _guideEntry(cont, '🔥 Burn',
@@ -590,33 +591,34 @@ function _libRenderMechanics(cont) {
     + 'Burn does <b>not decay</b> — stacks persist until the enemy dies or is cleansed.',
     '#c86030');
   _guideEntry(cont, '❄️ Frost',
-    'Each stack reduces enemy ATK and EFX by 1, and reduces armor absorption by 1 per hit. Stacks scale with your EFX when applied: <span style="color:#a0c0ff;">stacks × (1 + EFX/50)</span>.<br>'
-    + 'Decays 1 stack per turn. At 10 stacks → triggers <b>Freeze</b>: enemy skips a turn. An Ice hit on a frozen target deals 1.5× damage and consumes 10 stacks. Freeze also wears off naturally as frost decays to 0.',
+    'Each turn, deals <b>1 damage per stack</b>, bypassing armor. Each stack also lowers ATK, EFX and armor absorption by 1, and every 2 stacks lower Defense by 1. Stacks scale with your EFX when applied: <span style="color:#a0c0ff;">stacks × (1 + EFX/50)</span>.<br>'
+    + 'Decays 1 stack per turn. At 10 stacks → triggers <b>Freeze</b>: the target loses 1 action next turn and takes no Frost damage while frozen. An Ice hit on a frozen target deals 1.5× damage, consumes 10 stacks and ends the Freeze. Freeze also wears off naturally as frost decays to 0.',
     '#60a0cc');
   _guideEntry(cont, '⚡ Shock',
-    'Reduces the shocked target\'s outgoing damage by <b>5% per stack</b> (max 75%). Applied by Lightning spells and abilities. Passives like Conduction add +1 shock per hit.',
+    'Reduces the shocked target\'s outgoing damage by <b>3% per stack</b>, plus 1% per stack for every 10 EFX of whoever applied it (max 75%). A quarter of the stacks fade each turn.<br>'
+    + 'Applied by Lightning spells and abilities. <b>Conduction</b> adds +1 Shock per hit and another 2% per stack.',
     '#c0c020');
   _guideEntry(cont, '⚡ Surge (Lightning)',
-    'A charged detonation. Loading spells fill the Surge meter; when it reaches the <b>threshold (default 60)</b>, Surge explodes for its stored damage.<br>'
+    'A charged detonation. Damage you deal to the target fills the Surge meter (Burn and Frost do not count). When it reaches the <b>threshold (default 60)</b>, Surge explodes for its stored damage.<br>'
     + 'Only one Surge active per target at a time. Hair Trigger lowers threshold to 50. Static Build adds +20 stored damage per turn it doesn\'t trigger.',
     '#c0c020');
   _guideEntry(cont, '🌿 Root',
-    'Each root stack adds <b>+5 bonus damage taken</b> per incoming attack (+1 per 10 EFX of the attacker).<br>'
-    + 'Rooted targets cannot dodge. Thorned Strikes passive doubles this bonus. Root stacks accumulate — they don\'t decay on their own.<br>'
-    + '<b>Root also blocks incoming effects</b> (Burn, Stun, etc.) applied to the rooted target, consuming 1 stack per effect blocked. With Overgrowth passive, blocked stacks convert to Overgrowth instead of being lost.',
+    'The attacker gains <b>+5 ATK per root stack</b> on the target (+1 more per 10 EFX of the attacker). Root <b>loses 1 stack each turn</b>.<br>'
+    + 'Thorned Strikes doubles this bonus and adds 5 more damage per stack to every hit.<br>'
+    + '<b>Root also blocks Burn and Stun</b> from hits on the rooted target, consuming 1 stack per effect blocked. With Overgrowth passive, blocked stacks convert to Overgrowth instead of being lost.',
     '#3a8a3a');
   _guideEntry(cont, '🌿 Overgrowth',
-    'Permanent root — same <b>+5 bonus damage taken per stack</b> as regular Root, but these stacks never decay and are never consumed.<br>'
+    'Permanent root — same <b>+5 ATK per stack for the attacker</b> as regular Root, but these stacks never decay and are not used up by blocking effects.<br>'
     + 'Applied by the Overgrowth passive, which converts Root stacks into Overgrowth stacks whenever Root would block an effect.',
     '#50a050');
   _guideEntry(cont, '🪨 Stone',
-    'Grants <b>+3 ATK and +2 Armor per stack</b>. Both bonuses are doubled during Stone Stance. Stacks scale with EFX when applied: <span style="color:#a0c0ff;">stacks × (1 + EFX/50)</span>. Decay slowly each turn.',
+    'Grants <b>+3 ATK and +2 Armor per stack</b>. Both bonuses are doubled during Stone Stance. Stacks scale with EFX when applied: <span style="color:#a0c0ff;">stacks × (1 + EFX/50)</span>. A quarter of the stacks fade each turn.',
     '#8a8a6a');
   _guideEntry(cont, '🫧 Foam',
-    'Reduces <b>Defense by 1.5 per stack</b>. Since Defense scales Armor gains and attenuates enemy stats, heavy Foam prevents effective blocking. At negative Defense, each enemy hit deals bonus damage equal to the deficit. Stacks scale with applier\'s EFX.',
+    'Reduces <b>Defense by 1.5 per stack</b>. Since Defense scales Armor gains and attenuates enemy stats, heavy Foam prevents effective blocking. At negative Defense, each enemy hit deals bonus damage equal to the deficit. Stacks scale with applier\'s EFX and drop by 1 each turn.',
     '#4080a0');
   _guideEntry(cont, '💨 Momentum',
-    'Each stack grants <b>+0.8 ATK</b> and <b>+2% dodge chance</b> (cap 80%). Stacks scale with EFX: <span style="color:#a0c0ff;">stacks × (1 + EFX/50)</span>. Gained on every hit landed.<br>'
+    'Each stack grants <b>+0.8 ATK</b> and <b>+2% dodge chance</b> (cap 80%). Stacks scale with EFX: <span style="color:#a0c0ff;">stacks × (1 + EFX/50)</span>. Air wizards have a 50% chance to gain 1 with each hit that deals damage.<br>'
     + 'On dodge: lose <b>25% of stacks</b> (10% with Slipstream passive). Become Wind ability prevents this decay for one dodge.',
     '#80a0c0');
 
@@ -627,31 +629,32 @@ function _libRenderMechanics(cont) {
     + '<b>Plasma:</b> Ghost Step talent grants a flat dodge chance (up to 50%).<br>'
     + 'Dodge does not protect against DoT/effect damage (burn ticks, frost ticks, etc.).');
   _guideEntry(cont, 'Phase',
-    'Full phase grants <b>100% dodge</b> for N turns. Every incoming hit is evaded — no damage, no effects. Phase is consumed one turn at a time.');
+    'Phase evades the <b>next incoming hit</b> completely: no damage, no effects. Each hit evaded uses up 1 Phase.');
 
   _guideSection(cont, 'Nature Seeds', '🌱');
   _guideEntry(cont, 'Seeds — Germination System',
-    'Seeds are planted mid-combat and bloom after a 5-turn timer. Planting the same type again adds stacks — all bloom on the original timer (timer does not reset).<br>'
-    + '<b>Damage Seed:</b> deals 30 + EFX/2 direct damage per stack when it blooms.<br>'
+    'Seeds are planted mid-combat and bloom when their timer runs out: <b>3 turns</b> for single Seed spells, 5 for World Tree. Planting the same type again adds stacks — all bloom on the original timer (timer does not reset).<br>'
+    + '<b>Damage Seed:</b> deals 30 + EFX/2 damage per stack when it blooms. Armor and Defense still reduce it.<br>'
     + '<b>Root Seed:</b> applies 3 root stacks per stack when it blooms.<br>'
-    + '<b>Healing Seed:</b> planted on <i>yourself</i> — blooms to restore <b>50 + DEF HP per stack</b> (scales with incantation level).<br>'
-    + '<b>Silence Seed:</b> planted on the enemy — blooms to <b>silence</b> them, disabling their active spellbook for 1 turn (scales with incantation level). Each cast is independent and does not merge.<br>'
-    + 'The Perennial passive replants any bloomed seed at a 4-turn timer. Deep Roots passive reduces seed timers by 1 every 3rd root applied.',
+    + '<b>Armor Seed:</b> planted on <i>yourself</i> — blooms to give <b>30 Armor per stack</b>, plus the usual Defense bonus.<br>'
+    + '<b>Silence Seed:</b> planted on the enemy — blooms to <b>silence</b> them for 1 turn. Each cast is independent and does not merge.<br>'
+    + 'Damage, Root, Armor and Silence Seeds all get stronger with incantation level.<br>'
+    + 'The Perennial passive replants 1 stack of any bloomed seed with a 3-turn timer. Deep Roots passive reduces a target\'s seed timers by 1 every 3rd time you apply Root to it. Patient Bloom adds 1 turn to every timer, but Damage, Root and Armor Seeds bloom 30% stronger and Silence lasts 1 turn longer.',
     '#50a050');
   _guideEntry(cont, '🤫 Silence',
-    'A silenced enemy cannot use abilities for the duration. Basic attacks still fire. Silence is applied by Silence Seed on bloom and decays 1 turn per round.',
+    'A silenced enemy cannot use abilities for the duration. It can still use basic attacks and items, and Gym Bosses can still charge and enrage. Silence comes from Silence Seeds and wears off 1 turn at a time. Turns from several Seeds add up.',
     '#a050a0');
 
   _guideSection(cont, 'Fire Melt', '🔩');
   _guideEntry(cont, 'Melt — Armor Destruction',
-    'Each melt point strips <b>3 Armor</b> from the target. To fully break all Armor costs <b>ceil(Armor ÷ 3)</b> melt points — any melt left over converts to <b>direct HP damage at 1:1</b>. If you can\'t break all the Armor in one hit, no HP damage is dealt — only Armor is chipped.<br>'
+    'Each melt point strips <b>3 Armor</b> from the target. To fully break all Armor costs <b>ceil(Armor ÷ 3)</b> melt points — each melt point left over deals <b>1.5 direct HP damage</b>. If you can\'t break all the Armor in one hit, no HP damage is dealt — only Armor is chipped.<br>'
     + '<b>Forge Master:</b> +30% melt points. <b>Deep Heat:</b> +EFX/5 bonus melt points; also converts 50% of stripped Armor into bonus melt. <b>Meltdown</b> legendary: when Armor fully breaks, gain bonus melt equal to its peak value.',
     '#c06030');
 
   _guideSection(cont, 'Incantations', '✦');
   _guideEntry(cont, 'Spell Upgrades',
     'Incantations upgrade individual spells. Each level boosts one stat (e.g. burn stacks, damage, root chance) by a base amount that decays slightly with each additional level.<br>'
-    + 'Formula: <span style="color:#a0c0ff;">+baseScale × decay^(level−2)</span> per upgrade beyond lv1. Hover any spell in the element tabs to see its scaling.');
+    + 'Formula: <span style="color:#a0c0ff;">+baseScale × decay^(level−2)</span> per upgrade beyond lv1. Tap the i on a spell in the element tabs to see its effects.');
 }
 
 function _libRenderCombat(cont) {
@@ -734,10 +737,10 @@ function _libPassiveRow(passive, revealed) {
 
   if (revealed) {
     const legBadge = passive.legendary
-      ? `<span style="font-size:.44rem;color:#c8a060;border:1px solid #c8a060;border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;">Legendary</span>`
+      ? `<span style="font-size:.62rem;color:#c8a060;border:1px solid #c8a060;border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;">Legendary</span>`
       : '';
     const infoHint = passive.detail
-      ? `<span style="font-size:.44rem;color:#4a6a8a;margin-left:.3rem;">ℹ</span>`
+      ? `<span style="font-size:.62rem;color:#688bae;margin-left:.3rem;">ℹ</span>`
       : '';
     row.innerHTML = `
       <span style="flex-shrink:0;display:flex;align-items:center;">${passiveIconSVG(passive, 20)}</span>
@@ -746,7 +749,7 @@ function _libPassiveRow(passive, revealed) {
           <span style="font-size:.68rem;color:#f0f0f8;font-family:'Cinzel',serif;">${passive.title}${infoHint}</span>
           ${legBadge}
         </div>
-        <div style="font-size:.6rem;color:#5a5a5a;line-height:1.5;white-space:normal;">${passive.desc || ''}</div>
+        <div style="font-size:.66rem;color:#848484;line-height:1.5;white-space:normal;">${passive.desc || ''}</div>
       </div>`;
     _libTip(row, () => _libPassiveFormulaHtml(passive));
   } else {
@@ -754,8 +757,8 @@ function _libPassiveRow(passive, revealed) {
     row.innerHTML = `
       <span style="font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);">⬛</span>
       <div>
-        <div style="font-size:.68rem;color:#252525;font-family:'Cinzel',serif;letter-spacing:.06em;">?????? ??????</div>
-        <div style="font-size:.58rem;color:#1e1e1e;margin-top:.15rem;">Undiscovered</div>
+        <div style="font-size:.68rem;color:#7c7c7c;font-family:'Cinzel',serif;letter-spacing:.06em;">?????? ??????</div>
+        <div style="font-size:.66rem;color:#7b7b7b;margin-top:.15rem;">Undiscovered</div>
       </div>`;
   }
   return row;

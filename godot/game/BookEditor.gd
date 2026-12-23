@@ -104,6 +104,7 @@ func showBookEditor():
 func closeBookEditor():
 	document.getElementById("book-editor-overlay").style.display = "none"
 	_beMoveItem = null
+	RunSave.saveRun()
 
 # ── Render dispatcher ────────────────────────────────────────────────────────
 func _beRender():
@@ -124,11 +125,11 @@ func _beRenderTabs():
 		var btn = document.createElement("button")
 		var active = JS.eq(i, _beTab)
 		btn.style.cssText = JS.join([
-			"flex:1;min-width:0;padding:.3rem .35rem;font-family:'Cinzel',serif;font-size:.58rem;",
+			"flex:1;min-width:0;padding:.3rem .35rem;font-family:'Cinzel',serif;font-size:.66rem;",
 			"letter-spacing:.04em;cursor:pointer;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
 			"border:1px solid " + ("#c8a060" if active else "#2a2420") + ";",
 			"background:" + ("#1a1208" if active else "#0a0906") + ";",
-			"color:" + ("#c8a060" if active else "#555") + ";",
+			"color:" + ("#c8a060" if active else "#838383") + ";",
 		], "")
 		btn.textContent = JS.s(_bookEmoji(b)) + " " + JS.s(b.get("name"))
 		var _fn5 = func():
@@ -157,7 +158,7 @@ func _beRenderBrowse():
 			var _fn6 = func():
 				_beMoveItem = {"kind": "spell", "id": sp.id, "spellObj": sp, "srcBookIdx": _beTab}
 				_beRender()
-			cont.appendChild(_beItemRow(JS.s(sp.get("emoji")) + " " + JS.s(sp.get("name")), JS.or_(sp.get("desc"), ""), _fn6))
+			cont.appendChild(_beItemRow(JS.s(sp.get("emoji")) + " " + JS.s(sp.get("name")), JS.or_(sp.get("desc"), ""), _fn6, UI.makeSpellInfoBtn(sp)))
 	# Passives — global (not per-book)
 	if JS.eq(_beTab, 0):
 		var globalPassives = JS.or_(State.player.get("passives"), [])
@@ -176,7 +177,7 @@ func _beRenderBrowse():
 				nameEl.style.cssText = "font-size:.7rem;color:#c8a060;font-family:'Cinzel',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
 				nameEl.textContent = (JS.s(def.get("emoji")) + " " + JS.s(def.title) if JS.t(def) else pid)
 				var descEl = document.createElement("div")
-				descEl.style.cssText = "font-size:.58rem;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+				descEl.style.cssText = "font-size:.66rem;color:#838383;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
 				descEl.textContent = (JS.or_(def.get("desc"), "") if JS.t(def) else "")
 				info.appendChild(nameEl)
 				info.appendChild(descEl)
@@ -194,7 +195,7 @@ func _beRenderPickDest():
 	var backRow = document.createElement("div")
 	backRow.style.cssText = "display:flex;align-items:center;gap:.5rem;margin-bottom:.7rem;"
 	var backBtn = document.createElement("button")
-	backBtn.style.cssText = "background:#0a0806;border:1px solid #2a2420;color:#888;padding:.2rem .55rem;font-size:.62rem;cursor:pointer;border-radius:3px;white-space:nowrap;"
+	backBtn.style.cssText = "background:#0a0806;border:1px solid #2a2420;color:#888;padding:.2rem .55rem;font-size:.67rem;cursor:pointer;border-radius:3px;white-space:nowrap;"
 	backBtn.textContent = "← Back"
 	var _fn7 = func():
 		_beMoveItem = null
@@ -239,7 +240,7 @@ func _beRenderPickDest():
 			var hintId = "be-swap-hint-" + JS.s(idx)
 			var bookBtn = document.createElement("button")
 			bookBtn.className = "boo-spell-btn"
-			bookBtn.innerHTML = "<span>" + JS.s(_bookEmoji(b)) + " " + JS.s(b.get("name")) + "</span><span class=\"boo-remove-hint\" style=\"color:#8a6a20;\" id=\"" + hintId + "\">Full — swap ▾</span>"
+			bookBtn.innerHTML = "<span>" + JS.s(_bookEmoji(b)) + " " + JS.s(b.get("name")) + "</span><span class=\"boo-remove-hint\" style=\"color:#aa842b;\" id=\"" + hintId + "\">Full — swap ▾</span>"
 			var swapList = document.createElement("div")
 			swapList.style.cssText = "display:none;flex-direction:column;gap:.25rem;padding:.25rem 0 0 .7rem;"
 			# Swap targets (spells only — passives are global)
@@ -247,7 +248,7 @@ func _beRenderPickDest():
 			for sw in JS.iter(swapItems):
 				var swBtn = document.createElement("button")
 				swBtn.className = "boo-spell-btn"
-				swBtn.style.cssText = "font-size:.66rem;border-color:#1a1a1a;"
+				swBtn.style.cssText = "font-size:.68rem;border-color:#1a1a1a;"
 				swBtn.innerHTML = "<span>" + JS.s(sw.get("label")) + "</span><span class=\"boo-remove-hint\" style=\"color:#6a8a9a;\">Swap</span>"
 				var _fn10 = func():
 					_beDoSwap(idx, JS.indexOf(b.get("spells"), sw.get("ref")))
@@ -307,17 +308,17 @@ func _beDoSwap(destBookIdx = null, destItemIdx = null):
 # ── DOM helpers ───────────────────────────────────────────────────────────────
 func _beSectionHdr(text = null):
 	var d = document.createElement("div")
-	d.style.cssText = "font-size:.58rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.6rem 0 .25rem;"
+	d.style.cssText = "font-size:.66rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.6rem 0 .25rem;"
 	d.textContent = text
 	return d
 
 func _beEmpty(text = null):
 	var d = document.createElement("div")
-	d.style.cssText = "font-size:.68rem;color:#3a3a3a;padding:.2rem 0 .4rem;"
+	d.style.cssText = "font-size:.68rem;color:#7e7e7e;padding:.2rem 0 .4rem;"
 	d.textContent = text
 	return d
 
-func _beItemRow(name_ = null, desc = null, onMove = null):
+func _beItemRow(name_ = null, desc = null, onMove = null, infoBtn = null):
 	var row = document.createElement("div")
 	row.style.cssText = "display:flex;align-items:center;gap:.4rem;padding:.3rem .45rem;background:#0d0b09;border:1px solid #1a1512;border-radius:4px;margin-bottom:.2rem;"
 	var info = document.createElement("div")
@@ -326,14 +327,16 @@ func _beItemRow(name_ = null, desc = null, onMove = null):
 	nameEl.style.cssText = "font-size:.7rem;color:#c8a060;font-family:'Cinzel',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
 	nameEl.textContent = name_
 	var descEl = document.createElement("div")
-	descEl.style.cssText = "font-size:.58rem;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
+	descEl.style.cssText = "font-size:.66rem;color:#838383;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
 	descEl.textContent = desc
 	info.appendChild(nameEl)
 	info.appendChild(descEl)
 	var btn = document.createElement("button")
-	btn.style.cssText = "flex:0 0 auto;background:#0a0806;border:1px solid #2a2010;color:#8a6a40;padding:.18rem .5rem;font-size:.58rem;cursor:pointer;border-radius:3px;white-space:nowrap;"
+	btn.style.cssText = "flex:0 0 auto;background:#0a0806;border:1px solid #2a2010;color:#aa834f;padding:.18rem .5rem;font-size:.66rem;cursor:pointer;border-radius:3px;white-space:nowrap;"
 	btn.textContent = "Move →"
 	btn.onclick = onMove
 	row.appendChild(info)
+	if JS.t(infoBtn):
+		row.appendChild(infoBtn)
 	row.appendChild(btn)
 	return row

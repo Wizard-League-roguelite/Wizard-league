@@ -153,8 +153,8 @@ func enemyPower():
 
 func burnDmgPerStack(side = null, sourceEFX = null):
 	var legendary = ((JS.eq(side, "player") and Main.hasPassive("fire_roaring_heat")) or (JS.eq(side, "enemy") and Main.enemyHasPassive("fire_roaring_heat")))
-	# _talentBurnDmg: flat bonus burn damage/stack when enemy is burning (player applied it)
-	var talentBonus = (JS.or_(State.player.get("_talentBurnDmg"), 0) if JS.eq(side, "enemy") else 0)
+	# _talentBurnDmg: flat bonus burn damage/stack on burns the player applied (side = who applied it)
+	var talentBonus = (JS.or_(State.player.get("_talentBurnDmg"), 0) if JS.eq(side, "player") else 0)
 	var base = (1.5 if legendary else 1.0)
 	return (base + ((JS.or_(sourceEFX, 0)) / 100.0)) + talentBonus
 
@@ -215,6 +215,15 @@ func armorReductionFor(side = null):
 # ── Fissure check (Earth pierce) ─────────────────────────────────────────────
 func isEarthFissure(attackerSide = null, pkg = null):
 	return (JS.eq(pkg.get("abilityElement"), "Earth") and ((JS.eq(attackerSide, "player") and Main.hasPassive("earth_fissure")) or (JS.eq(attackerSide, "enemy") and Main.enemyHasPassive("earth_fissure"))))
+
+# ── Shock ─────────────────────────────────────────────────────────────────────
+# Fraction taken off the shocked side's outgoing damage: 3% per stack, +1% per 10 EFX
+# of whoever applied it, +2% if they have Conduction. Capped at 75%.
+func shockReductionFor(shockedSide = null, stacks = null):
+	var casterSide = ("enemy" if JS.eq(shockedSide, "player") else "player")
+	var hasConduction = (Main.hasPassive("lightning_conduction") if casterSide == "player" else Main.enemyHasPassive("lightning_conduction"))
+	var pctPerStack = ((3 + (effectPowerFor(casterSide) / 10.0)) / 100.0) + (0.02 if hasConduction else 0)
+	return clamp_(stacks * pctPerStack, 0, 0.75)
 
 # ── Dodge / Phase ─────────────────────────────────────────────────────────────
 func dodgeChanceFor(side = null):
@@ -291,14 +300,14 @@ func gymBossDisplayHP():
 	var _bnFlat = ((State.battleNumber - 3) * 13 if State.battleNumber > 3 else 0)
 	var _bnBase = (1.2 if State.battleNumber > 3 else 1.0)
 	var _bnMult = _bnBase + ((_bnRaw * 0.09) + pow(_bnRaw / 12.0, 2) if _bnRaw > 0 else 0)
-	return JS.round(((zoneHP * _bnMult) + _bnFlat) * 0.77)
+	return JS.round((((zoneHP * _bnMult) + _bnFlat) * 0.77) * Staffs.enemyHPMult({"name": g.get("name"), "isGym": true}))
 
 # Actual in-battle phase-1 dmg (zone scaled + 0.80 mult - 5 flat)
 func gymBossDisplayDmg():
 	var g = Encounters.currentGymDef()
 	if not JS.t(g):
 		return 30
-	return max(1, JS.round(JS.round(g.get("baseDmg") * (1 + (State.currentGymIdx * 0.22))) * 0.8) - 5)
+	return max(1, JS.round((JS.round(g.get("baseDmg") * (1 + (State.currentGymIdx * 0.22))) * Staffs.enemyDmgMult({"name": g.get("name"), "isGym": true})) * 0.8) - 5)
 
 # Gym card shows up as an option once the zone has run 7 battles
 func gymShouldAppear():

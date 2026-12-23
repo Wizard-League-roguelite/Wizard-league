@@ -6,6 +6,9 @@ extends RefCounted
 var doc
 var seq := 0
 static var _radial_cache: Dictionary = {}
+# Textures used by page elements. They stay on screen without being redrawn, so these are never
+# dropped; an element whose texture is freed turns white.
+static var _radial_kept: Dictionary = {}
 
 func _init(doc_) -> void:
 	doc = doc_
@@ -81,8 +84,15 @@ func paint_tree(n: DomNode, parent_rid: RID, order: int, force: bool, parent_z: 
 	RenderingServer.canvas_item_set_modulate(n.rid, mod)
 	var clip: bool = s.clip
 	RenderingServer.canvas_item_set_clip(n.rid, clip)
-	if clip: RenderingServer.canvas_item_set_custom_rect(n.rid, true, Rect2(0, 0, n.lw, n.lh))
-	else: RenderingServer.canvas_item_set_custom_rect(n.rid, false)
+	if clip:
+		RenderingServer.canvas_item_set_custom_rect(n.rid, true, Rect2(0, 0, n.lw, n.lh))
+		n.custom_rect = true
+	elif n.custom_rect:
+		# Godot forgets the item's real bounds here and only works them out again after a redraw.
+		# Without one it hides the item as soon as its top left corner scrolls out of view.
+		RenderingServer.canvas_item_set_custom_rect(n.rid, false)
+		n.custom_rect = false
+		n.paint_dirty = true
 	if force or n.paint_dirty:
 		n.paint_dirty = false
 		RenderingServer.canvas_item_clear(n.rid)
@@ -387,7 +397,7 @@ static func draw_gradient(rid: RID, g: Dictionary, rect: Rect2, pts: PackedVecto
 		else:
 			rx = dx * 1.41421; ry = dy * 1.41421
 		var stops2 := CssValue.resolve_stops(g.stops, rx)
-		var tex2 := radial_texture(stops2)
+		var tex2 := radial_texture(stops2, true)
 		for p in pts:
 			var u := 0.5 + (p.x - c.x) / (2.0 * maxf(rx, 0.001))
 			var v := 0.5 + (p.y - c.y) / (2.0 * maxf(ry, 0.001))
@@ -395,10 +405,11 @@ static func draw_gradient(rid: RID, g: Dictionary, rect: Rect2, pts: PackedVecto
 		RenderingServer.canvas_item_add_polygon(rid, pts, white, uvs, tex2.get_rid())
 
 # square texture with a radial ramp (centre → edge)
-static func radial_texture(stops: Array) -> Texture2D:
+static func radial_texture(stops: Array, keep := false) -> Texture2D:
 	var key := ""
 	for st in stops: key += "%.4f:%s;" % [st[0], (st[1] as Color).to_html(true)]
-	var hit = _radial_cache.get(key)
+	var cache := _radial_kept if keep else _radial_cache
+	var hit = cache.get(key)
 	if hit != null: return hit
 	var grad := Gradient.new()
 	var offs := PackedFloat32Array(); var cols := PackedColorArray()
@@ -412,8 +423,8 @@ static func radial_texture(stops: Array) -> Texture2D:
 	tex.fill_from = Vector2(0.5, 0.5)
 	tex.fill_to = Vector2(1.0, 0.5)
 	tex.gradient = grad
-	if _radial_cache.size() > 400: _radial_cache.clear()
-	_radial_cache[key] = tex
+	if not keep and cache.size() > 400: cache.clear()
+	cache[key] = tex
 	return tex
 
 func _draw_scrollbar(n: DomNode, order: int) -> void:

@@ -1,5 +1,12 @@
 // Textual fixes applied to the JavaScript before conversion.
 // Each entry: [find, replace, replaceAll?]
+const fs = require('fs'), path = require('path');
+// Source of one top-level function, from its first line to the closing brace
+function src(file, first) {
+  const s = fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'), i = s.indexOf(first);
+  return s.slice(i, s.indexOf('\n}\n', i) + 3);
+}
+
 module.exports = {
   'js/data/spells.js': [
     // Getter was lost anyway when spells are copied with {...def}; a plain value behaves identically.
@@ -34,9 +41,6 @@ module.exports = {
     if (window._metaBySlot) delete window._metaBySlot[slot];
     showSaveSelect();
   });`],
-    // BUG FIX: `isDeck` was never defined, so the sandbox deck picker threw a ReferenceError.
-    [`(isDeck ? '⚡ Generic Deck' : '⚡ Generic')`, `'⚡ Generic Deck'`],
-    [`(cat.element || '') + (isDeck ? ' Deck' : ' Book')`, `(cat.element || '') + ' Deck'`],
   ],
   'js/rendering/sprites.js': [
     // per-pixel sprite loop → cached texture (same pixels, far fewer script calls per frame)
@@ -70,5 +74,11 @@ module.exports = {
     [`location.hostname === 'localhost' || location.hostname === '127.0.0.1'`, `JS_isLocalBuild()`],
     [`fetch(_ANALYTICS_URL, {`, `JS_fetch(_ANALYTICS_URL, {`],
     [`}).catch(() => {}); // ignore network errors`, `});`],
+  ],
+  'js/audio/cutsceneAudio.js': [
+    // No Web Audio in Godot: the clips play through JSAudio.
+    [`_csaCtx = _csaContext();`, `_csaCtx = null;`],
+    [src('js/audio/cutsceneAudio.js', 'function _csaContext() {'), ``],
+    [src('js/audio/cutsceneAudio.js', 'function _csaLoad(name) {'), `function _csaLoad(name) {}\n`],
   ],
 };

@@ -139,16 +139,16 @@
     </div>
 
     <div class="cfg-section">
-      <div class="cfg-label">Artifact</div>
+      <div class="cfg-label">Staff Part</div>
       <div class="cfg-row">
-        <select class="cfg-input" id="art-select" onchange="simCfg.artifactId=this.value||null; _updateArtifactDesc()">
+        <select class="cfg-input" id="part-select" onchange="simCfg.partId=this.value||null; _updatePartDesc()">
           <option value="">None</option>
         </select>
-        <select class="cfg-input" id="art-star" onchange="simCfg.artifactStar=+this.value; _updateArtifactDesc()">
-          <option value="0">★ 0</option><option value="1">★ 1</option><option value="2">★ 2</option><option value="3">★ 3</option>
+        <select class="cfg-input" id="part-level" onchange="simCfg.partLevel=+this.value; _updatePartDesc()">
+          <option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option>
         </select>
       </div>
-      <div id="art-desc" style="font-size:.65rem;color:#7a6a3a;margin-top:.25rem;line-height:1.4;min-height:1em;"></div>
+      <div id="part-desc" style="font-size:.65rem;color:#7a6a3a;margin-top:.25rem;line-height:1.4;min-height:1em;"></div>
     </div>
 
     <div class="cfg-section">
@@ -561,6 +561,7 @@ function _simEnterShop() {
 <script src="../js/data/incantations.js"></script>
 <script src="../js/data/items.js"></script>
 <script src="../js/data/artifacts.js"></script>
+<script src="../js/data/staffs.js"></script>
 <script src="../js/data/spellbooks.js"></script>
 <script src="../js/data/talents.js"></script>
 <script src="../js/data/encounters.js"></script>
@@ -674,8 +675,8 @@ function _saveSim(cfg, stats, sampleLog) {
   const entry = {
     id:   Date.now(),
     date: new Date().toLocaleString(),
-    cfg:  { element: cfg.element, strategy: cfg.strategy, artifactId: cfg.artifactId,
-            artifactStar: cfg.artifactStar, nRuns: cfg.nRuns,
+    cfg:  { element: cfg.element, strategy: cfg.strategy, partId: cfg.partId,
+            partLevel: cfg.partLevel, nRuns: cfg.nRuns,
             startPassiveId: cfg.startPassiveId, startSpellId: cfg.startSpellId,
             talents: cfg.talents },
     stats: { winRate: stats.winRate, wins: stats.wins, n: stats.n,
@@ -707,8 +708,8 @@ function _loadHistory() {
 function _autoExport(cfg, stats, sampleLog) {
   const payload = {
     date:     new Date().toISOString(),
-    cfg:      { element: cfg.element, strategy: cfg.strategy, artifactId: cfg.artifactId,
-                artifactStar: cfg.artifactStar, nRuns: cfg.nRuns,
+    cfg:      { element: cfg.element, strategy: cfg.strategy, partId: cfg.partId,
+                partLevel: cfg.partLevel, nRuns: cfg.nRuns,
                 startPassiveId: cfg.startPassiveId, startSpellId: cfg.startSpellId,
                 talents: cfg.talents },
     stats:    { winRate: stats.winRate, wins: stats.wins, n: stats.n,
@@ -731,7 +732,7 @@ function _autoExport(cfg, stats, sampleLog) {
 }
 
 function _cfgLabel(cfg) {
-  const art = cfg.artifactId ? ` · ★${cfg.artifactStar} ${cfg.artifactId}` : '';
+  const art = cfg.partId ? ` · ${cfg.partId} Lv${cfg.partLevel}` : '';
   const sp  = cfg.startSpellId   ? ` · ${cfg.startSpellId}`   : '';
   const pa  = cfg.startPassiveId ? ` · ${cfg.startPassiveId}` : '';
   return `${cfg.element} · ${cfg.strategy} · ${cfg.nRuns} runs${art}${sp}${pa}`;
@@ -862,8 +863,8 @@ const simCfg = {
   element:          'Fire',
   selectedElements: ['Fire'],
   strategy:     'smart',
-  artifactId:   null,
-  artifactStar: 0,
+  partId:       null,
+  partLevel:    1,
   talents:      {},
   nRuns:        50,
   startPassiveId: null,  // null = random
@@ -1433,17 +1434,19 @@ function simInitRun(cfg) {
 
   // Write sim meta to mock localStorage
   const mockMeta = {
-    artifacts: [],
+    staffParts: {}, staffSlots: { old: [null, null, null, null, null] }, staffId: 'old', staffs: [],
+    unseenParts: [], planted: 0, treeAge: 0, grudges: {},
     totalRuns: 0, bestLevel: 0, gymsBeaten: 0,
-    runHistory: [], unseenArtifacts: [], unseenBookIds: [],
+    runHistory: [], unseenBookIds: [],
     ownedBookIds: Object.keys(typeof SPELLBOOK_CATALOGUE !== 'undefined' ? SPELLBOOK_CATALOGUE : {}).slice(0, 3),
     bookUpgradeLevels: {},
-    activeArtifactId: cfg.artifactId || null,
     talents: cfg.talents || {},
     phos: 0, phosTotal: 0, seenThroneRoom: true,
   };
-  if (cfg.artifactId) {
-    mockMeta.artifacts = [{ id: cfg.artifactId, star: cfg.artifactStar || 0, roomsUsed: 0 }];
+  if (cfg.partId) {
+    // The chosen part goes in the first component of its color
+    mockMeta.staffParts[cfg.partId] = cfg.partLevel || 1;
+    mockMeta.staffSlots.old[STAFF_LAYOUTS.old.slots.indexOf(STAFF_PARTS[cfg.partId].color)] = cfg.partId;
   }
   _mockStorage['elemental_meta_v1_slot0'] = JSON.stringify(mockMeta);
 
@@ -1470,8 +1473,8 @@ function simInitRun(cfg) {
     revives: 0, bonusActions: 0,
     basicUpgrade: 0, basicDmgMult: 1.0,
     _hasteStart: false, _blockStart: 0, _extraStartSpell: false, _rerolls: 0,
-    _rhythmStar: -1, _quickHandsStar: -1, _gritHealOnRevive: 0, _healBonus: 0,
-    basicDmgFlat: 0, _bannerStar: -1, _activeBookAura: null,
+    _healBonus: 0,
+    basicDmgFlat: 0, _staff: null, _activeBookAura: null,
     _talentReviveBonus: 0, _goldBonus: 0,
     _talentBurnDmg: 0, _talentBurnStart: 0, _talentFireDmgMult: 1.0,
     _talentFoamStart: 0, _talentWaterDmgMult: 1.0,
@@ -1529,9 +1532,9 @@ function simInitRun(cfg) {
   initGymRoster();
   initZoneSpecial();
   applyCharacterBuff();
-  applyArtifactBonuses();
   applyMistModifiers();
   applyTalentBonuses();
+  startRunStaff();
   // Archetype goal starts null — updated reactively as spells are taken
   _simRunArchetypeGoal = null;
   initSpellbooksForRun();
@@ -3713,31 +3716,19 @@ function _rebuildElementDropdowns() {
 // Load history on page start
 _renderHistory();
 
-// Artifact dropdown
-function _updateArtifactDesc() {
-  const sel     = _origGetById('art-select');
-  const starSel = _origGetById('art-star');
-  const descEl  = _origGetById('art-desc');
-  if (!descEl || typeof ARTIFACT_CATALOGUE === 'undefined') return;
-  const id  = sel ? sel.value : '';
-  const def = id ? ARTIFACT_CATALOGUE[id] : null;
-  if (!def) { descEl.textContent = ''; return; }
-  const star = starSel ? +starSel.value : 0;
-  const desc = Array.isArray(def.desc) ? def.desc[star] : (def.desc || '');
-  descEl.textContent = desc + (def.flavor ? '  —  ' + def.flavor : '');
+// Staff part dropdown
+function _updatePartDesc() {
+  const id = _origGetById('part-select').value;
+  _origGetById('part-desc').textContent = id ? partText(id, +_origGetById('part-level').value) : '';
 }
 
 (function() {
-  const sel = _origGetById('art-select');
-  if (!sel || typeof ARTIFACT_CATALOGUE === 'undefined') return;
-  Object.entries(ARTIFACT_CATALOGUE).forEach(([id, def]) => {
+  const sel = _origGetById('part-select');
+  STAFF_PART_IDS.forEach(id => {
     const opt = document.createElement('option');
     opt.value = id;
-    opt.textContent = (def.emoji || '') + ' ' + (def.name || id);
-    // title shows all 4 star levels
-    if (Array.isArray(def.desc)) {
-      opt.title = def.desc.map((d,i) => `★${i}: ${d}`).join('\n') + (def.flavor ? '\n' + def.flavor : '');
-    }
+    opt.textContent = STAFF_PARTS[id].name + ' (' + STAFF_PARTS[id].color + ')';
+    opt.title = [1, 2, 3].map(l => `Level ${l}: ${partText(id, l)}`).join('\n');
     sel.appendChild(opt);
   });
 })();

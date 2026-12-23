@@ -97,36 +97,16 @@ func _bloomSeed(targetSide = null, seed_ = null, enemyIdx = null, opts = null):
 			Helpers.applyRoot("player", "enemy", totalRoot)
 			UI.log_(label + " — " + JS.s(totalRoot) + " Root!", "player")
 		"silence":
-			# Silences N random player spells, prioritizing the active book
-			var baseCount = 4 + floori(Incantations._incantationBonus(il, 1, 1.0))
-			var count = max(1, floori(baseCount * powerMult))
-			var books = JS.or_(State.player.get("spellbooks"), [])
-			var activeIdx = JS.or_(State.player.get("activeBookIdx"), 0)
-			var activeSpells = JS.or_((JS.or_(JS.idx(books, activeIdx), {})).get("spells"), [])
-			var otherSpells = []
-			var _arr1 = JS.iter(books)
-			for i in range(len(_arr1)):
-				var b = _arr1[i]
-				if i != activeIdx:
-					for sp in JS.iter(JS.or_(b.get("spells"), [])):
-						otherSpells.append(sp)
-			var shuffActive = JS.sort(JS.arr(activeSpells), func(): return JS.random() - 0.5)
-			var shuffOther = JS.sort(JS.arr(otherSpells), func(): return JS.random() - 0.5)
-			var targets = []
-			while (len(targets) < count and len(shuffActive) > 0):
-				targets.append(shuffActive.pop_front())
-			while (len(targets) < count and len(shuffOther) > 0):
-				targets.append(shuffOther.pop_front())
-			for sp in JS.iter(targets):
-				sp.currentCD = max(JS.or_(sp.get("currentCD"), 0), 2)
-			var names = JS.join(JS.arr(targets).map(func(sp = null): return JS.or_(sp.get("name"), sp.get("id"))), ", ")
-			UI.log_("🤫 " + label + " — " + JS.s(count) + " spell" + ("s" if count != 1 else "") + " silenced: " + (JS.or_(names, "none")) + "!", "player")
-			# Patient Bloom: spill 2 extra silences into inactive books
-			if (patientMult > 1 and len(shuffOther) > 0):
-				var extra = JS.slice(shuffOther, 0, 2)
-				for sp in JS.iter(extra):
-					sp.currentCD = max(JS.or_(sp.get("currentCD"), 0), 2)
-				UI.log_("🌾🤫 Patient Bloom spill: " + JS.join(JS.arr(extra).map(func(sp = null): return JS.or_(sp.get("name"), sp.get("id"))), ", ") + " also silenced!", "status")
+			# Silences the enemy: no abilities, basic attacks only. Used up in startRound
+			# once the enemy's turn has been planned, so every turn counts in full.
+			var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
+			if (JS.t(e) and JS.t(e.get("alive"))):
+				var baseTurns = 1 + floori(Incantations._incantationBonus(il, 1, 1.0))
+				var turns = max(1, floori(baseTurns * powerMult))
+				if Main.hasPassive("nature_patient_bloom"):
+					turns += 1
+				e._silenced = (JS.or_(e.get("_silenced"), 0)) + turns
+				UI.log_(label + " — " + JS.s(e.get("name")) + " silenced for " + JS.s(turns) + " turn" + ("s" if turns > 1 else "") + "!", "player")
 		"armor":
 			var perStack = floori((30 + Incantations._incantationBonus(il, 8, 0.95)) * patientMult)
 			var totalArmor = floori((perStack * seed_.get("stacks")) * powerMult)
@@ -199,9 +179,9 @@ func _checkVerdantPatience():
 # Called each round after _checkVerdantPatience. Decrements timers and blooms.
 func _tickSeeds():
 	# Enemy seeds
-	var _arr2 = JS.iter(State.combat.get("enemies"))
-	for i in range(len(_arr2)):
-		var e = _arr2[i]
+	var _arr1 = JS.iter(State.combat.get("enemies"))
+	for i in range(len(_arr1)):
+		var e = _arr1[i]
 		if ((not JS.t(e.get("alive")) or not JS.t(e.get("status").get("seeds"))) or not JS.t(len(e.get("status").get("seeds")))):
 			continue
 		for s in JS.iter(e.get("status").get("seeds")):
@@ -220,10 +200,6 @@ func _tickSeeds():
 		for seed_ in JS.iter(toBloom):
 			if not JS.t(State.combat.get("over")):
 				_bloomSeed("player", seed_)
-	# Decay enemy silence counter
-	for e in JS.iter(State.combat.get("enemies")):
-		if (JS.or_(e.get("_silenced"), 0)) > 0:
-			e._silenced -= 1
 
 # ─── ACCELERATE ──────────────────────────────────────────────────────────────
 # Reduce ALL active Seed timers by `amount`. If any reach 0, bloom immediately.
@@ -231,9 +207,9 @@ func _accelerateSeeds(amount = null):
 	amount = [amount]
 	amount[0] = JS.or_(amount[0], 1)
 	var prevActive = State.combat.get("activeEnemyIdx")
-	var _arr3 = JS.iter(State.combat.get("enemies"))
-	for i in range(len(_arr3)):
-		var e = _arr3[i]
+	var _arr2 = JS.iter(State.combat.get("enemies"))
+	for i in range(len(_arr2)):
+		var e = _arr2[i]
 		if ((not JS.t(e.get("alive")) or not JS.t(e.get("status").get("seeds"))) or not JS.t(len(e.get("status").get("seeds")))):
 			continue
 		for s in JS.iter(e.get("status").get("seeds")):
@@ -294,8 +270,8 @@ func _seedStatusSummary(seeds = null):
 			groups[k] = {"stacks": 0, "minTimer": s.get("timer")}
 		JS.idx(groups, k).stacks += s.get("stacks")
 		JS.idx(groups, k).minTimer = min(JS.idx(groups, k).get("minTimer"), s.get("timer"))
-	var _fn4 = func(_p0 = null):
+	var _fn3 = func(_p0 = null):
 		var t = JS.idx(_p0, 0)
 		var g = JS.idx(_p0, 1)
 		return JS.s(_seedLabel(t)) + "×" + JS.s(g.get("stacks")) + "(" + JS.s(g.get("minTimer")) + "t)"
-	return JS.join(JS.arr(JS.entries(groups)).map(_fn4), " ")
+	return JS.join(JS.arr(JS.entries(groups)).map(_fn3), " ")

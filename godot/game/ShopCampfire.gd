@@ -95,18 +95,29 @@ func enterCampfire():
 			var btn = document.createElement("button")
 			btn.className = "prog-choice-btn"
 			btn.innerHTML = "<div class=\"pc-tag\">" + JS.s(opt.get("tag")) + "</div><div class=\"pc-name\">" + JS.s(opt.get("emoji")) + " " + JS.s(opt.get("label")) + "</div><div class=\"pc-desc\">" + JS.s(opt.get("desc")) + "</div>"
-			var _fn7 = func():
+			var _fn9 = func():
 				JS.callm(opt, "apply", [])
 				if JS.t(descEl):
 					descEl.textContent = ""
 				cont.innerHTML = ""
+				if Staffs.staffIs("old"):
+					var swapBtn = document.createElement("button")
+					swapBtn.className = "btn-main camp-staff-btn"
+					swapBtn.style.width = "220px"
+					swapBtn.textContent = "Swap a Staff Part"
+					var _fn8 = func():
+						var _fn7 = func():
+							swapBtn.remove()
+						return StaffWorkshop.showStaffSwap(_fn7)
+					swapBtn.onclick = _fn8
+					cont.appendChild(swapBtn)
 				var leaveBtn = document.createElement("button")
 				leaveBtn.className = "btn-main"
 				leaveBtn.style.width = "220px"
 				leaveBtn.textContent = "Continue"
 				leaveBtn.onclick = leaveCampfire
 				cont.appendChild(leaveBtn)
-			btn.onclick = _fn7
+			btn.onclick = _fn9
 			cont.appendChild(btn)
 	UI.showScreen("campfire-screen")
 	JS.setTimeout(func(): return Animations.startCampfireScene(""), 0)
@@ -120,19 +131,19 @@ func _generateShopStock():
 	var m = JS.or_(State.player.get("_mistShopPriceMult"), 1.0)
 	var c = func(n = null): return ceili(n * m)
 	# ── Category pools ──────────────────────────────────────────────────────
-	var _fn8 = func():
-		Spells.addItem("health_potion")
-	var _fn9 = func():
-		Spells.addItem("mana_crystal")
 	var _fn10 = func():
-		Spells.addItem("dmg_booster")
+		Spells.addItem("health_potion")
 	var _fn11 = func():
-		Spells.addItem("efx_crystal")
+		Spells.addItem("mana_crystal")
 	var _fn12 = func():
-		Spells.addItem("def_crystal")
+		Spells.addItem("dmg_booster")
 	var _fn13 = func():
-		Spells.addItem("basic_dispel")
+		Spells.addItem("efx_crystal")
 	var _fn14 = func():
+		Spells.addItem("def_crystal")
+	var _fn15 = func():
+		Spells.addItem("basic_dispel")
+	var _fn16 = func():
 		Spells.addItem("strong_dispel")
 	var itemPool = [
 		{
@@ -142,7 +153,7 @@ func _generateShopStock():
 			"tag": "Consumable",
 			"desc": "Restore 40% HP during battle.",
 			"cost": c.call(50),
-			"buy": _fn8,
+			"buy": _fn10,
 		},
 		{
 			"id": "s_pp",
@@ -151,7 +162,7 @@ func _generateShopStock():
 			"tag": "Consumable",
 			"desc": "Restore all spell PP during battle.",
 			"cost": c.call(50),
-			"buy": _fn9,
+			"buy": _fn11,
 		},
 		{
 			"id": "s_dmg",
@@ -160,7 +171,7 @@ func _generateShopStock():
 			"tag": "Consumable",
 			"desc": "+20 damage this battle.",
 			"cost": c.call(50),
-			"buy": _fn10,
+			"buy": _fn12,
 		},
 		{
 			"id": "s_efx",
@@ -169,7 +180,7 @@ func _generateShopStock():
 			"tag": "Consumable",
 			"desc": "+20 Effect Power this battle.",
 			"cost": c.call(50),
-			"buy": _fn11,
+			"buy": _fn13,
 		},
 		{
 			"id": "s_defc",
@@ -178,7 +189,7 @@ func _generateShopStock():
 			"tag": "Consumable",
 			"desc": "+20 Defense this battle.",
 			"cost": c.call(50),
-			"buy": _fn12,
+			"buy": _fn14,
 		},
 		{
 			"id": "s_disp1",
@@ -187,7 +198,7 @@ func _generateShopStock():
 			"tag": "Consumable",
 			"desc": "Halve debuff stacks; duration effects -1.",
 			"cost": c.call(50),
-			"buy": _fn13,
+			"buy": _fn15,
 		},
 		{
 			"id": "s_disp2",
@@ -196,22 +207,22 @@ func _generateShopStock():
 			"tag": "Consumable",
 			"desc": "Clear all negative status effects.",
 			"cost": c.call(100),
-			"buy": _fn14,
+			"buy": _fn16,
 		},
 	]
-	var _fn15 = func():
+	var _fn17 = func():
 		State.player.attackPower += 5
 		UI.updateStatsUI()
 		UI.log_("⚔️ +5 Attack Power!", "item")
-	var _fn16 = func():
+	var _fn18 = func():
 		State.player.effectPower += 5
 		UI.updateStatsUI()
 		UI.log_("✦ +5 Effect Power!", "item")
-	var _fn17 = func():
+	var _fn19 = func():
 		State.player.defense += 5
 		UI.updateStatsUI()
 		UI.log_("🛡️ +5 Defense!", "item")
-	var _fn18 = func():
+	var _fn20 = func():
 		State.player.baseMaxHPBonus = (JS.or_(State.player.get("baseMaxHPBonus"), 0)) + 25
 		State.player.hp = min(Helpers.maxHPFor("player"), State.player.get("hp") + 25)
 		UI.updateStatsUI()
@@ -224,7 +235,7 @@ func _generateShopStock():
 			"tag": "Stat",
 			"desc": "Permanently gain +5 Attack Power.",
 			"cost": c.call(100),
-			"buy": _fn15,
+			"buy": _fn17,
 		},
 		{
 			"id": "s_efxs",
@@ -233,7 +244,7 @@ func _generateShopStock():
 			"tag": "Stat",
 			"desc": "Permanently gain +5 Effect Power.",
 			"cost": c.call(100),
-			"buy": _fn16,
+			"buy": _fn18,
 		},
 		{
 			"id": "s_def",
@@ -242,7 +253,7 @@ func _generateShopStock():
 			"tag": "Stat",
 			"desc": "Permanently gain +5 Defense.",
 			"cost": c.call(100),
-			"buy": _fn17,
+			"buy": _fn19,
 		},
 		{
 			"id": "s_hp2",
@@ -251,13 +262,13 @@ func _generateShopStock():
 			"tag": "Stat",
 			"desc": "Permanently gain +25 Max HP.",
 			"cost": c.call(100),
-			"buy": _fn18,
+			"buy": _fn20,
 		},
 	]
-	var _fn19 = func():
+	var _fn21 = func():
 		_closeShopForReward()
 		BattleReward.showSpellChoiceScreen("Shop", "secondary")
-	var _fn20 = func():
+	var _fn22 = func():
 		_closeShopForReward()
 		BattleReward.showIncantationChoiceScreen("Shop")
 	var rewardPool = [
@@ -269,7 +280,7 @@ func _generateShopStock():
 			"desc": "Choose a new spell to add to your spellbook.",
 			"cost": c.call(150),
 			"_modal": true,
-			"buy": _fn19,
+			"buy": _fn21,
 		},
 		{
 			"id": "s_incant",
@@ -279,16 +290,16 @@ func _generateShopStock():
 			"desc": "Choose a spell to upgrade.",
 			"cost": c.call(150),
 			"_modal": true,
-			"buy": _fn20,
+			"buy": _fn22,
 		},
 	]
-	var _fn21 = func():
+	var _fn23 = func():
 		State.player.bonusActions = (JS.or_(State.player.get("bonusActions"), 0)) + 1
 		UI.log_("⚡ Extra action per turn!", "item")
-	var _fn22 = func():
+	var _fn24 = func():
 		State.player.revives = (JS.or_(State.player.get("revives"), 0)) + 1
 		UI.log_("❤ Extra life gained!", "item")
-	var _fn23 = func():
+	var _fn25 = func():
 		_closeShopForReward()
 		BattleReward.showPassiveChoiceScreen("Shop")
 	var powerPool = [
@@ -299,7 +310,7 @@ func _generateShopStock():
 			"tag": "Power",
 			"desc": "Permanently gain +1 action per turn.",
 			"cost": c.call(250),
-			"buy": _fn21,
+			"buy": _fn23,
 		},
 		{
 			"id": "s_life",
@@ -308,7 +319,7 @@ func _generateShopStock():
 			"tag": "Power",
 			"desc": "Survive one killing blow — revive at 75% HP.",
 			"cost": c.call(200),
-			"buy": _fn22,
+			"buy": _fn24,
 		},
 		{
 			"id": "s_rival",
@@ -318,7 +329,7 @@ func _generateShopStock():
 			"desc": "Study your rival's techniques — choose from 3 passives.",
 			"cost": c.call(400),
 			"_modal": true,
-			"buy": _fn23,
+			"buy": _fn25,
 		},
 	]
 	# ── Pick one per slot ───────────────────────────────────────────────────
@@ -350,16 +361,16 @@ func _renderShop():
 		var canBuy = (not JS.t(item.get("bought")) and affordable)
 		var row = document.createElement("div")
 		row.className = "shop-item-row" + (" cant-afford" if JS.t(item.get("bought")) else ("" if canBuy else " cant-afford"))
-		var statusLabel = ("<span style=\"font-size:.55rem;color:#555;margin-left:.4rem;\">SOLD</span>" if JS.t(item.get("bought")) else "")
+		var statusLabel = ("<span style=\"font-size:.65rem;color:#838383;margin-left:.4rem;\">SOLD</span>" if JS.t(item.get("bought")) else "")
 		row.innerHTML = "<div><div class=\"shop-item-name\">" + JS.s(item.get("emoji")) + " " + JS.s(item.get("label")) + statusLabel + "</div><div class=\"shop-item-desc\">[" + JS.s(item.get("tag")) + "] " + JS.s(item.get("desc")) + "</div></div><div class=\"shop-item-cost\">" + JS.s(item.get("cost")) + "g</div>"
 		if canBuy:
-			var _fn24 = func():
+			var _fn26 = func():
 				State.player.gold -= item.get("cost")
 				item.bought = true
 				JS.callm(item, "buy", [])
 				if not JS.t(item.get("_modal")):
 					_renderShop()
-			row.onclick = _fn24
+			row.onclick = _fn26
 		c.appendChild(row)
 	UI.updateStatsUI()
 	UI.showScreen("shop-screen")

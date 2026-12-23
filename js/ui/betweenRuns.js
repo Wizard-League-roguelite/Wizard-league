@@ -2,6 +2,7 @@
 // ─── BETWEEN-RUNS LOBBY — last run summary, history, wizard/book/talent tabs ──
 
 function showBetweenRuns() {
+  player._staff = null; // the run is over: show the staff being built in the lobby
   stopLobbyMap();
   showScreen('between-runs-screen');
   const slotData = getActiveSlotData ? getActiveSlotData() : {};
@@ -12,7 +13,16 @@ function showBetweenRuns() {
 }
 
 function lobbyStartRun() {
+  if (!sandboxMode && loadRunSave(activeSaveSlot)) {
+    showSavedRunPrompt(lobbyStartRun);
+    return;
+  }
   stopLobbyMap();
+  if (isNewGamePlus()) showStaffChoice(_lobbyToElementSelect);
+  else _lobbyToElementSelect();
+}
+
+function _lobbyToElementSelect() {
   const slotData = getActiveSlotData();
   if (slotData.wizardBuild && typeof _wizBuild !== 'undefined') {
     _wizBuild = Object.assign({...WIZ_DEFAULTS}, slotData.wizardBuild);
@@ -30,7 +40,7 @@ function renderBrunLastRun() {
   const phosEarned = _lastRunPhos || 0;
   // No run in progress yet — show lobby welcome
   if (!playerElement) {
-    el.innerHTML = '<div class="brun-run-title" style="color:#c8a060;font-size:1rem;">&#9876; Wizard&#39;s League</div><div style="color:#555;font-size:.7rem;margin-top:.3rem;">Select New Run to begin your journey</div>';
+    el.innerHTML = '<div class="brun-run-title" style="color:#c8a060;font-size:1rem;">&#9876; Wizard&#39;s League</div><div style="color:#838383;font-size:.7rem;margin-top:.3rem;">Select New Run to begin your journey</div>';
     return;
   }
   const zoneStr = _runZoneReached && _runZoneReached !== playerElement ? ` → ${_runZoneReached} Zone` : '';
@@ -43,7 +53,7 @@ function renderBrunLastRun() {
       <div class="brun-run-stat"><div class="brun-run-label">Gold</div><div class="brun-run-val" style="color:#c8a830">${player.gold}g</div></div>
       <div class="brun-run-stat"><div class="brun-run-label">Phos</div><div class="brun-run-val" style="color:#a080ff">+${phosEarned} ✦</div></div>
     </div>
-    <div style="margin-top:.5rem;font-size:.65rem;color:#5a4a80;">Total Phos: <span style="color:#a080ff;font-family:'Cinzel',serif;">${meta.phos||0} ✦</span></div>`;
+    <div style="margin-top:.5rem;font-size:.67rem;color:#8b7ab2;">Total Phos: <span style="color:#a080ff;font-family:'Cinzel',serif;">${meta.phos||0} ✦</span></div>`;
 }
 
 let _lastRunPhos = 0; // set in showGameOver path
@@ -65,24 +75,20 @@ function switchBrunTab(tab, btnEl) {
     }
     content.innerHTML = history.map(r => `
       <div class="brun-hist-row">
-        <div class="brun-hist-el">${r.emoji||'⚔'} ${r.element||'?'} <span style="color:#4a6a8a;font-size:.6rem;margin-left:.3rem;">${r.zone && r.zone !== r.element ? '→ '+r.zone+' Zone' : ''}</span></div>
+        <div class="brun-hist-el">${r.emoji||'⚔'} ${r.element||'?'} <span style="color:#688bae;font-size:.66rem;margin-left:.3rem;">${r.zone && r.zone !== r.element ? '→ '+r.zone+' Zone' : ''}</span></div>
         <div class="brun-hist-stats">
           <span>${r.battles||0} battles</span>
           <span>${r.rooms||r.battles||0} rooms</span>
           <span style="color:#c8a830">${r.gold||0}g</span>
           <span style="color:#a080ff">${r.phos||0}✦</span>
         </div>
-        <div class="brun-hist-details" style="display:flex;gap:.8rem;font-size:.6rem;color:#555;margin-top:.2rem;">
+        <div class="brun-hist-details" style="display:flex;gap:.8rem;font-size:.66rem;color:#838383;margin-top:.2rem;">
           <span>⚔ ${r.dmgDealt||0} dealt</span>
           <span>🛡 ${r.dmgTaken||0} taken</span>
           <span>📚 ${r.spells||0} spells</span>
         </div>
         <div class="brun-hist-date">${r.date||''}</div>
       </div>`).join('');
-
-  } else if (tab === 'artifacts') {
-    markArtifactsSeen();
-    renderArtifactVaultTab(content, meta);
 
   } else if (tab === 'talents') {
     renderKnowledgeTreeTab(content, meta);
@@ -91,126 +97,12 @@ function switchBrunTab(tab, btnEl) {
   }
 }
 
-// ── Artifact Vault Tab ────────────────────────────────────────────────────────
-
-function _artifactCardHTML(a, meta, onEquip, onUnequip) {
-  const def = (typeof ARTIFACT_CATALOGUE !== 'undefined') ? ARTIFACT_CATALOGUE[a.id] : null;
-  if (!def) return '';
-  const activeId = meta.activeArtifactId;
-  const isActive = a.id === activeId;
-  const star = a.star || 0;
-  const sColor = ['#888','#c8a030','#e8d060','#00ccff'][Math.min(star, 3)];
-  const prog = star < 3 ? `${a.roomsUsed||0}/25 rooms` : 'MAX ★★★';
-  const pips = Array.from({length:3}, (_,i) =>
-    `<span class="kt-level-pip${i < star ? ' filled' : ''}"></span>`
-  ).join('');
-  const stateClass = isActive ? 'kt-card-equipped' : 'kt-card-unlocked';
-  const equipBtn = isActive
-    ? `<button class="kt-action-btn kt-btn-equipped" onclick="${onUnequip}">✓ Active</button>`
-    : `<button class="kt-action-btn kt-btn-equip can-afford" onclick="${onEquip}">Bring Along</button>`;
-  return `<div class="kt-card ${stateClass}">
-    <div class="kt-card-top-row">
-      <span class="kt-card-tag${isActive?' kt-tag-equipped':''}">Artifact</span>
-      <span class="kt-card-phoros-tag${isActive?' kt-phoros-equipped':''}" style="color:${sColor};font-size:.58rem;">${star>0?'★'.repeat(star):'—'}</span>
-    </div>
-    <div class="kt-card-art">${def.emoji}</div>
-    <div class="kt-card-name">${def.name}${isActive?'<div style="font-size:.4rem;color:#70a030;letter-spacing:.06em;font-family:Cinzel,serif;margin-top:2px;">✦ ACTIVE</div>':''}</div>
-    <div class="kt-card-hint">${def.desc[star]}</div>
-    <div class="kt-card-footer">
-      <div class="kt-level-section">
-        <div class="kt-level-pips">${pips}</div>
-        <div style="font-size:.42rem;color:#5a4a28;margin-top:2px;">${prog}</div>
-      </div>
-      ${equipBtn}
-    </div>
-  </div>`;
-}
-
-function renderArtifactVaultTab(content, meta, refreshFn) {
-  const refresh = refreshFn || `switchBrunTab('artifacts')`;
-  if (!meta.artifacts || !meta.artifacts.length) {
-    content.innerHTML = '<div class="brun-empty">No artifacts yet — defeat a Gym Leader to have a chance at one!</div>';
-    return;
-  }
-  const header = `<div style="font-size:.6rem;color:#4a3820;text-align:center;margin-bottom:.9rem;line-height:1.5;">
-    Bring one artifact per run — it earns stars after every 25 rooms.
-  </div>`;
-  const cards = meta.artifacts.map(a =>
-    _artifactCardHTML(a, meta,
-      `equipArtifact('${a.id}');${refresh}`,
-      `unequipArtifact();${refresh}`)
-  ).join('');
-  content.innerHTML = header + `<div class="kt-card-grid">${cards}</div>`;
-}
-
-// ── Between-zone artifact swap (Hades-style) ──────────────────────────────────
-
-function showArtifactSwapOverlay(onContinue) {
-  const meta = getMeta();
-  const artifacts = meta.artifacts || [];
-
-  const overlay = document.createElement('div');
-  overlay.id = 'artifact-swap-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:8500;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem;';
-
-  const panel = document.createElement('div');
-  panel.style.cssText = 'background:#0d0b07;border:2px solid #3a2810;border-radius:10px;padding:1.2rem 1.4rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;';
-
-  function rebuild() {
-    const m = getMeta();
-    const arts = m.artifacts || [];
-    const cards = arts.map(a =>
-      _artifactCardHTML(a, m,
-        `_artSwapEquip('${a.id}')`,
-        `_artSwapEquip('${a.id}')`)
-    ).join('');
-
-    const activeId = m.activeArtifactId;
-    const activeDef = activeId && ARTIFACT_CATALOGUE[activeId];
-    const activeLine = activeDef
-      ? `<div style="font-size:.58rem;color:#70a030;margin-top:.3rem;">Currently carrying: ${activeDef.emoji} ${activeDef.name}</div>`
-      : `<div style="font-size:.58rem;color:#5a4a30;margin-top:.3rem;">No artifact equipped.</div>`;
-
-    panel.innerHTML = `
-      <div style="font-family:'Cinzel',serif;font-size:.95rem;color:#c8a060;text-align:center;letter-spacing:.1em;margin-bottom:.3rem;">Zone Complete</div>
-      <div style="font-size:.6rem;color:#6a5040;text-align:center;margin-bottom:.2rem;">Swap your artifact before the next zone.</div>
-      ${activeLine}
-      <div style="margin:.9rem 0;border-top:1px solid #2a1a0a;"></div>
-      <div class="kt-card-grid" id="art-swap-grid">${cards}</div>
-      <div style="margin-top:1.1rem;text-align:center;">
-        <button onclick="_artSwapContinue()" style="background:#0f0d1a;border:2px solid #5a40aa;color:#9a70ee;padding:.55rem 2.5rem;font-family:'Cinzel',serif;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;border-radius:7px;cursor:pointer;">Continue →</button>
-      </div>`;
-  }
-
-  window._artSwapEquip = function(id) {
-    equipArtifact(id);
-    rebuild();
-  };
-
-  window._artSwapContinue = function() {
-    overlay.remove();
-    delete window._artSwapEquip;
-    delete window._artSwapContinue;
-    if (onContinue) onContinue();
-    else if (typeof showMap === 'function') showMap();
-  };
-
-  rebuild();
-  overlay.appendChild(panel);
-  document.body.appendChild(overlay);
-}
-
-// Called by the post-battle-loot continue button
+// Called by the post-battle-loot continue button. The staff can be changed between zones.
 function pblContinue() {
-  const meta = getMeta();
-  const artifacts = meta.artifacts || [];
-  if (window._lastBattleWasGym && artifacts.length >= 2) {
-    window._lastBattleWasGym = false;
-    showArtifactSwapOverlay();
-  } else {
-    window._lastBattleWasGym = false;
-    if (typeof showMap === 'function') showMap();
-  }
+  const wasGym = window._lastBattleWasGym;
+  window._lastBattleWasGym = false;
+  if (wasGym) showStaffRefit(showMap);
+  else showMap();
 }
 
 function _bookSlotPips(current, max) {
@@ -228,15 +120,15 @@ function _bookSlotRow(label, current, max, extra, maxExtra, costFn, bookKey, typ
   const canAfford = phos >= cost;
   return `<div style="margin-top:.4rem;">
     <div style="display:flex;align-items:center;gap:.35rem;margin-bottom:.18rem;">
-      <span style="font-size:.56rem;color:#5a5a6a;text-transform:uppercase;letter-spacing:.07em;">${label}:</span>
+      <span style="font-size:.65rem;color:#828295;text-transform:uppercase;letter-spacing:.07em;">${label}:</span>
       ${_bookSlotPips(current, max)}
-      <span style="font-size:.56rem;color:#7a8a5a;">${current}/${max}</span>
+      <span style="font-size:.65rem;color:#7a8a5a;">${current}/${max}</span>
     </div>
     ${maxed
-      ? `<div style="font-size:.56rem;color:#4a8a4a;">✓ Full</div>`
+      ? `<div style="font-size:.65rem;color:#549d54;">✓ Full</div>`
       : `<button onclick="purchaseBookSlotUpgrade('${bookKey}','${type}')" ${canAfford?'':'disabled'}
            style="width:100%;background:${canAfford?'#0a140a':'#0a0a0a'};border:1px solid ${canAfford?'#4a6a20':'#1a1a1a'};
-           color:${canAfford?'#90b050':'#2a3010'};padding:.22rem .4rem;font-family:'Cinzel',serif;font-size:.57rem;
+           color:${canAfford?'#90b050':'#74842c'};padding:.22rem .4rem;font-family:'Cinzel',serif;font-size:.65rem;
            letter-spacing:.07em;cursor:${canAfford?'pointer':'not-allowed'};border-radius:4px;text-transform:uppercase;">
            +1 ${label} — ${cost} ✦</button>`}
   </div>`;
@@ -258,7 +150,7 @@ function renderBookUpgradesTab(content, meta) {
 
   // ── Owned catalogue books ─────────────────────────────────────────────────
   if (ownedBookIds.length === 0) {
-    html += `<div style="font-size:.65rem;color:#3a3a4a;font-style:italic;padding:.5rem 0;">No spell decks discovered yet. Beat bosses during runs to find them!</div>`;
+    html += `<div style="font-size:.67rem;color:#7c7c99;font-style:italic;padding:.5rem 0;">No spell decks discovered yet. Beat bosses during runs to find them!</div>`;
   } else {
     ownedBookIds.forEach(bookId => {
       const cat = SPELLBOOK_CATALOGUE[bookId];
@@ -275,29 +167,29 @@ function renderBookUpgradesTab(content, meta) {
       const baseSpell    = BOOK_SPELL_SLOTS_BASE   + (cat.spellSlots   || 0);
       const isActive = bookId === startingBookId;
       const equipBtn = isActive
-        ? `<button onclick="unequipStartingBook()" style="background:#1a1205;border:1px solid #5a4020;color:#8a6030;font-family:'Cinzel',serif;font-size:.55rem;padding:.25rem .6rem;border-radius:3px;cursor:pointer;">Unequip</button>`
-        : `<button onclick="equipStartingBook('${bookId}')" style="background:#1a1205;border:1px solid #8a6020;color:#c8a060;font-family:'Cinzel',serif;font-size:.55rem;padding:.25rem .6rem;border-radius:3px;cursor:pointer;">Equip</button>`;
+        ? `<button onclick="unequipStartingBook()" style="background:#1a1205;border:1px solid #5a4020;color:#b37c3e;font-family:'Cinzel',serif;font-size:.65rem;padding:.25rem .6rem;border-radius:3px;cursor:pointer;">Unequip</button>`
+        : `<button onclick="equipStartingBook('${bookId}')" style="background:#1a1205;border:1px solid #8a6020;color:#c8a060;font-family:'Cinzel',serif;font-size:.65rem;padding:.25rem .6rem;border-radius:3px;cursor:pointer;">Equip</button>`;
       html += `<div style="background:${isActive?'#1a1205':'#0f0d0b'};border:1px solid ${isActive?'#8a6020':'#2a2020'};border-radius:6px;padding:.65rem .85rem;margin-bottom:.5rem;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.15rem;">
           <div style="font-family:'Cinzel',serif;font-size:.74rem;color:${rarityColor};display:flex;align-items:center;gap:.35rem;">
             <span style="display:inline-flex;width:22px;height:22px;flex-shrink:0;">${typeof DECK_ICONS!=='undefined'&&DECK_ICONS[bookId]?DECK_ICONS[bookId]:cat.emoji}</span>
-            ${cat.name}${isActive?'<span style="color:#c8a060;font-size:.55rem;margin-left:.5rem;"> ✦ STARTING DECK</span>':''}
+            ${cat.name}${isActive?'<span style="color:#c8a060;font-size:.65rem;margin-left:.5rem;"> ✦ STARTING DECK</span>':''}
           </div>
           <div style="display:flex;align-items:center;gap:.4rem;">
-            <div style="font-size:.56rem;color:#5a5a5a;">${rarityLabel} · Lv ${lvl}/${maxLvl}</div>
+            <div style="font-size:.65rem;color:#848484;">${rarityLabel} · Lv ${lvl}/${maxLvl}</div>
             ${equipBtn}
           </div>
         </div>
-        <div style="font-size:.6rem;color:#888;margin-bottom:.1rem;">${cat.desc}</div>
-        <div style="font-size:.57rem;color:#7a4a30;margin-bottom:.3rem;">⚠ ${cat.negative}</div>
-        <div style="font-size:.6rem;color:#7a8a5a;padding:.3rem 0;border-top:1px solid #1a1a1a;border-bottom:1px solid #1a1a1a;margin-bottom:.3rem;">
+        <div style="font-size:.66rem;color:#888;margin-bottom:.1rem;">${cat.desc}</div>
+        <div style="font-size:.65rem;color:#b8724b;margin-bottom:.3rem;">⚠ ${cat.negative}</div>
+        <div style="font-size:.66rem;color:#7a8a5a;padding:.3rem 0;border-top:1px solid #1a1a1a;border-bottom:1px solid #1a1a1a;margin-bottom:.3rem;">
           ${cat.levelDescs ? cat.levelDescs[lvl] : ''}
         </div>
         ${maxedEff
-          ? `<div style="font-size:.6rem;color:#4a8a4a;margin-bottom:.3rem;">✓ Effect Maxed</div>`
+          ? `<div style="font-size:.66rem;color:#549d54;margin-bottom:.3rem;">✓ Effect Maxed</div>`
           : `<button onclick="purchaseCatalogueBookUpgrade('${bookId}')" ${canAffordEff?'':'disabled'}
                style="width:100%;background:${canAffordEff?'#0a1a0a':'#0a0a0a'};border:1px solid ${canAffordEff?'#5a7a20':'#2a2020'};
-               color:${canAffordEff?'#a0c060':'#3a4020'};padding:.25rem;font-family:'Cinzel',serif;font-size:.6rem;
+               color:${canAffordEff?'#a0c060':'#788442'};padding:.25rem;font-family:'Cinzel',serif;font-size:.66rem;
                letter-spacing:.08em;cursor:${canAffordEff?'pointer':'not-allowed'};border-radius:4px;text-transform:uppercase;margin-bottom:.3rem;">
                Upgrade Effect Lv${lvl}→${lvl+1} — ${upgCost} ✦</button>`}
         <div style="border-top:1px solid #1a1818;padding-top:.3rem;">
@@ -309,20 +201,20 @@ function renderBookUpgradesTab(content, meta) {
 
   // ── Default Deck ──────────────────────────────────────────────────────────
   const isDefaultActive = !startingBookId;
-  html += `<div style="font-size:.62rem;color:#4a4a60;margin:.5rem 0 .4rem;letter-spacing:.08em;text-transform:uppercase;">Default Deck</div>`;
+  html += `<div style="font-size:.67rem;color:#7e7e9c;margin:.5rem 0 .4rem;letter-spacing:.08em;text-transform:uppercase;">Default Deck</div>`;
   const defBook      = bookSlotUpgrades['default'] || {};
   const defExtraSpell   = defBook.spellSlots   || 0;
   html += `<div style="background:${isDefaultActive?'#1a1205':'#0f0d0b'};border:1px solid ${isDefaultActive?'#8a6020':'#2a2020'};border-radius:6px;padding:.65rem .85rem;margin-bottom:.5rem;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.15rem;">
       <div style="font-family:'Cinzel',serif;font-size:.74rem;color:#a08060;display:flex;align-items:center;gap:.35rem;">
         <span style="display:inline-flex;width:22px;height:22px;flex-shrink:0;">${typeof DECK_ICONS!=='undefined'&&DECK_ICONS.standard?DECK_ICONS.standard:''}</span>
-        Standard${isDefaultActive?'<span style="color:#c8a060;font-size:.55rem;margin-left:.5rem;"> ✦ STARTING DECK</span>':''}
+        Standard${isDefaultActive?'<span style="color:#c8a060;font-size:.65rem;margin-left:.5rem;"> ✦ STARTING DECK</span>':''}
       </div>
       ${isDefaultActive
         ? ''
-        : `<button onclick="unequipStartingBook()" style="background:#1a1205;border:1px solid #8a6020;color:#c8a060;font-family:'Cinzel',serif;font-size:.55rem;padding:.25rem .6rem;border-radius:3px;cursor:pointer;">Set Default</button>`}
+        : `<button onclick="unequipStartingBook()" style="background:#1a1205;border:1px solid #8a6020;color:#c8a060;font-family:'Cinzel',serif;font-size:.65rem;padding:.25rem .6rem;border-radius:3px;cursor:pointer;">Set Default</button>`}
     </div>
-    <div style="font-size:.6rem;color:#555;margin-bottom:.35rem;">Your base deck when no catalogue deck is equipped.</div>
+    <div style="font-size:.66rem;color:#838383;margin-bottom:.35rem;">Your base deck when no catalogue deck is equipped.</div>
     ${_bookSlotRow('Spell Slots', BOOK_SPELL_SLOTS_BASE+defExtraSpell, BOOK_SPELL_SLOTS_BASE+BOOK_SLOT_MAX_SPELL, defExtraSpell, BOOK_SLOT_MAX_SPELL, _spellSlotCost, 'default', 'spellSlots', phos)}
   </div>`;
 
@@ -807,11 +699,11 @@ function showIncantationPreview() {
       <div style="display:flex;align-items:stretch;border-radius:5px;overflow:hidden;background:${t.bg};position:relative;">
         ${shimmer}${fire}
         <div style="flex:1;padding:.4rem .55rem;position:relative;z-index:3;">
-          <div style="font-size:.72rem;font-family:'Cinzel',serif;color:${t.leftNameColor||t.nameColor};margin-bottom:.2rem;">🔮 Example Spell${t.note?` <span style="font-size:.45rem;opacity:.65;">${t.note}</span>`:''}</div>
-          <div style="font-size:.48rem;color:${t.leftSubColor||t.subColor};">${t.note?'Two spells fused into one.':'Deals damage and applies a status effect.'}</div>
+          <div style="font-size:.72rem;font-family:'Cinzel',serif;color:${t.leftNameColor||t.nameColor};margin-bottom:.2rem;">🔮 Example Spell${t.note?` <span style="font-size:.63rem;opacity:.65;">${t.note}</span>`:''}</div>
+          <div style="font-size:.63rem;color:${t.leftSubColor||t.subColor};">${t.note?'Two spells fused into one.':'Deals damage and applies a status effect.'}</div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;padding:3px 8px;gap:1px;position:relative;z-index:3;">
-          <div style="font-size:.45rem;font-family:'Cinzel',serif;color:${t.tagColor};letter-spacing:.1em;">${starSpans}</div>
+          <div style="font-size:.63rem;font-family:'Cinzel',serif;color:${t.tagColor};letter-spacing:.1em;">${starSpans}</div>
           <div style="font-size:.72rem;font-family:'Cinzel',serif;color:${t.nameColor};font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1.1;">${t.label}</div>
         </div>
       </div>
@@ -824,7 +716,7 @@ function showIncantationPreview() {
 
   tiers.forEach(t => { html += cardHTML(t); });
 
-  html += `<div style="font-size:.48rem;color:#554433;text-align:center;margin-top:.4rem;font-family:'Cinzel',serif;letter-spacing:.06em;">Click outside to close</div>`;
+  html += `<div style="font-size:.63rem;color:#997a5c;text-align:center;margin-top:.4rem;font-family:'Cinzel',serif;letter-spacing:.06em;">Click outside to close</div>`;
 
   panel.innerHTML = html;
   overlay.appendChild(panel);

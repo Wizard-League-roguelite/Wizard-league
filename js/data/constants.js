@@ -25,7 +25,7 @@ const BASE_ACTIONS_PER_TURN = 2;
 const ROOT_PROC_CHANCE = 0.50;    // 50% chance per hit
 const ROOT_POWER_PER_STACK = 5;   // +5 power per root stack vs rooted foes
 
-// ── Save slot — declared here (before artifacts.js) so no TDZ ──
+// ── Save slot — declared here (before artifacts.js, the save data) so no TDZ ──
 var activeSaveSlot = 0;
 var sandboxMode    = false;
 

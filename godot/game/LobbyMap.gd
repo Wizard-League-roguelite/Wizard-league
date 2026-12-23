@@ -47,7 +47,13 @@ func _boot():
 	LOBBY_LOCATIONS = [
 		{"id": "castle", "label": "Begin Run", "desc": "Cross the drawbridge — start a new run", "x": 0.5, "y": 0.42},
 		{"id": "archive", "label": "History", "desc": "Review past adventures", "x": 0.09, "y": 0.67},
-		{"id": "vault", "label": "Artifacts", "desc": "Artifacts earned from Gym Leaders", "x": 0.83, "y": 0.82},
+		{
+			"id": "vault",
+			"label": "Staff Workshop",
+			"desc": "Build your staff from the parts you have won",
+			"x": 0.83,
+			"y": 0.82,
+		},
 		{"id": "library", "label": "Spell Decks", "desc": "Manage your deck upgrades", "x": 0.23, "y": 0.91},
 		{"id": "talents", "label": "Talent Tree", "desc": "Spend Phos on permanent upgrades", "x": 0.74, "y": 0.91},
 		{
@@ -58,7 +64,13 @@ func _boot():
 			"y": 0.82,
 		},
 		{"id": "tailor", "label": "Customize Wizard", "desc": "Change your wizard's look", "x": 0.91, "y": 0.67},
-		{"id": "veil", "label": "The Veil", "desc": "Choose your burdens, layer your Mist", "x": 0.355, "y": 0.748},
+		{
+			"id": "veil",
+			"label": "The Mistgate",
+			"desc": "Choose your burdens, layer your Mist",
+			"x": 0.355,
+			"y": 0.748,
+		},
 	]
 	# legacy compat — unused, replaced by queue
 	_lobbyWaypointQueue = []
@@ -686,21 +698,6 @@ func _drawZonePanel(ctx = null, px = null, py = null, pw = null, ph = null, el =
 				ctx.fillStyle = "#ccd4f0"
 				ctx.fillRect(JS.round(sx), JS.round(sy), 1, 1)
 			ctx.globalAlpha = 1
-			# Crescent moon (upper right)
-			if true:
-				var mx = px + (pw * 0.8)
-				var my = py + (ph * 0.09)
-				var mr = max(4, JS.round(pw * 0.038))
-				ctx.globalAlpha = 0.55
-				ctx.fillStyle = "#e8e0c0"
-				ctx.beginPath()
-				ctx.arc(mx, my, mr, 0, PI * 2)
-				ctx.fill()
-				ctx.globalAlpha = 1
-				ctx.fillStyle = "#02030a"
-				ctx.beginPath()
-				ctx.arc(mx + JS.round(mr * 0.55), my - JS.round(mr * 0.2), JS.round(mr * 0.88), 0, PI * 2)
-				ctx.fill()
 			# Background distant dark hill
 			ctx.fillStyle = "#04090a"
 			_drawPanelHillShape(ctx, px, py, pw, ph, 0.8 + (idx * 0.6), 0.4)
@@ -978,50 +975,55 @@ func _lobbyDraw():
 	var H = JS.round(canvas.height / float(dpr))
 	_drawLobbyMap(ctx, W, H)
 
+# Size of one sky pixel, so the lobby sky has the same blocky look as the title screen
+func _lobbySkyPx(W = null, H = null):
+	return max(2, JS.round(min(W, H) / 240.0))
+
+# Pixel shooting stars, the same shape and timing as the title screen's (see initBgCanvas in map.js)
 func _drawShootingStars(ctx = null, W = null, H = null):
-	# Spawn a new shooting star occasionally
-	if (JS.vrandom() < 0.012 and len(_lobbyShootingStars) < 5):
-		var angle = (PI / 6.0) + (JS.vrandom() * (PI / 6.0))
-		# 30–60° downward diagonal
-		var spd = W * (0.006 + (JS.vrandom() * 0.008))
+	var px = _lobbySkyPx(W, H)
+	if (len(_lobbyShootingStars) < 2 and JS.vrandom() < 0.004):
 		_lobbyShootingStars.append({
-			"x": JS.vrandom() * W,
-			"y": (JS.vrandom() * H) * 0.3,
-			"vx": cos(angle) * spd,
-			"vy": sin(angle) * spd,
+			"x": (JS.vrandom() * W) * 0.7,
+			"y": (JS.vrandom() * H) * 0.25,
+			"vx": (1.2 + (JS.vrandom() * 1.6)) * px,
+			"vy": (0.4 + (JS.vrandom() * 0.8)) * px,
 			"life": 0,
-			"maxLife": 35 + floori(JS.vrandom() * 30),
-			"len": W * (0.06 + (JS.vrandom() * 0.08)),
+			"maxLife": 28 + (JS.vrandom() * 20),
 		})
 	ctx.save()
 	var _fn10 = func(s = null):
 		s.x += s.get("vx")
 		s.y += s.get("vy")
 		s.life += 1
-		var progress = s.get("life") / float(s.get("maxLife"))
-		# Fade in then fade out
-		var alpha = (progress / 0.2 if progress < 0.2 else 1 - ((progress - 0.2) / 0.8))
-		# Tail — gradient from bright head to transparent tail
-		var tailX = s.get("x") - (s.get("vx") * (s.get("len") / float(JS.hypot([s.get("vx"), s.get("vy")]))))
-		var tailY = s.get("y") - (s.get("vy") * (s.get("len") / float(JS.hypot([s.get("vx"), s.get("vy")]))))
-		var grad = ctx.createLinearGradient(tailX, tailY, s.get("x"), s.get("y"))
-		grad.addColorStop(0, "transparent")
-		grad.addColorStop(0.6, "rgba(200,200,255," + JS.s(alpha * 0.3) + ")")
-		grad.addColorStop(1, "rgba(255,255,255," + JS.s(alpha) + ")")
-		ctx.beginPath()
-		ctx.moveTo(tailX, tailY)
-		ctx.lineTo(s.get("x"), s.get("y"))
-		ctx.strokeStyle = grad
-		ctx.lineWidth = 1.5
-		ctx.stroke()
-		# Bright head dot
-		ctx.fillStyle = "rgba(255,255,255," + JS.s(alpha) + ")"
-		ctx.beginPath()
-		ctx.arc(s.get("x"), s.get("y"), 1.5, 0, PI * 2)
-		ctx.fill()
+		var t = s.get("life") / float(s.get("maxLife"))
+		var alpha = max(0, (t / 0.3 if t < 0.3 else 1 - ((t - 0.3) / 0.7)))
+		ctx.globalAlpha = alpha * 0.85
+		ctx.fillStyle = "#ffffff"
+		ctx.fillRect(JS.round(s.get("x")), JS.round(s.get("y")), px * 2, px)
+		ctx.globalAlpha = alpha * 0.4
+		ctx.fillStyle = "#c8c0f0"
+		ctx.fillRect(JS.round(s.get("x") - (s.get("vx") * 3)), JS.round(s.get("y") - (s.get("vy") * 3)), px * 3, px)
 		return (s.get("life") < s.get("maxLife") and s.get("y") < (H * 0.42))
 	_lobbyShootingStars = JS.arr(_lobbyShootingStars).filter(_fn10)
 	ctx.restore()
+
+# Twinkling square stars in the title screen's colours, and the zone map's moon
+func _drawLobbyStarsAndMoon(ctx = null, W = null, H = null):
+	var px = _lobbySkyPx(W, H)
+	var skyH = _lobbyMY(0.55, W, H) * H
+	ctx.save()
+	for i in range(80):
+		var near = (JS.mod(i, 3)) == 0
+		var big = (JS.mod(i, 13)) == 0
+		var speed = (0.06 if near else 0.04)
+		var base = (0.55 + ((JS.mod(i, 7)) * 0.07) if near else 0.25 + ((JS.mod(i, 7)) * 0.05))
+		ctx.globalAlpha = base * (0.6 + (0.35 * sin((_lobbyTick * speed) + (i * 1.3))))
+		ctx.fillStyle = ("#ffffff" if big else "#c8c0f0")
+		var size = (px * 2 if big else (px if near else max(1, px - 1)))
+		ctx.fillRect(JS.mod((i * 137) + 17, W), JS.round(JS.mod((i * 97) + 31, skyH)), size, size)
+	ctx.restore()
+	Progression._drawMoon(ctx, JS.round(W * 0.8), max(28, JS.round(H * 0.07)), _lobbyTick)
 
 func _drawLobbyMap(ctx = null, W = null, H = null):
 	# Render scene into offscreen canvas so we can apply brightness+contrast
@@ -1058,49 +1060,12 @@ func _drawLobbyMap(ctx = null, W = null, H = null):
 	_drawLobbyForeground(sc, W, H)
 	# Shooting stars
 	_drawShootingStars(sc, W, H)
-	# Stars — varied sizes, flicker at different rates
-	sc.save()
-	for i in range(80):
-		var sx = JS.mod((i * 137) + 17, W)
-		var sy = JS.mod((i * 97) + 31, _lobbyMY(0.55, W, H) * H)
-		var flicker = 0.25 + (0.65 * abs(sin((_lobbyTick * (0.012 + ((JS.mod(i, 7)) * 0.004))) + (i * 1.3))))
-		sc.globalAlpha = flicker
-		if (JS.mod(i, 9)) == 0:
-			var sz = 1.5 + ((JS.mod(i, 3)) * 0.5)
-			sc.fillStyle = "#ffffff"
-			sc.fillRect(sx - sz, sy, (sz * 2) + 1, 1)
-			sc.fillRect(sx, sy - sz, 1, (sz * 2) + 1)
-		else:
-			var sz = (2 if (JS.mod(i, 5)) == 0 else 1)
-			sc.fillStyle = ("#d0c8ff" if (JS.mod(i, 4)) == 0 else "#fffbe0")
-			sc.fillRect(sx, sy, sz, sz)
-	sc.restore()
-	# Moon
-	if true:
-		var mx = JS.round(W * 0.8)
-		var my = JS.round(H * 0.07)
-		var mr = max(8, JS.round(W * 0.022))
-		sc.save()
-		var halo = sc.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 3.0)
-		halo.addColorStop(0, "rgba(220,200,140,0.14)")
-		halo.addColorStop(1, "transparent")
-		sc.fillStyle = halo
-		sc.beginPath()
-		sc.arc(mx, my, mr * 3.0, 0, PI * 2)
-		sc.fill()
-		sc.globalAlpha = 0.82
-		sc.fillStyle = "#e8e0c0"
-		sc.beginPath()
-		sc.arc(mx, my, mr, 0, PI * 2)
-		sc.fill()
-		sc.globalAlpha = 1
-		sc.fillStyle = "#08051a"
-		sc.beginPath()
-		sc.arc(mx + JS.round(mr * 0.55), my - JS.round(mr * 0.15), JS.round(mr * 0.86), 0, PI * 2)
-		sc.fill()
-		sc.restore()
+	_drawLobbyStarsAndMoon(sc, W, H)
 	_drawLobbycastle(sc, W, H)
-	_drawLobbyFountain(sc, W, H)
+	if Staffs.isNewGamePlus():
+		_drawLobbyTree(sc, W, H)
+	else:
+		_drawLobbyFountain(sc, W, H)
 	for loc in JS.iter(LOBBY_LOCATIONS):
 		if loc.get("id") == "castle":
 			continue
@@ -1469,6 +1434,99 @@ func _drawLobbycastle(ctx = null, W = null, H = null):
 		ctx.restore()
 	ctx.restore()
 
+# New game plus: the tree that grew from the planted staff stands where the fountain was.
+# A staff hangs in it for each one you have unlocked, and it is taller each time you plant.
+func _drawLobbyTree(ctx = null, W = null, H = null):
+	var x = LOBBY_FOUNTAIN.get("x") * W
+	var y = _lobbyMY(LOBBY_FOUNTAIN.get("y"), W, H) * H
+	var size = max(70, min(W * 0.15, H * 0.24)) * (1 + (0.06 * min(4, (JS.or_(Staffs.staffMeta().get("planted"), 1)) - 1)))
+	var sway = (sin(_lobbyTick * 0.012) * size) * 0.012
+	ctx.save()
+	# Light on the ground
+	var pool = ctx.createRadialGradient(x, y, 0, x, y, size * 0.62)
+	pool.addColorStop(0, "rgba(226,170,255,0.34)")
+	pool.addColorStop(1, "rgba(226,170,255,0)")
+	ctx.fillStyle = pool
+	ctx.beginPath()
+	ctx.ellipse(x, y, size * 0.62, size * 0.22, 0, 0, PI * 2)
+	ctx.fill()
+	# Roots, trunk and branches
+	ctx.strokeStyle = "#4a3040"
+	ctx.lineCap = "round"
+	for _e11 in JS.iter([[-0.24, 0.04], [0.22, 0.05], [-0.1, 0.08], [0.1, 0.09]]):
+		var dx = JS.idx(_e11, 0)
+		var dy = JS.idx(_e11, 1)
+		ctx.lineWidth = size * 0.035
+		ctx.beginPath()
+		ctx.moveTo(x, y - (size * 0.08))
+		ctx.lineTo(x + (dx * size), y + (dy * size))
+		ctx.stroke()
+	ctx.fillStyle = "#5a3c4c"
+	ctx.beginPath()
+	ctx.moveTo(x - (size * 0.085), y + (size * 0.03))
+	ctx.lineTo(x - (size * 0.045), y - (size * 0.55))
+	ctx.lineTo(x + (size * 0.045), y - (size * 0.55))
+	ctx.lineTo(x + (size * 0.085), y + (size * 0.03))
+	ctx.closePath()
+	ctx.fill()
+	for _e12 in JS.iter([[-0.36, -0.62], [0.36, -0.64], [-0.2, -0.82], [0.2, -0.84]]):
+		var dx = JS.idx(_e12, 0)
+		var dy = JS.idx(_e12, 1)
+		ctx.lineWidth = size * 0.04
+		ctx.beginPath()
+		ctx.moveTo(x, y - (size * 0.4))
+		ctx.lineTo(x + (dx * size), y + (dy * size))
+		ctx.stroke()
+	# The line of light up the trunk where the staff went in
+	ctx.strokeStyle = "rgba(244,214,255," + JS.s(0.55 + (0.25 * sin(_lobbyTick * 0.04))) + ")"
+	ctx.lineWidth = max(1.5, size * 0.016)
+	ctx.beginPath()
+	ctx.moveTo(x, y)
+	ctx.lineTo(x, y - (size * 0.5))
+	ctx.stroke()
+	# Leaves, darkest at the back
+	for _e13 in JS.iter([["#4a2f6a", 0, 0.23], ["#7a4a94", -0.03, 0.19], ["#a870c0", -0.07, 0.13]]):
+		var col = JS.idx(_e13, 0)
+		var up = JS.idx(_e13, 1)
+		var r = JS.idx(_e13, 2)
+		ctx.fillStyle = col
+		for _e14 in JS.iter([[-0.36, -0.62], [0.36, -0.64], [-0.18, -0.78], [0.2, -0.8], [0, -0.92], [0, -0.68]]):
+			var dx = JS.idx(_e14, 0)
+			var dy = JS.idx(_e14, 1)
+			ctx.beginPath()
+			ctx.arc((x + (dx * size)) + sway, y + ((dy + up) * size), r * size, 0, PI * 2)
+			ctx.fill()
+	# Hanging staffs
+	var _arr15 = JS.iter(JS.arr(Staffs.STAFF_ORDER).filter(func(id = null): return Staffs.isStaffUnlocked(id)))
+	for i in range(len(_arr15)):
+		var id = _arr15[i]
+		var sx = (x + (JS.un(JS.idx([0.24, -0.26, 0.42, -0.44, 0.09], i)) * size)) + sway
+		var sy = y - (JS.un(JS.idx([0.5, 0.52, 0.5, 0.48, 0.5], i)) * size)
+		var len_ = size * 0.2
+		var w = max(2, size * 0.022)
+		ctx.fillStyle = "#b08a58"
+		ctx.fillRect(sx - (w / 2.0), sy, w, len_)
+		var _arr16 = JS.iter(JS.slice(JS.idx(Staffs.STAFF_LAYOUTS, id).get("slots"), 0, 2))
+		for k in range(len(_arr16)):
+			var color = _arr16[k]
+			ctx.fillStyle = JS.idx(Staffs.STAFF_COLORS, color).get("hex")
+			ctx.beginPath()
+			ctx.arc(sx, sy + ((k * w) * 2), w * (0.9 if JS.t(k) else 1.3), 0, PI * 2)
+			ctx.fill()
+	# Falling leaves
+	for i in range(7):
+		var p = JS.mod((_lobbyTick * 0.0022) + (i / 7.0), 1)
+		ctx.globalAlpha = 0.8 * sin(p * PI)
+		ctx.fillStyle = ("#d8a0f0" if JS.t(JS.mod(i, 2)) else "#a870c0")
+		ctx.fillRect(x + ((sin((i * 2.4) + (p * 5)) * size) * 0.42), y - (size * (0.7 - (p * 0.72))), 2, 2)
+	ctx.globalAlpha = 0.75
+	ctx.font = JS.s(JS.round(W * 0.014)) + "px 'Cinzel', serif"
+	ctx.textAlign = "center"
+	ctx.textBaseline = "alphabetic"
+	ctx.fillStyle = "#c0a0e0"
+	ctx.fillText("✦ The Staff Tree ✦", x, (y + (size * 0.12)) + (W * 0.018))
+	ctx.restore()
+
 func _drawLobbyFountain(ctx = null, W = null, H = null):
 	var cx = LOBBY_FOUNTAIN.get("x") * W
 	var cy = _lobbyMY(LOBBY_FOUNTAIN.get("y"), W, H) * H
@@ -1546,11 +1604,11 @@ func _drawLobbyFountain(ctx = null, W = null, H = null):
 	ctx.ellipse(cx, cy, r * 1.4, r * 0.6, 0, 0, PI * 2)
 	ctx.fill()
 	# Label
-	ctx.font = JS.s(JS.round(W * 0.014)) + "px 'Cinzel', serif"
+	ctx.font = JS.s(max(10, JS.round(W * 0.014))) + "px 'Cinzel', serif"
 	ctx.textAlign = "center"
 	ctx.textBaseline = "alphabetic"
-	ctx.fillStyle = "#7060a0"
-	ctx.globalAlpha = 0.65
+	ctx.fillStyle = "#b0a0e0"
+	ctx.globalAlpha = 0.9
 	ctx.fillText("✦ Town Square ✦", cx, (cy + (r * 0.5)) + (W * 0.022))
 	ctx.globalAlpha = 1
 	ctx.restore()
@@ -1578,24 +1636,24 @@ func _drawLobbyPathsActual(ctx = null, W = null, H = null):
 	var plazaRX = max(30, W * 0.076)
 	var plazaRY = plazaRX * 0.36
 	# Helper: point on the plaza ellipse edge toward a given world point
-	var _fn11 = func(lx = null, ly = null):
+	var _fn17 = func(lx = null, ly = null):
 		var a = atan2(ly - fcy, lx - fcx)
 		return [fcx + (cos(a) * plazaRX), fcy + (sin(a) * plazaRY)]
-	var edgePt = _fn11
+	var edgePt = _fn17
 	# Helper: point on a quadratic bezier at parameter t
-	var _fn12 = func(x0 = null, y0 = null, cpx = null, cpy = null, x1 = null, y1 = null, t = null):
+	var _fn18 = func(x0 = null, y0 = null, cpx = null, cpy = null, x1 = null, y1 = null, t = null):
 		var mt = 1 - t
 		return [
 			(((mt * mt) * x0) + (((2 * mt) * t) * cpx)) + ((t * t) * x1),
 			(((mt * mt) * y0) + (((2 * mt) * t) * cpy)) + ((t * t) * y1),
 		]
-	var bezPt = _fn12
+	var bezPt = _fn18
 	# ── LEFT TRUNK: fountain → archive (farthest left) ──────────────────────
 	var archLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "archive")
 	var guildLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "guild")
-	var _d13 = edgePt.call(archLoc.get("x") * W, my.call(archLoc.get("y")))
-	var ls0x = JS.idx(_d13, 0)
-	var ls0y = JS.idx(_d13, 1)
+	var _d19 = edgePt.call(archLoc.get("x") * W, my.call(archLoc.get("y")))
+	var ls0x = JS.idx(_d19, 0)
+	var ls0y = JS.idx(_d19, 1)
 	var ls_cpx = 0.14 * W
 	var ls_cpy = my.call(0.79)
 	# trunk control point
@@ -1603,45 +1661,45 @@ func _drawLobbyPathsActual(ctx = null, W = null, H = null):
 	var ls_ey = my.call(archLoc.get("y"))
 	_drawCobblestonePath(ctx, ls0x, ls0y, ls_cpx, ls_cpy, ls_ex, ls_ey, pathW)
 	# Branch off trunk at t≈0.40 → guild
-	var _d14 = bezPt.call(ls0x, ls0y, ls_cpx, ls_cpy, ls_ex, ls_ey, 0.4)
-	var ljx = JS.idx(_d14, 0)
-	var ljy = JS.idx(_d14, 1)
+	var _d20 = bezPt.call(ls0x, ls0y, ls_cpx, ls_cpy, ls_ex, ls_ey, 0.4)
+	var ljx = JS.idx(_d20, 0)
+	var ljy = JS.idx(_d20, 1)
 	var gl_ex = guildLoc.get("x") * W
 	var gl_ey = my.call(guildLoc.get("y"))
 	_drawCobblestonePath(ctx, ljx, ljy, ((ljx + gl_ex) * 0.5) + (W * 0.02), (ljy + gl_ey) * 0.5, gl_ex, gl_ey, branchW)
 	# ── RIGHT TRUNK: fountain → vault (farthest right) ──────────────────────
 	var vaultLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "vault")
 	var tailorLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "tailor")
-	var _d15 = edgePt.call(vaultLoc.get("x") * W, my.call(vaultLoc.get("y")))
-	var rs0x = JS.idx(_d15, 0)
-	var rs0y = JS.idx(_d15, 1)
+	var _d21 = edgePt.call(vaultLoc.get("x") * W, my.call(vaultLoc.get("y")))
+	var rs0x = JS.idx(_d21, 0)
+	var rs0y = JS.idx(_d21, 1)
 	var rs_cpx = 0.86 * W
 	var rs_cpy = my.call(0.79)
 	var rs_ex = vaultLoc.get("x") * W
 	var rs_ey = my.call(vaultLoc.get("y"))
 	_drawCobblestonePath(ctx, rs0x, rs0y, rs_cpx, rs_cpy, rs_ex, rs_ey, pathW)
 	# Branch off trunk at t≈0.40 → tailor
-	var _d16 = bezPt.call(rs0x, rs0y, rs_cpx, rs_cpy, rs_ex, rs_ey, 0.4)
-	var rjx = JS.idx(_d16, 0)
-	var rjy = JS.idx(_d16, 1)
+	var _d22 = bezPt.call(rs0x, rs0y, rs_cpx, rs_cpy, rs_ex, rs_ey, 0.4)
+	var rjx = JS.idx(_d22, 0)
+	var rjy = JS.idx(_d22, 1)
 	var tl_ex = tailorLoc.get("x") * W
 	var tl_ey = my.call(tailorLoc.get("y"))
 	_drawCobblestonePath(ctx, rjx, rjy, ((rjx + tl_ex) * 0.5) - (W * 0.02), (rjy + tl_ey) * 0.5, tl_ex, tl_ey, branchW)
 	# ── BOTTOM PATHS: direct from plaza edge ────────────────────────────────
-	var _arr17 = JS.iter(["library", "talents"])
-	for i in range(len(_arr17)):
-		var id = _arr17[i]
+	var _arr23 = JS.iter(["library", "talents"])
+	for i in range(len(_arr23)):
+		var id = _arr23[i]
 		var loc = JS.find(LOBBY_LOCATIONS, func(l = null): return JS.eq(l.id, id))
-		var _d18 = edgePt.call(loc.get("x") * W, my.call(loc.get("y")))
-		var sx = JS.idx(_d18, 0)
-		var sy = JS.idx(_d18, 1)
+		var _d24 = edgePt.call(loc.get("x") * W, my.call(loc.get("y")))
+		var sx = JS.idx(_d24, 0)
+		var sy = JS.idx(_d24, 1)
 		var cpx = (0.22 * W if JS.eq(i, 0) else 0.76 * W)
 		_drawCobblestonePath(ctx, sx, sy, cpx, my.call(0.96), loc.get("x") * W, my.call(loc.get("y")), pathW)
 	# ── BRIDGE PATH: plaza top edge → drawbridge bottom ─────────────────────
 	var castleLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "castle")
-	var _d19 = edgePt.call(castleLoc.get("x") * W, my.call(castleLoc.get("y")))
-	var bp0x = JS.idx(_d19, 0)
-	var bp0y = JS.idx(_d19, 1)
+	var _d25 = edgePt.call(castleLoc.get("x") * W, my.call(castleLoc.get("y")))
+	var bp0x = JS.idx(_d25, 0)
+	var bp0y = JS.idx(_d25, 1)
 	var bridgeBotX = 0.5 * W
 	var bridgeBotY = _lobbyBridgeBotY(W, H)
 	_drawCobblestonePath(ctx, bp0x, bp0y, 0.5 * W, (bp0y + bridgeBotY) * 0.5, bridgeBotX, bridgeBotY, pathW)
@@ -1649,9 +1707,9 @@ func _drawLobbyPathsActual(ctx = null, W = null, H = null):
 	var veilLoc = JS.find(LOBBY_LOCATIONS, func(l = null): return l.get("id") == "veil")
 	# Branch starts partway along bridge path (t≈0.55, near the lower portion)
 	var bpCPy = (bp0y + bridgeBotY) * 0.5
-	var _d20 = bezPt.call(bp0x, bp0y, 0.5 * W, bpCPy, bridgeBotX, bridgeBotY, 0.55)
-	var vjx = JS.idx(_d20, 0)
-	var vjy = JS.idx(_d20, 1)
+	var _d26 = bezPt.call(bp0x, bp0y, 0.5 * W, bpCPy, bridgeBotX, bridgeBotY, 0.55)
+	var vjx = JS.idx(_d26, 0)
+	var vjy = JS.idx(_d26, 1)
 	var vl_ex = veilLoc.get("x") * W
 	var vl_ey = my.call(veilLoc.get("y"))
 	_drawCobblestonePath(ctx, vjx, vjy, (vjx + vl_ex) * 0.5, ((vjy + vl_ey) * 0.5) - (H * 0.01), vl_ex, vl_ey, branchW)
@@ -1662,10 +1720,10 @@ func _drawLobbyPathsActual(ctx = null, W = null, H = null):
 func _cobblePrng(seed_ = null):
 	var s = [null]
 	s[0] = int(seed_)
-	var _fn21 = func():
+	var _fn27 = func():
 		s[0] = int(JS.imul(s[0], 1664525) + 1013904223)
 		return (JS.ushr(s[0], 0)) / 4294967295.0
-	return _fn21
+	return _fn27
 
 # Draws an irregular polygon cobblestone centred at (cx,cy) with avg radius r
 func _drawCobbleStone(ctx = null, cx = null, cy = null, r = null, seed_ = null):
@@ -1736,9 +1794,9 @@ func _drawCobblestonePath(ctx = null, x0 = null, y0 = null, cpx = null, cpy = nu
 		var ny = dtx / float(tLen)
 		# Three lanes across full path width
 		var lanes = [-0.4, 0, 0.4]
-		var _arr22 = JS.iter(lanes)
-		for li in range(len(_arr22)):
-			var lane = _arr22[li]
+		var _arr28 = JS.iter(lanes)
+		for li in range(len(_arr28)):
+			var lane = _arr28[li]
 			var lRng = _cobblePrng((baseSeed + (s * 97)) + (li * 1009))
 			var across = (lane * pathW) + (((lRng.call() - 0.5) * pathW) * 0.18)
 			var sr = stoneR * (0.78 + (lRng.call() * 0.44))
@@ -1794,7 +1852,7 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 		[1.02 * W, my.call(0.634)],
 	]
 	# Draw river: dark shadow, water body, shimmer, bank edges
-	var _fn23 = func(col = null, lw = null, off = null):
+	var _fn29 = func(col = null, lw = null, off = null):
 		ctx.strokeStyle = col
 		ctx.lineWidth = lw
 		ctx.lineCap = "round"
@@ -1807,7 +1865,7 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 			]
 			ctx.quadraticCurveTo(JS.idx(mp, 0), JS.idx(mp, 1), JS.un(JS.idx(spts[i], 0)) + off, JS.idx(spts[i], 1))
 		ctx.stroke()
-	var drawStream = _fn23
+	var drawStream = _fn29
 	drawStream.call("#050a12", 44, 0)
 	# bank/shadow
 	drawStream.call("#081426", 32, 0)
@@ -1845,11 +1903,11 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 		[0.11, 0.86],
 		[0.89, 0.82],
 	]
-	var _arr25 = JS.iter(tufts)
-	for i in range(len(_arr25)):
-		var _e24 = _arr25[i]
-		var fx = JS.idx(_e24, 0)
-		var fy = JS.idx(_e24, 1)
+	var _arr31 = JS.iter(tufts)
+	for i in range(len(_arr31)):
+		var _e30 = _arr31[i]
+		var fx = JS.idx(_e30, 0)
+		var fy = JS.idx(_e30, 1)
 		var gx = fx * W
 		var gy = my.call(fy)
 		var gs = max(4, W * 0.006)
@@ -1864,11 +1922,11 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 			ctx.stroke()
 	# ── Small rocks scattered here and there ──────────────────────────────
 	var rocks = [[0.09, 0.67], [0.38, 0.74], [0.62, 0.81], [0.88, 0.7], [0.23, 0.88]]
-	var _arr27 = JS.iter(rocks)
-	for i in range(len(_arr27)):
-		var _e26 = _arr27[i]
-		var fx = JS.idx(_e26, 0)
-		var fy = JS.idx(_e26, 1)
+	var _arr33 = JS.iter(rocks)
+	for i in range(len(_arr33)):
+		var _e32 = _arr33[i]
+		var fx = JS.idx(_e32, 0)
+		var fy = JS.idx(_e32, 1)
 		var rx = fx * W
 		var ry = my.call(fy)
 		var rs = max(2, W * 0.005)
@@ -1907,11 +1965,11 @@ func _drawLobbyForeground(ctx = null, W = null, H = null):
 		ctx.fill()
 	# ── Small wildflowers along river banks ────────────────────────────────
 	var flowers = [[0.08, 0.65], [0.2, 0.66], [0.42, 0.64], [0.62, 0.65], [0.78, 0.66], [0.92, 0.65]]
-	var _arr29 = JS.iter(flowers)
-	for i in range(len(_arr29)):
-		var _e28 = _arr29[i]
-		var fx = JS.idx(_e28, 0)
-		var fy = JS.idx(_e28, 1)
+	var _arr35 = JS.iter(flowers)
+	for i in range(len(_arr35)):
+		var _e34 = _arr35[i]
+		var fx = JS.idx(_e34, 0)
+		var fy = JS.idx(_e34, 1)
 		var flx = fx * W
 		var fly = my.call(fy)
 		var flr = max(1, W * 0.004)
@@ -1933,7 +1991,7 @@ func _lobbyBuildingHasNotif(id = null):
 	var meta = Artifacts.getMeta()
 	var phos = JS.or_(meta.get("phos"), 0)
 	if JS.eq(id, "vault"):
-		return len(JS.or_(meta.get("unseenArtifacts"), [])) > 0
+		return Staffs.hasUnseenPart()
 	if JS.eq(id, "library"):
 		if len(JS.or_(meta.get("unseenBookIds"), [])) > 0:
 			return true
@@ -1987,13 +2045,19 @@ func _drawLobbyBuilding(ctx = null, loc = null, W = null, H = null):
 		"veil":
 			_drawBuildingVeil(ctx, bx, by, bs, hovered, t)
 	# Label below
-	var fs = max(8, JS.round(W * 0.011))
+	var fs = max(11, JS.round(W * 0.011))
 	ctx.font = JS.s(fs) + "px 'Cinzel', serif"
 	ctx.textAlign = "center"
 	ctx.textBaseline = "top"
 	var _veilLocked = (loc.get("id") == "veil" and not (true and Veil._veilIsUnlocked()))
-	ctx.fillStyle = (("#9a8a90" if hovered else "#4a3a45") if _veilLocked else ("#c8a060" if hovered else "#6a5030"))
-	ctx.fillText(("Ruined Portal" if _veilLocked else loc.get("label")), bx, by + max(4, bs * 0.15))
+	ctx.fillStyle = (("#c8b8c0" if hovered else "#a8989f") if _veilLocked else ("#ffe0a0" if hovered else "#d8b878"))
+	var labelText = ("Ruined Portal" if _veilLocked else loc.get("label"))
+	# Keep labels of buildings near the edge inside the screen
+	var labelHalf = (ctx.measureText(labelText).width / 2.0) + 4
+	var labelX = min(W - labelHalf, max(labelHalf, bx))
+	ctx.shadowColor = "#000"
+	ctx.shadowBlur = 4
+	ctx.fillText(labelText, labelX, by + max(4, bs * 0.15))
 	ctx.restore()
 	# Notification dot — drawn after restore so it's always on top
 	if _lobbyBuildingHasNotif(loc.id):
@@ -2001,17 +2065,17 @@ func _drawLobbyBuilding(ctx = null, loc = null, W = null, H = null):
 		var dotX = bx + JS.round(bs * 0.85)
 		var dotY = by - JS.round(bs * 1.15)
 		var pulse = 0.65 + (0.35 * sin(t * 0.09))
-		var isArtifact = loc.get("id") == "vault"
+		var isStaff = loc.get("id") == "vault"
 		ctx.save()
 		# Glow ring
 		ctx.globalAlpha = pulse * 0.4
-		ctx.fillStyle = ("#a080ff" if isArtifact else "#c8a060")
+		ctx.fillStyle = ("#a080ff" if isStaff else "#c8a060")
 		ctx.beginPath()
 		ctx.arc(dotX, dotY, dotR + 2, 0, PI * 2)
 		ctx.fill()
 		# Solid dot
 		ctx.globalAlpha = 0.95
-		ctx.fillStyle = ("#9060ee" if isArtifact else "#c8a030")
+		ctx.fillStyle = ("#9060ee" if isStaff else "#c8a030")
 		ctx.beginPath()
 		ctx.arc(dotX, dotY, dotR, 0, PI * 2)
 		ctx.fill()
@@ -2092,83 +2156,97 @@ func _drawBuildingArchive(ctx = null, bx = null, by = null, bs = null, hov = nul
 		ctx.lineWidth = 1.5
 		ctx.strokeRect(JS.round(bx - (bw / 2.0)), JS.round(by - bh), JS.round(bw), JS.round(bh))
 
-# ── Vault — heavily fortified treasury ────────────────────────────────────
+# ── Staff workshop — a wood carver's hut, open at the front, with staffs leaning outside ───────
 func _drawBuildingVault(ctx = null, bx = null, by = null, bs = null, hov = null, t = null):
-	var bw = bs * 1.8
-	var bh = bs * 1.1
-	# Battered walls (slightly wider at base)
-	ctx.fillStyle = ("#1a1a1c" if JS.t(hov) else "#141416")
-	ctx.beginPath()
-	ctx.moveTo((bx - (bw / 2.0)) - (bs * 0.1), by)
-	ctx.lineTo(bx - (bw / 2.0), by - bh)
-	ctx.lineTo(bx + (bw / 2.0), by - bh)
-	ctx.lineTo((bx + (bw / 2.0)) + (bs * 0.1), by)
-	ctx.closePath()
-	ctx.fill()
-	_drawStoneBlocks(ctx, (bx - (bw / 2.0)) - (bs * 0.1), by - bh, bw + (bs * 0.2), bh, max(4, bs * 0.22), 13)
-	# Flat crenellated top (merlons)
-	var btX = (bx - (bw / 2.0)) - (bs * 0.1)
-	var btW = bw + (bs * 0.2)
-	var mW = max(4, bs * 0.18)
-	var mH = max(3, bs * 0.18)
-	var mGap = max(3, bs * 0.14)
-	var mx2 = btX
-	while (mx2 + mW) <= (btX + btW):
-		ctx.fillStyle = ("#1a1a1c" if JS.t(hov) else "#141416")
-		ctx.fillRect(JS.round(mx2), JS.round((by - bh) - mH), JS.round(mW), JS.round(mH))
-		_drawStoneBlocks(ctx, mx2, (by - bh) - mH, mW, mH, max(3, bs * 0.18), 13 + JS.round(mx2))
-		mx2 += mW + mGap
-	# Heavy banded door
-	var dw = bs * 0.58
-	var dh = bh * 0.68
-	ctx.fillStyle = "#1e1006"
-	# old dark wood
-	ctx.fillRect(JS.round(bx - (dw / 2.0)), JS.round(by - dh), JS.round(dw), JS.round(dh))
-	# Iron bands
+	var _fn36 = func(x = null, y = null, w = null, h = null, c = null):
+		ctx.fillStyle = c
+		ctx.fillRect(JS.round(bx + (x * bs)), JS.round(by + (y * bs)), max(1, JS.round(w * bs)), max(1, JS.round(h * bs)))
+	var box = _fn36
+	# Smoke from the chimney
 	for i in range(4):
-		ctx.fillStyle = "#252525"
-		ctx.fillRect(JS.round(bx - (dw / 2.0)), JS.round((by - dh) + ((i * dh) / 4.0)), JS.round(dw), JS.round(max(2, bs * 0.05)))
-	# Rivets on bands
-	ctx.fillStyle = "#353535"
-	for i in range(4):
-		for j in range(2):
-			ctx.beginPath()
-			ctx.arc(JS.round(((bx - (dw / 2.0)) + (bs * 0.09)) + (j * (dw - (bs * 0.18)))), JS.round(((by - dh) + ((i * dh) / 4.0)) + max(1, bs * 0.025)), max(1, bs * 0.04), 0, PI * 2)
-			ctx.fill()
-	# Door frame
-	ctx.strokeStyle = "#3a2010"
-	ctx.lineWidth = 1
-	ctx.strokeRect(JS.round(bx - (dw / 2.0)), JS.round(by - dh), JS.round(dw), JS.round(dh))
-	# Keyhole
-	ctx.fillStyle = "#0c0a08"
-	ctx.beginPath()
-	ctx.arc(JS.round(bx), JS.round(by - (dh * 0.38)), max(2, bs * 0.05), 0, PI * 2)
-	ctx.fill()
-	ctx.fillRect(JS.round(bx - (bs * 0.03)), JS.round(by - (dh * 0.38)), JS.round(bs * 0.06), JS.round(bs * 0.1))
-	# Crest above door
-	ctx.strokeStyle = "#382808"
-	ctx.lineWidth = 1
-	ctx.beginPath()
-	ctx.arc(JS.round(bx), JS.round((by - dh) - (bs * 0.14)), JS.round(max(4, bs * 0.12)), 0, PI * 2)
-	ctx.stroke()
-	ctx.strokeStyle = "#2a2008"
-	ctx.lineWidth = 0.8
-	ctx.beginPath()
-	ctx.moveTo(bx, (by - dh) - (bs * 0.26))
-	ctx.lineTo(bx, (by - dh) - (bs * 0.02))
-	ctx.stroke()
-	ctx.beginPath()
-	ctx.moveTo(bx - (bs * 0.12), (by - dh) - (bs * 0.14))
-	ctx.lineTo(bx + (bs * 0.12), (by - dh) - (bs * 0.14))
-	ctx.stroke()
+		var k = JS.mod((t * 0.004) + (i / 4.0), 1)
+		ctx.fillStyle = "rgba(150,140,150," + JS.s(0.16 * (1 - k)) + ")"
+		ctx.beginPath()
+		ctx.arc(bx + (bs * (0.52 + (sin((k * 5) + i) * 0.08))), by - (bs * (1.66 + (k * 0.7))), bs * (0.06 + (k * 0.12)), 0, PI * 2)
+		ctx.fill()
+	box.call(0.42, -1.6, 0.2, 0.5, "#1e1d1e")
+	box.call(0.39, -1.64, 0.26, 0.07, "#262426")
+	# Plank walls on a stone footing
+	for i in range(12):
+		box.call((-0.9) + (i * 0.15), -0.95, 0.15, 0.95, JS.idx(["#271a0e", "#23160c", "#2c1d10", "#1f140a"], JS.mod(i * 7, 4)))
+	for i in range(1, 12):
+		box.call((-0.9) + (i * 0.15), -0.95, 0.02, 0.85, "#140c06")
+	for i in range(9):
+		box.call((-0.94) + (i * 0.21), (-0.12) + ((JS.mod(i, 2)) * 0.02), 0.19, 0.13, ("#292729" if JS.t(JS.mod(i, 2)) else "#211f21"))
+	# The open front, lit from inside, with a bench and a staff being carved
+	var lit = 0.85 + (0.15 * sin(t * 0.07))
+	box.call(-0.42, -0.82, 0.84, 0.82, "#120a05")
+	var glow = ctx.createRadialGradient(bx, by - (bs * 0.5), 0, bx, by - (bs * 0.4), bs * 0.62)
+	glow.addColorStop(0, "rgba(255,186,90," + JS.s(0.75 * lit) + ")")
+	glow.addColorStop(1, "rgba(160,80,24,0.12)")
+	ctx.fillStyle = glow
+	ctx.fillRect(JS.round(bx - (bs * 0.42)), JS.round(by - (bs * 0.82)), JS.round(bs * 0.84), JS.round(bs * 0.82))
+	box.call(-0.32, -0.3, 0.64, 0.07, "#321f0f")
+	box.call(-0.28, -0.24, 0.06, 0.24, "#26170a")
+	box.call(0.22, -0.24, 0.06, 0.24, "#26170a")
+	box.call(-0.26, -0.36, 0.44, 0.05, "#5e3f21")
+	box.call(0.16, -0.4, 0.09, 0.1, "#4b839e")
+	box.call(-0.02, -0.82, 0.02, 0.12, "#120a05")
+	box.call(-0.05, -0.71, 0.08, 0.1, "#ffd890")
+	# Corner posts and beam, cut from whole logs
+	for x in JS.iter([-0.94, -0.5, 0.42, 0.86]):
+		box.call(x, -0.98, 0.09, 0.98, "#3a2714")
+		box.call(x, -0.98, 0.03, 0.98, "#4b341d")
+	box.call(-1.0, -1.02, 2.0, 0.09, "#3a2714")
+	box.call(-1.0, -1.02, 2.0, 0.03, "#4b341d")
+	# Shingle roof, sagging a little, with moss on it
+	for r in range(5):
+		var half = 1.12 - (r * 0.17)
+		var y = (-1.06) - (r * 0.115)
+		var n = JS.round((half * 2) / 0.16)
+		for i in range(ceili(n)):
+			var u = (((i + 0.5) / float(n)) * 2) - 1
+			var sag = (1 - (u * u)) * 0.035
+			var pick = JS.mod((i * 5) + (r * 3), 7)
+			box.call((-half) + (((i * half) * 2) / float(n)), y + sag, (half * 2) / float(n), 0.13, ("#29321a" if pick == 2 else JS.idx(["#322116", "#2a1b11", "#392715"], JS.mod(pick, 3))))
+			box.call((-half) + (((i * half) * 2) / float(n)), (y + sag) + 0.11, (half * 2) / float(n), 0.03, "#160e08")
+	# Staffs leaning by the door, and a stack of wood waiting to be carved
+	for s in JS.iter([
+		[-0.86, -0.72, "#533821", "#984c41"],
+		[-0.74, -0.64, "#482e1a", "#9e8336"],
+		[-0.63, -0.76, "#574129", "#4872a3"],
+	]):
+		ctx.strokeStyle = JS.idx(s, 2)
+		ctx.lineWidth = max(1.5, bs * 0.05)
+		ctx.beginPath()
+		ctx.moveTo(bx + (JS.un(JS.idx(s, 0)) * bs), by + (bs * 0.02))
+		ctx.lineTo(bx + ((JS.un(JS.idx(s, 0)) + 0.07) * bs), by + (JS.un(JS.idx(s, 1)) * bs))
+		ctx.stroke()
+		ctx.fillStyle = JS.idx(s, 3)
+		ctx.beginPath()
+		ctx.arc(bx + ((JS.un(JS.idx(s, 0)) + 0.075) * bs), by + ((JS.un(JS.idx(s, 1)) - 0.05) * bs), max(1.5, bs * 0.055), 0, PI * 2)
+		ctx.fill()
+	for l in JS.iter([[0.6, -0.07], [0.74, -0.07], [0.88, -0.07], [0.67, -0.19], [0.81, -0.19], [0.74, -0.31]]):
+		ctx.fillStyle = "#352312"
+		ctx.beginPath()
+		ctx.arc(bx + (JS.un(JS.idx(l, 0)) * bs), by + (JS.un(JS.idx(l, 1)) * bs), bs * 0.075, 0, PI * 2)
+		ctx.fill()
+		ctx.fillStyle = "#725432"
+		ctx.beginPath()
+		ctx.arc(bx + (JS.un(JS.idx(l, 0)) * bs), by + (JS.un(JS.idx(l, 1)) * bs), bs * 0.05, 0, PI * 2)
+		ctx.fill()
 	if JS.t(hov):
 		ctx.strokeStyle = "#c8a060"
 		ctx.lineWidth = 1.5
 		ctx.beginPath()
-		ctx.moveTo((bx - (bw / 2.0)) - (bs * 0.1), by)
-		ctx.lineTo(bx - (bw / 2.0), by - bh)
-		ctx.lineTo(bx + (bw / 2.0), by - bh)
-		ctx.lineTo((bx + (bw / 2.0)) + (bs * 0.1), by)
+		ctx.moveTo(bx - bs, by)
+		ctx.lineTo(bx - bs, by - (bs * 0.98))
+		ctx.lineTo(bx - (bs * 1.14), by - (bs * 0.98))
+		ctx.lineTo(bx - (bs * 0.44), by - (bs * 1.56))
+		ctx.lineTo(bx + (bs * 0.44), by - (bs * 1.56))
+		ctx.lineTo(bx + (bs * 1.14), by - (bs * 0.98))
+		ctx.lineTo(bx + bs, by - (bs * 0.98))
+		ctx.lineTo(bx + bs, by)
 		ctx.stroke()
 
 # ── Library — tall narrow spellbook shop ──────────────────────────────────
@@ -2330,11 +2408,11 @@ func _drawBuildingTalentTree(ctx = null, bx = null, by = null, bs = null, hov = 
 		[bx - (bs * 0.44), canopyY + (bs * 0.15)],
 		[bx + (bs * 0.46), canopyY + (bs * 0.18)],
 	]
-	var _arr31 = JS.iter(orbPos)
-	for i in range(len(_arr31)):
-		var _e30 = _arr31[i]
-		var ox = JS.idx(_e30, 0)
-		var oy = JS.idx(_e30, 1)
+	var _arr38 = JS.iter(orbPos)
+	for i in range(len(_arr38)):
+		var _e37 = _arr38[i]
+		var ox = JS.idx(_e37, 0)
+		var oy = JS.idx(_e37, 1)
 		var pulse = 0.55 + (0.45 * sin((t * 0.038) + (i * 1.13)))
 		var orbR = max(2, bs * 0.065)
 		var og = ctx.createRadialGradient(ox, oy, 0, ox, oy, orbR * 2.8)
@@ -2776,7 +2854,7 @@ func _drawLobbyPlayer(ctx = null, W = null, H = null):
 	# Name label
 	ctx.restore()
 	ctx.save()
-	ctx.font = "bold " + JS.s(JS.round(W * 0.018)) + "px 'Cinzel', serif"
+	ctx.font = "bold " + JS.s(max(11, JS.round(W * 0.018))) + "px 'Cinzel', serif"
 	ctx.textAlign = "center"
 	ctx.fillStyle = "#c8a060"
 	ctx.globalAlpha = 0.85
@@ -2803,20 +2881,20 @@ func _lobbyBuildColorMap():
 	var glowClr = JS.find(Characters.WIZ_STAFF_GLOWS, func(g = null): return JS.eq(g.id, b.get("staffGlow")))
 	var eyeClr = JS.find(Characters.WIZ_EYE_COLORS, func(e = null): return JS.eq(e.id, b.get("eyeColor")))
 	var showBeard = not JS.eq(b.get("beardStyle"), "none")
-	return {
+	return Staffs.withStaffTints({
 		".": null,
 		"1": (outClr.get("p0") if JS.t(outClr) else "#aa6622"),
 		"2": (outClr.get("p1") if JS.t(outClr) else "#cc8833"),
 		"3": (outClr.get("p2") if JS.t(outClr) else "#eebb55"),
 		"4": (outClr.get("p3") if JS.t(outClr) else "#ffdd88"),
-		"h": (hatClr.get("color") if JS.t(hatClr) else "#2244aa"),
+		"h": (hatClr.get("color") if JS.t(hatClr) else "#5f7dd7"),
 		"s": SpriteData.SKIN_C,
 		"e": (eyeClr.get("color") if JS.t(eyeClr) else "#ff2222"),
 		"b": SpriteData.BOOT_C,
 		"w": (beardClr.get("color") if (showBeard and JS.t(beardClr)) else null),
-		"f": (staffClr.get("color") if JS.t(staffClr) else "#8b5a2b"),
+		"f": (staffClr.get("color") if JS.t(staffClr) else "#b87739"),
 		"g": (glowClr.get("color") if JS.t(glowClr) else null),
-	}
+	})
 
 func _lobbyHover(e = null):
 	var hit = [null]
@@ -2851,11 +2929,11 @@ func _lobbyHover(e = null):
 func _nearestPathNode(x = null, y = null):
 	var best = "plaza"
 	var bestDist = INF
-	for _e32 in JS.iter(JS.entries(_PNODES)):
-		var id = JS.idx(_e32, 0)
-		var _d33 = JS.idx(_e32, 1)
-		var nx = JS.idx(_d33, 0)
-		var ny = JS.idx(_d33, 1)
+	for _e39 in JS.iter(JS.entries(_PNODES)):
+		var id = JS.idx(_e39, 0)
+		var _d40 = JS.idx(_e39, 1)
+		var nx = JS.idx(_d40, 0)
+		var ny = JS.idx(_d40, 1)
 		var d = (pow(x - nx, 2)) + (pow(y - ny, 2))
 		if d < bestDist:
 			bestDist = d
@@ -2868,9 +2946,9 @@ func _bfsLobbyPath(from = null, to = null):
 	var visited = JSSet.new([from])
 	var queue = [[from, [from]]]
 	while len(queue) > 0:
-		var _d34 = queue.pop_front()
-		var node = JS.idx(_d34, 0)
-		var path = JS.idx(_d34, 1)
+		var _d41 = queue.pop_front()
+		var node = JS.idx(_d41, 0)
+		var path = JS.idx(_d41, 1)
 		for nb in JS.iter(JS.or_(JS.idx(_PEDGES, node), [])):
 			if not visited.has(nb):
 				visited.add(nb)
@@ -2884,12 +2962,12 @@ func _buildLobbyRoute(destId = null, destX = null, destY = null):
 	var destNode = ("bridge" if JS.eq(destId, "castle") else destId)
 	var startNode = _nearestPathNode(_lobbyPlayerX, _lobbyPlayerY)
 	var nodePath = _bfsLobbyPath(startNode, destNode)
-	var _fn36 = func(id = null, i = null, arr = null):
-		var _d35 = JS.idx(_PNODES, id)
-		var nx = JS.idx(_d35, 0)
-		var ny = JS.idx(_d35, 1)
+	var _fn43 = func(id = null, i = null, arr = null):
+		var _d42 = JS.idx(_PNODES, id)
+		var nx = JS.idx(_d42, 0)
+		var ny = JS.idx(_d42, 1)
 		return ({"x": nx, "y": ny, "finalDest": destId} if i == (len(arr) - 1) else {"x": nx, "y": ny})
-	return JS.map(JS.slice(nodePath, 1), _fn36)
+	return JS.map(JS.slice(nodePath, 1), _fn43)
 
 func _lobbyClick(e = null):
 	var hit = [null]
@@ -2968,13 +3046,11 @@ func _openLobbyLocation(id = null):
 		if not JS.t(len(history)):
 			html += "<div class=\"brun-empty\">No runs recorded yet.</div>"
 		else:
-			html += JS.join(JS.arr(history).map(func(r = null): return "\n        <div class=\"brun-hist-row\">\n          <div class=\"brun-hist-el\">" + (JS.or_(r.get("emoji"), "⚔")) + " " + (JS.or_(r.get("element"), "?")) + " <span style=\"color:#4a6a8a;font-size:.6rem;margin-left:.3rem;\">" + ("→ " + JS.s(r.get("zone")) + " Zone" if (JS.t(r.get("zone")) and not JS.eq(r.get("zone"), r.get("element"))) else "") + "</span></div>\n          <div class=\"brun-hist-stats\">\n            <span>" + JS.s(JS.or_(r.get("battles"), 0)) + " battles</span>\n            <span style=\"color:#c8a830\">" + JS.s(JS.or_(r.get("gold"), 0)) + "g</span>\n            <span style=\"color:#a080ff\">" + JS.s(JS.or_(r.get("phos"), 0)) + "✦</span>\n          </div>\n          <div style=\"display:flex;gap:.8rem;font-size:.6rem;color:#555;margin-top:.2rem;\">\n            <span>⚔ " + JS.s(JS.or_(r.get("dmgDealt"), 0)) + " dealt</span><span>🛡 " + JS.s(JS.or_(r.get("dmgTaken"), 0)) + " taken</span>\n          </div>\n          <div class=\"brun-hist-date\">" + (JS.or_(r.get("date"), "")) + "</div>\n        </div>"), "")
+			html += JS.join(JS.arr(history).map(func(r = null): return "\n        <div class=\"brun-hist-row\">\n          <div class=\"brun-hist-el\">" + (JS.or_(r.get("emoji"), "⚔")) + " " + (JS.or_(r.get("element"), "?")) + " <span style=\"color:#688bae;font-size:.66rem;margin-left:.3rem;\">" + ("→ " + JS.s(r.get("zone")) + " Zone" if (JS.t(r.get("zone")) and not JS.eq(r.get("zone"), r.get("element"))) else "") + "</span></div>\n          <div class=\"brun-hist-stats\">\n            <span>" + JS.s(JS.or_(r.get("battles"), 0)) + " battles</span>\n            <span style=\"color:#c8a830\">" + JS.s(JS.or_(r.get("gold"), 0)) + "g</span>\n            <span style=\"color:#a080ff\">" + JS.s(JS.or_(r.get("phos"), 0)) + "✦</span>\n          </div>\n          <div style=\"display:flex;gap:.8rem;font-size:.66rem;color:#838383;margin-top:.2rem;\">\n            <span>⚔ " + JS.s(JS.or_(r.get("dmgDealt"), 0)) + " dealt</span><span>🛡 " + JS.s(JS.or_(r.get("dmgTaken"), 0)) + " taken</span>\n          </div>\n          <div class=\"brun-hist-date\">" + (JS.or_(r.get("date"), "")) + "</div>\n        </div>"), "")
 		content.innerHTML = html
 		panel.style.display = "block"
 	elif JS.eq(id, "vault"):
-		Artifacts.markArtifactsSeen()
-		BetweenRuns.renderArtifactVaultTab(content, meta, "_openLobbyLocation('vault')")
-		content.insertAdjacentHTML("afterbegin", "<div class=\"lobby-panel-title\">" + JS.s(title) + "</div>")
+		StaffWorkshop.openStaffWorkshop(content, title)
 		panel.style.display = "block"
 	elif JS.eq(id, "library"):
 		Artifacts.markBooksSeen()

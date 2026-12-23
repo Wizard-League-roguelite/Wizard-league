@@ -1,674 +1,368 @@
 // ===== cutscene.js =====
-// Opening cinematic — plays on first run only. Click or any key to skip.
+// Opening cinematic, played on the first run of a new save.
+// The Mirewood → the doorway → the reflection → the fall → the Veil → the staff → title → the road ahead.
+// Captions only say what the player can see. What it means is left for them to work out.
+// Player, camera and drawing helpers are in cutsceneKit.js.
 
 (function () {
   'use strict';
 
-  let _onComplete = null, _canvas = null, _ctx = null;
-  let _raf = null, _startTime = 0, _particles = [], _done = false;
-  let _shootingStars = [];
+  const HERO = 'Water'; // blue robes, as on the lobby map before an element is chosen
 
-  // ── Timeline (ms) ────────────────────────────────────────────────────────────
-  const T = {
-    woodsEnd:   14000,
-    portalEnd:  26000,
-    reflectEnd: 31600,
-    fallEnd:    36000,
-    lobbyEnd:   49000,
-    staffEnd:   55600,
-    titleEnd:   63000,
-    panEnd:     71000,
-  };
+  const NIGHT  = { id: 'night',  shade: [16, 18, 48], k: 0.42, rim: [176, 188, 255], side: 1 };
+  const PORTAL = { id: 'portal', shade: [26, 10, 58], k: 0.5,  rim: [220, 150, 255], side: 1 };
+  const FALL   = { id: 'fall',   shade: [60, 20, 120], k: 0.35, rim: [255, 224, 255], side: 1 };
+  const VEIL   = { id: 'veil',   shade: [24, 12, 58], k: 0.34, rim: [226, 160, 255], side: -1 };
 
-  const W = () => _canvas.width;
-  const H = () => _canvas.height;
-
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  function lerp(a, b, t)  { return a + (b - a) * clamp(t, 0, 1); }
-  function easeOut(t)     { t = clamp(t,0,1); return 1-(1-t)*(1-t); }
-  function easeInOut(t)   { t = clamp(t,0,1); return t<.5?2*t*t:-1+(4-2*t)*t; }
-  // fade: 0→1 over [0,inDur], hold 1, 1→0 over [outStart,1]
-  function fadeCurve(t, inDur, outStart) {
-    if (t < inDur)   return t / inDur;
-    if (t > outStart) return 1 - (t-outStart)/(1-outStart);
-    return 1;
-  }
-
-  // ── Narration script ─────────────────────────────────────────────────────────
-  // Each entry: { t0, t1, text } — t0/t1 are fractions of the scene duration.
-  const NAR = {
-    woods:  [
-      { t0:.05, t1:.34, text:'The Wizard League.  A cutthroat world where magic belongs to those who earn it.' },
-      { t0:.42, t1:.68, text:'A young wizard walked the Mirewood alone.  He had come for something ordinary.' },
-      { t0:.76, t1:.96, text:'A new staff.  That was all he wanted.' },
-    ],
-    portal: [
-      { t0:.08, t1:.44, text:'But at the edge of the forest, half-buried in roots, he found a doorway.' },
-      { t0:.54, t1:.90, text:'Stone.  Ancient.  Carved with runes that hummed in a language no living wizard knew.' },
-    ],
-    reflect:[
-      { t0:.10, t1:.48, text:'In the glow, he saw his own face.' },
-      { t0:.56, t1:.88, text:'Something on the other side was already waiting for him.' },
-    ],
-    fall:   [
-      { t0:.22, t1:.78, text:'He stepped through.' },
-    ],
-    lobby:  [
-      { t0:.08, t1:.42, text:'He woke somewhere that should not exist.' },
-      { t0:.52, t1:.92, text:'The Veil.  A world sealed in a loop.  A tournament with no end, run by someone who preferred it that way.' },
-    ],
-    staff:  [
-      { t0:.10, t1:.48, text:'There was no door back.  No trace of how he had arrived.' },
-      { t0:.58, t1:.92, text:'Only a staff on the ground.  And a game he had not chosen — but would not lose.' },
-    ],
-    title:  [
-      { t0:.22, t1:.78, text:'This is where his story begins.' },
-    ],
-    panDown:[
-      { t0:.12, t1:.55, text:'Welcome to The Veil.' },
-      { t0:.62, t1:.90, text:'You are already inside.' },
-    ],
-  };
-
-  function drawNarration(lines, t) {
-    let text = '';
-    for (const l of lines) {
-      if (t >= l.t0 && t <= l.t1) {
-        const mid   = (l.t0 + l.t1) * 0.5;
-        const fade  = t < mid
-          ? clamp((t - l.t0) / 0.06, 0, 1)
-          : clamp((l.t1 - t) / 0.06, 0, 1);
-        text = l.text;
-        // bar
-        const barH = H() * 0.115;
-        const barGrd = _ctx.createLinearGradient(0, H()-barH*1.6, 0, H());
-        barGrd.addColorStop(0,'rgba(0,0,0,0)');
-        barGrd.addColorStop(.35,'rgba(0,0,0,0.72)');
-        barGrd.addColorStop(1,'rgba(0,0,0,0.92)');
-        _ctx.fillStyle = barGrd;
-        _ctx.fillRect(0, H()-barH*1.6, W(), barH*1.6);
-
-        _ctx.save();
-        _ctx.globalAlpha = fade;
-        _ctx.font = `italic ${clamp(H()*.027,11,22)}px 'Cinzel',serif`;
-        _ctx.textAlign = 'center'; _ctx.textBaseline = 'alphabetic';
-        _ctx.shadowColor = 'rgba(0,0,0,0.9)'; _ctx.shadowBlur = 8;
-        _ctx.fillStyle = '#c8b890';
-        _ctx.fillText(text, W()*.5, H()*.96);
-        _ctx.restore();
-        break;
+  // One line of pines, painted once and then moved as a layer
+  function pines(key, base, h, count, col, lit, seed) {
+    const n = Math.max(6, Math.round(count * csW / 1280 / csK));
+    const x0 = -csW * 0.25, w = csW * 1.95;
+    csArt(key, x0, base - h * 1.25, w, h * 1.25 + csH * 0.5, (g, aw, ah) => {
+      for (let i = 0; i < n; i++) {
+        const ph = h * (0.68 + csHash(seed + i) * 0.5);
+        csPine(g, (i + csHash(seed + i + 60) * 0.7) / n * aw, h * 1.25 + ph * 0.1, ph, csMix(col, [0, 0, 0], csHash(seed + i + 30) * 0.18), lit);
       }
-    }
-  }
-
-  // Thin cinematic letterbox bars (top+bottom)
-  function drawBars(alpha) {
-    const bh = H() * 0.075;
-    _ctx.save(); _ctx.globalAlpha = alpha;
-    _ctx.fillStyle = '#000';
-    _ctx.fillRect(0, 0, W(), bh);
-    _ctx.fillRect(0, H()-bh, W(), bh);
-    _ctx.restore();
-  }
-
-  // ── Particles ────────────────────────────────────────────────────────────────
-  function spawnP(x, y, o) {
-    _particles.push({
-      x, y,
-      vx: o.vx!==undefined?o.vx:(Math.random()-.5)*2,
-      vy: o.vy!==undefined?o.vy:-Math.random()*1.5,
-      life:1, decay:o.decay||.011, size:o.size||(Math.random()*2+1),
-      r:o.r||160, g:o.g||80, b:o.b||255,
+      g.fillStyle = csRgb(col, 1);
+      g.fillRect(0, h * 1.25, aw, csH * 0.5);
     });
   }
-  function tickP() {
-    _particles = _particles.filter(p=>p.life>0);
-    _particles.forEach(p=>{
-      p.x+=p.vx; p.y+=p.vy; p.life-=p.decay;
-      _ctx.save(); _ctx.globalAlpha=p.life*.8;
-      _ctx.fillStyle=`rgb(${p.r},${p.g},${p.b})`;
-      _ctx.beginPath(); _ctx.arc(p.x,p.y,p.size,0,Math.PI*2); _ctx.fill();
-      _ctx.restore();
-    });
-  }
-
-  // ── Shooting stars ───────────────────────────────────────────────────────────
-  function maybeSpawnStar(sec) {
-    if (_shootingStars.length < 3 && Math.random() < 0.004) {
-      _shootingStars.push({
-        x: Math.random()*W(), y: Math.random()*H()*0.35,
-        vx: lerp(-6,-2,Math.random()), vy: lerp(1,3,Math.random()),
-        life:1, len: lerp(60,140,Math.random()),
-      });
-    }
-    _shootingStars = _shootingStars.filter(s=>s.life>0);
-    _shootingStars.forEach(s=>{
-      s.x+=s.vx; s.y+=s.vy; s.life-=.016;
-      _ctx.save();
-      _ctx.globalAlpha = s.life*.8;
-      const grd = _ctx.createLinearGradient(s.x,s.y,s.x-s.vx*s.len/Math.hypot(s.vx,s.vy),s.y-s.vy*s.len/Math.hypot(s.vx,s.vy));
-      grd.addColorStop(0,'rgba(220,210,255,0.9)');
-      grd.addColorStop(1,'rgba(200,180,255,0)');
-      _ctx.strokeStyle=grd; _ctx.lineWidth=1.5;
-      _ctx.beginPath(); _ctx.moveTo(s.x,s.y);
-      _ctx.lineTo(s.x-s.vx*8,s.y-s.vy*8); _ctx.stroke();
-      _ctx.restore();
-    });
-  }
-
-  // ── Stars background ─────────────────────────────────────────────────────────
-  function drawStars(sec, maxY, alpha) {
-    _ctx.save(); _ctx.globalAlpha = alpha;
-    for (let i=0;i<60;i++) {
-      const sx=(i*197.3+31)%W(), sy=(i*113.9+17)%(maxY||H()*.60);
-      _ctx.globalAlpha = alpha*(0.28+0.24*Math.sin(sec*.88+i*1.2));
-      _ctx.fillStyle='rgb(205,190,225)'; _ctx.fillRect(sx,sy,1.5,1.5);
-    }
-    _ctx.restore();
-  }
-
-  // ── Wizard silhouette ────────────────────────────────────────────────────────
-  // Matches SPRITE_CHAR_MAGE: staff far-left full-height, tall pointed hat (≈50%
-  // of total height), beard, wide flowing robe, two separate boots.
-  function drawWizard(cx, cy, s, hasStaff, litLeft) {
-    const ctx = _ctx;
-    const d = litLeft ? 18 : 4;
-    ctx.fillStyle = `rgb(${d},${d-1},${d+4})`;
-    const bx = cx + 2*s; // body centre (offset right to leave room for staff)
-
-    if (hasStaff) {
-      ctx.fillRect(cx-22*s, cy-100*s, 3*s, 100*s);
-    }
-    // Hat (tip 100%, brim 52%)
-    ctx.beginPath();
-    ctx.moveTo(bx-1*s, cy-100*s);
-    ctx.lineTo(bx-14*s, cy-52*s);
-    ctx.lineTo(bx+13*s, cy-52*s);
-    ctx.closePath(); ctx.fill();
-    ctx.fillRect(bx-18*s, cy-54*s, 33*s, 4*s); // brim ledge
-    // Head
-    ctx.beginPath(); ctx.arc(bx, cy-44*s, 9*s, 0, Math.PI*2); ctx.fill();
-    // Beard
-    ctx.beginPath();
-    ctx.moveTo(bx-8*s,  cy-38*s); ctx.lineTo(bx-11*s, cy-30*s);
-    ctx.lineTo(bx+11*s, cy-30*s); ctx.lineTo(bx+8*s,  cy-38*s);
-    ctx.closePath(); ctx.fill();
-    // Robe
-    ctx.beginPath();
-    ctx.moveTo(bx-8*s,  cy-32*s);
-    ctx.lineTo(cx-20*s, cy-14*s); ctx.lineTo(cx-15*s, cy);
-    ctx.lineTo(cx+17*s, cy);      ctx.lineTo(bx+22*s, cy-14*s);
-    ctx.lineTo(bx+10*s, cy-32*s);
-    ctx.closePath(); ctx.fill();
-    // Boots
-    ctx.fillRect(cx-14*s, cy-3*s, 11*s, 4*s);
-    ctx.fillRect(cx+5*s,  cy-3*s, 11*s, 4*s);
-    // Staff tip glow
-    if (hasStaff) {
-      const grd=ctx.createRadialGradient(cx-21*s,cy-102*s,0,cx-21*s,cy-102*s,11*s);
-      grd.addColorStop(0,'rgba(200,140,255,.9)'); grd.addColorStop(1,'rgba(100,50,200,0)');
-      ctx.fillStyle=grd; ctx.fillRect(cx-32*s,cy-113*s,22*s,22*s);
-    }
-  }
-
-  // ── Pine tree ────────────────────────────────────────────────────────────────
-  function drawTree(cx, groundY, h, shade) {
-    const c=shade; _ctx.fillStyle=`rgb(${c},${c},${Math.min(255,c+3)})`;
-    _ctx.fillRect(cx-h*.055, groundY-h*.16, h*.11, h*.16); // trunk
-    [[.46,.13,.38],[.32,.36,.62],[.17,.63,1]].forEach(([hw,bot,top])=>{
-      _ctx.beginPath();
-      _ctx.moveTo(cx,        groundY-h*top);
-      _ctx.lineTo(cx-h*hw,   groundY-h*bot);
-      _ctx.lineTo(cx+h*hw,   groundY-h*bot);
-      _ctx.closePath(); _ctx.fill();
-    });
-  }
-
-  // ── Stone-arch Veil portal (matches _drawBuildingVeil art style) ─────────────
-  // cx/cy = centre base of arch. span = full width. height = full arch height.
-  const RUNES = ['ᚠ','ᚢ','ᚦ','ᚨ','ᚱ','ᚲ','ᚷ','ᚹ','ᚾ','ᛁ','ᛃ','ᛇ','ᛈ','ᛉ','ᛊ','ᛏ'];
-
-  function drawVeilPortal(cx, cy, span, height, sec, intensity) {
-    const ctx = _ctx;
-    const pilW  = span * 0.18;     // pillar width
-    const pilH  = height * 0.78;   // pillar height
-    const archR = (span - pilW) * 0.5; // radius of the arch semicircle
-    const archCY = cy - pilH;      // centre Y of the arch semicircle
-    const lx    = cx - span*0.5;  // left pillar x
-    const rx    = cx + span*0.5 - pilW; // right pillar x
-
-    // ── Ambient halo ──
-    const halo = ctx.createRadialGradient(cx,archCY,archR*.1,cx,archCY,span*1.1);
-    halo.addColorStop(0, `rgba(100,28,210,${.38*intensity})`);
-    halo.addColorStop(.55,`rgba(55,10,140,${.16*intensity})`);
-    halo.addColorStop(1,  'rgba(0,0,0,0)');
-    ctx.fillStyle=halo; ctx.fillRect(cx-span*1.1,archCY-span*1.1,span*2.2,span*2.2);
-
-    // ── Portal interior (clipped to arch opening) ──
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, archCY, archR - pilW*.45, Math.PI, 0, false);
-    ctx.lineTo(cx + archR - pilW*.45, cy);
-    ctx.lineTo(cx - archR + pilW*.45, cy);
-    ctx.closePath();
-    ctx.clip();
-    const interior = ctx.createRadialGradient(cx,archCY,0,cx,archCY,archR);
-    interior.addColorStop(0,  `rgba(240,190,255,${.97*intensity})`);
-    interior.addColorStop(.25,`rgba(165,62,255,${.90*intensity})`);
-    interior.addColorStop(.68,`rgba(72,14,180,${.80*intensity})`);
-    interior.addColorStop(1,  `rgba(18,0,55,${.35*intensity})`);
-    ctx.fillStyle=interior; ctx.fillRect(cx-span,archCY-span,span*2,span*2);
-    // Mist wisps inside
-    for (let i=0;i<4;i++) {
-      const wx=cx+Math.sin(sec*.028+i*2)*archR*.32;
-      const wy=archCY*.2 + cy*.8 - i*pilH*.16 + Math.cos(sec*.022+i)*pilH*.07;
-      const wr=archR*(0.22+.1*Math.sin(sec*.04+i));
-      const mg=ctx.createRadialGradient(wx,wy,0,wx,wy,wr);
-      mg.addColorStop(0,`rgba(160,70,255,${(.28+.12*Math.sin(sec*.05+i))*intensity})`);
-      mg.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=mg; ctx.fillRect(wx-wr,wy-wr,wr*2,wr*2);
-    }
-    ctx.restore();
-
-    // ── Stone pillars ──
-    const stoneD=10, stoneL=22;
-    ctx.fillStyle='#1a1020'; ctx.strokeStyle='#2e1a42'; ctx.lineWidth=1;
-    // Left pillar
-    ctx.fillRect(lx, cy-pilH, pilW, pilH); ctx.strokeRect(lx, cy-pilH, pilW, pilH);
-    // Right pillar
-    ctx.fillRect(rx, cy-pilH, pilW, pilH); ctx.strokeRect(rx, cy-pilH, pilW, pilH);
-    // Mortar lines (simulate stone blocks)
-    ctx.strokeStyle='#251630'; ctx.lineWidth=.8;
-    for (let y=cy-pilH; y<cy; y+=stoneD) {
-      ctx.beginPath(); ctx.moveTo(lx,y); ctx.lineTo(lx+pilW,y); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(rx,y); ctx.lineTo(rx+pilW,y); ctx.stroke();
-    }
-
-    // ── Stone arch ring ──
-    ctx.strokeStyle='#2e1a42'; ctx.lineWidth=pilW;
-    ctx.fillStyle='#1a1020';
-    ctx.beginPath(); ctx.arc(cx, archCY, archR, Math.PI, 0); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, archCY, archR, Math.PI, 0);
-    ctx.lineTo(cx+archR,cy-pilH); ctx.lineTo(cx-archR,cy-pilH); ctx.closePath();
-    ctx.fill();
-    // Arch outer ring highlight
-    ctx.save();
-    ctx.shadowColor='#7030c0'; ctx.shadowBlur=12;
-    ctx.strokeStyle=`rgba(70,28,130,${.9*intensity})`; ctx.lineWidth=1.5;
-    ctx.beginPath(); ctx.arc(cx,archCY,archR+pilW*.44,Math.PI,0); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx,archCY,archR-pilW*.44,Math.PI,0); ctx.stroke();
-    ctx.restore();
-
-    // ── Runes carved along the arch face ──
-    const numR = 10;
-    ctx.font=`${Math.max(9,span*.068)}px serif`;
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    for (let i=0;i<numR;i++) {
-      const ang = Math.PI * (i/(numR-1)); // left(π) → top(π/2) → right(0)
-      const runeR = archR; // on the stone face
-      const rx2 = cx - Math.cos(ang)*runeR;
-      const ry2 = archCY - Math.sin(ang)*runeR;
-      ctx.save();
-      ctx.translate(rx2, ry2);
-      ctx.rotate(-ang + Math.PI*.5);
-      ctx.globalAlpha = (.55+Math.sin(sec*1.8+i)*.18)*intensity;
-      ctx.fillStyle='#c8a0ee';
-      ctx.fillText(RUNES[i%RUNES.length], 0, 0);
-      ctx.restore();
-    }
-
-    // ── Keystone gem at arch top ──
-    const gemR = span*.055;
-    ctx.beginPath(); ctx.arc(cx, archCY-archR, gemR, 0, Math.PI*2);
-    ctx.fillStyle=`rgba(185,85,255,${(.7+.25*Math.sin(sec*2.5))*intensity})`;
-    ctx.fill();
-    ctx.save();
-    ctx.shadowColor='#e0b0ff'; ctx.shadowBlur=18;
-    ctx.strokeStyle=`rgba(220,170,255,${intensity})`; ctx.lineWidth=1.5;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // ── Castle ───────────────────────────────────────────────────────────────────
-  function drawCastle(cx, cy, s) {
-    const ctx=_ctx; ctx.fillStyle='rgb(5,3,12)';
-    ctx.fillRect(cx-92*s,cy-62*s,184*s,62*s);
-    ctx.fillRect(cx-122*s,cy-42*s,42*s,42*s); ctx.fillRect(cx+80*s,cy-42*s,42*s,42*s);
-    ctx.fillRect(cx-104*s,cy-108*s,32*s,68*s); ctx.fillRect(cx+72*s,cy-108*s,32*s,68*s);
-    ctx.fillRect(cx-24*s,cy-82*s,48*s,82*s);
-    ctx.beginPath(); ctx.moveTo(cx-22*s,cy-82*s); ctx.lineTo(cx,cy-158*s); ctx.lineTo(cx+22*s,cy-82*s); ctx.fill();
-    [[cx-88*s,cy-108*s],[cx+88*s,cy-108*s]].forEach(([tx,ty])=>{
-      ctx.beginPath(); ctx.moveTo(tx-16*s,ty); ctx.lineTo(tx,ty-38*s); ctx.lineTo(tx+16*s,ty); ctx.fill();
-    });
-    for (let i=0;i<8;i++) ctx.fillRect(cx-88*s+i*24*s,cy-72*s,13*s,12*s);
-  }
-
-  // ── Shared lobby sky (reused in lobby + pan scenes) ──────────────────────────
-  const EL_COLORS=[[255,55,0],[0,105,255],[105,205,255],[115,75,28],[38,175,58],[255,225,0],[155,55,255],[175,220,255]];
-
-  function drawLobbySky(sec, elAlpha, offsetY) {
-    offsetY = offsetY || 0;
-    const ctx=_ctx;
-    const sky=ctx.createLinearGradient(0,offsetY,0,H()+offsetY);
-    sky.addColorStop(0,'#0e0420'); sky.addColorStop(.65,'#1a0735'); sky.addColorStop(1,'#090320');
-    ctx.fillStyle=sky; ctx.fillRect(0,0,W(),H());
-
-    drawStars(sec, H()*.58, 1);
-    maybeSpawnStar(sec);
-
-    EL_COLORS.forEach(([r,g,b],i)=>{
-      const ex=W()*((i+.5)/8), ey=H()*.63+offsetY;
-      const grd=ctx.createRadialGradient(ex,ey,0,ex,ey,H()*.32);
-      const a=(elAlpha||1)*(0.16+.05*Math.sin(sec*.55+i));
-      grd.addColorStop(0,`rgba(${r},${g},${b},${a})`); grd.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=grd; ctx.fillRect(0,0,W(),H());
-    });
-
-    const ground=ctx.createLinearGradient(0,H()*.62+offsetY,0,H()+offsetY);
-    ground.addColorStop(0,'rgba(35,12,75,0)'); ground.addColorStop(1,'rgba(22,6,52,.92)');
-    ctx.fillStyle=ground; ctx.fillRect(0,H()*.62,W(),H()*.38);
-  }
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // SCENES
-  // ═══════════════════════════════════════════════════════════════════════════
-
-  // ── Scene 1: Dark Woods ──────────────────────────────────────────────────────
-  function sceneWoods(t, sec) {
-    // Sky
-    const sky=_ctx.createLinearGradient(0,0,0,H());
-    sky.addColorStop(0,'#030208'); sky.addColorStop(.6,'#060412'); sky.addColorStop(1,'#0a0618');
-    _ctx.fillStyle=sky; _ctx.fillRect(0,0,W(),H());
-
-    // Moon
-    const mx=W()*.78, my=H()*.16, mr=H()*.052;
-    const mGlow=_ctx.createRadialGradient(mx,my,0,mx,my,mr*4.5);
-    mGlow.addColorStop(0,'rgba(175,165,215,.20)'); mGlow.addColorStop(1,'rgba(0,0,0,0)');
-    _ctx.fillStyle=mGlow; _ctx.fillRect(mx-mr*4.5,my-mr*4.5,mr*9,mr*9);
-    _ctx.fillStyle='rgb(182,175,208)';
-    _ctx.beginPath(); _ctx.arc(mx,my,mr,0,Math.PI*2); _ctx.fill();
-
-    drawStars(sec, H()*.60, 1);
-
-    const gY=H()*.78;
-    // Tree layers (far→near)
-    for (let i=0;i<11;i++) drawTree(W()*(i/10),gY-H()*.04,H()*.21,12);
-    for (let i=0;i<9;i++)  drawTree(W()*(i/8-.03),gY,H()*.30,8);
-    [0,.14,.42,.62,.80,.96].forEach(fx=> drawTree(W()*fx,gY+H()*.04,H()*.42,5));
-    [0,.12,.78,.92,1.04].forEach(fx=>   drawTree(W()*fx,H(),H()*.60,3));
-
-    // Ground + path
-    _ctx.fillStyle='rgb(5,4,9)'; _ctx.fillRect(0,gY+H()*.04,W(),H());
-    const path=_ctx.createLinearGradient(W()*.28,0,W()*.58,0);
-    path.addColorStop(0,'rgba(0,0,0,0)'); path.addColorStop(.2,'rgba(22,16,10,.65)');
-    path.addColorStop(.8,'rgba(22,16,10,.65)'); path.addColorStop(1,'rgba(0,0,0,0)');
-    _ctx.fillStyle=path; _ctx.fillRect(0,gY+H()*.04,W(),H());
-
-    const mist=_ctx.createLinearGradient(0,gY-H()*.06,0,gY+H()*.12);
-    mist.addColorStop(0,'rgba(20,10,40,0)'); mist.addColorStop(1,'rgba(20,10,40,.75)');
-    _ctx.fillStyle=mist; _ctx.fillRect(0,gY-H()*.06,W(),H()*.18);
-
-    // Moonray
-    const ray=_ctx.createLinearGradient(mx,my+mr,mx*.65,gY);
-    ray.addColorStop(0,'rgba(178,165,228,.05)'); ray.addColorStop(1,'rgba(178,165,228,0)');
-    _ctx.fillStyle=ray;
-    _ctx.beginPath(); _ctx.moveTo(mx-mr*.4,my+mr); _ctx.lineTo(mx*.28,gY); _ctx.lineTo(mx*.92,gY); _ctx.lineTo(mx+mr*.4,my+mr); _ctx.closePath(); _ctx.fill();
-
-    // Wizard walks in, bobs
-    const walkT=easeInOut(clamp(t/.82,0,1));
-    const charX=lerp(-30,W()*.44,walkT);
-    const bob=Math.sin(sec*3.8)*3*Math.max(0,1-t*2);
-    drawWizard(charX, gY+H()*.055+bob, H()/640, false, false);
-
-    // Dust motes
-    if (Math.random()<.22) spawnP(Math.random()*W(),gY-Math.random()*H()*.25,{vx:(Math.random()-.5)*.4,vy:-.2,decay:.004,size:1.4,r:130,g:90,b:200});
-    tickP();
-
-    drawBars(1);
-    drawNarration(NAR.woods, t);
-    const ov=1-fadeCurve(t,.10,.88); if(ov>0){_ctx.fillStyle=`rgba(0,0,0,${ov})`;_ctx.fillRect(0,0,W(),H());}
-  }
-
-  // ── Scene 2: Portal (Stone Arch Veil) ───────────────────────────────────────
-  function scenePortal(t, sec) {
-    const sky=_ctx.createLinearGradient(0,0,0,H());
-    sky.addColorStop(0,'#030108'); sky.addColorStop(1,'#070514');
-    _ctx.fillStyle=sky; _ctx.fillRect(0,0,W(),H());
-
-    drawStars(sec, H()*.55, 0.7);
-
-    const gY=H()*.80;
-    for (let i=0;i<9;i++) drawTree(W()*(i/8),gY,H()*.28,8);
-    [0,.10,.80,.92,1.04].forEach(fx=>drawTree(W()*fx,H(),H()*.60,3));
-    _ctx.fillStyle='rgb(4,3,8)'; _ctx.fillRect(0,gY,W(),H()-gY);
-    const mist=_ctx.createLinearGradient(0,gY-H()*.05,0,gY+H()*.10);
-    mist.addColorStop(0,'rgba(20,8,45,0)'); mist.addColorStop(1,'rgba(20,8,45,.80)');
-    _ctx.fillStyle=mist; _ctx.fillRect(0,gY-H()*.05,W(),H()*.15);
-
-    // Portal grows in
-    const zoom  = lerp(.55, 1.0, easeOut(t));
-    const pulse = 1 + Math.sin(sec*2.4)*.03;
-    const span  = H()*.55 * zoom * pulse;
-    const pH    = H()*.62 * zoom * pulse;
-    drawVeilPortal(W()*.56, gY, span, pH, sec, Math.min(1, t*2.2));
-
-    // Wizard watches
-    _ctx.save(); _ctx.globalAlpha=Math.min(1,t*3);
-    drawWizard(W()*.20, gY+H()*.055, H()/640, false, true);
-    _ctx.restore();
-
-    tickP();
-    drawBars(1);
-    drawNarration(NAR.portal, t);
-    const ov=1-fadeCurve(t,.08,.88); if(ov>0){_ctx.fillStyle=`rgba(0,0,0,${ov})`;_ctx.fillRect(0,0,W(),H());}
-  }
-
-  // ── Scene 3: Face Reflection ─────────────────────────────────────────────────
-  function sceneReflect(t, sec) {
-    _ctx.fillStyle='rgb(3,2,7)'; _ctx.fillRect(0,0,W(),H());
-    const cx=W()*.5, cy=H()*.52;
-    const s=H()/200;
-    _ctx.fillStyle='rgb(5,4,11)';
-    _ctx.beginPath(); _ctx.moveTo(cx,cy-140*s); _ctx.lineTo(cx-60*s,cy-60*s); _ctx.lineTo(cx+58*s,cy-60*s); _ctx.closePath(); _ctx.fill();
-    _ctx.fillRect(cx-70*s,cy-64*s,132*s,7*s);
-    _ctx.beginPath(); _ctx.arc(cx+3*s,cy-50*s,36*s,0,Math.PI*2); _ctx.fill();
-    _ctx.fillRect(cx-40*s,cy-24*s,84*s,40*s);
-    _ctx.fillRect(cx-130*s,cy+12*s,280*s,80*s);
-
-    const fl=.72+Math.sin(sec*4.8)*.09+Math.sin(sec*7.1)*.04;
-    const faceL=_ctx.createRadialGradient(cx+85,cy-40,0,cx+85,cy-40,230);
-    faceL.addColorStop(0,`rgba(140,62,255,${.58*fl})`); faceL.addColorStop(1,'rgba(0,0,0,0)');
-    _ctx.fillStyle=faceL; _ctx.fillRect(0,0,W(),H());
-
-    if (t>.35) {
-      const ra=clamp((t-.35)/.22,0,1);
-      _ctx.save(); _ctx.globalAlpha=ra*.7;
-      _ctx.font=`${H()*.072}px serif`; _ctx.fillStyle='#cc99ff';
-      _ctx.textAlign='center'; _ctx.textBaseline='middle';
-      RUNES.slice(0,6).forEach((r,i)=>{
-        const a=sec*.54+i*(Math.PI/3);
-        _ctx.fillText(r,cx+Math.cos(a)*H()*.26,cy+Math.sin(a)*H()*.20);
-      });
-      _ctx.restore();
-    }
-
-    drawBars(1);
-    drawNarration(NAR.reflect, t);
-    const ov=1-fadeCurve(t,.18,.78); if(ov>0){_ctx.fillStyle=`rgba(0,0,0,${ov})`;_ctx.fillRect(0,0,W(),H());}
-  }
-
-  // ── Scene 4: The Fall ────────────────────────────────────────────────────────
-  function sceneFall(t, sec) {
-    const fA=t<.15?1:Math.max(0,1-(t-.15)/.28);
-    _ctx.fillStyle=`rgba(165,85,255,${fA})`; _ctx.fillRect(0,0,W(),H());
-
-    if (t>.10 && t<.88) {
-      _ctx.save();
-      _ctx.globalAlpha=clamp((t-.10)/.14,0,1)*clamp((.88-t)/.10,0,1)*.65;
-      _ctx.font=`${H()*.062}px serif`; _ctx.fillStyle='#eeddff';
-      _ctx.textAlign='center'; _ctx.textBaseline='middle';
-      for (let i=0;i<12;i++) {
-        const ang=(i/12)*Math.PI*2+sec*2.5;
-        const d=lerp(H()*.04,H()*.56,clamp(t*1.1,0,1));
-        _ctx.fillText(RUNES[(i+4)%RUNES.length],W()*.5+Math.cos(ang)*d,H()*.5+Math.sin(ang)*d*.52);
+  function forestFloor(key, base, path) {
+    csArt(key, -csW * 0.3, base - 14, csW * 2.1, csH * 0.6, (g, w, h) => {
+      const grd = g.createLinearGradient(0, 0, 0, h * 0.6);
+      grd.addColorStop(0, '#222a55'); grd.addColorStop(1, '#0a0c20');
+      g.fillStyle = grd; g.fillRect(0, 14, w, h);
+      if (path) {
+        g.fillStyle = 'rgba(126,116,150,0.22)'; g.fillRect(0, 24, w, 34);
+        for (let i = 0; i < 130; i++) {
+          g.fillStyle = csRgb([150, 142, 186], 0.08 + csHash(i) * 0.14);
+          g.fillRect(csHash(i + 4) * w, 26 + csHash(i + 8) * 28, 8 + csHash(i + 2) * 16, 4);
+        }
       }
-      _ctx.restore();
+      for (let i = 0; i < 240; i++) {
+        const gx = csHash(i + 20) * w, gh = 8 + csHash(i + 31) * 14, gy = i % 3 ? 16 : 74 + csHash(i + 77) * 30;
+        g.fillStyle = csRgb(csMix([38, 58, 92], [20, 26, 58], csHash(i + 5)), 1);
+        g.beginPath(); g.moveTo(gx - 3, gy + 2); g.lineTo(gx + (csHash(i) - 0.5) * 12, gy - gh); g.lineTo(gx + 3, gy + 2); g.closePath(); g.fill();
+      }
+    });
+  }
+  function nearTrunks(key, seed, n, xs) {
+    csArt(key, -csW * 0.4, -csH * 0.9, csW * 2.6, csH * 2.1, (g, w, h) => {
+      g.fillStyle = '#05060f';
+      for (let i = 0; i < n; i++) {
+        const x = xs ? (xs[i] + 0.4) / 2.6 * w : (i + 0.2 + csHash(seed + i) * 0.5) / n * w, tw = 26 + csHash(seed + i + 9) * 24;
+        g.beginPath(); g.moveTo(x - tw * 0.4, 0); g.lineTo(x + tw * 0.4, 0); g.lineTo(x + tw * 0.55, h * 0.72); g.lineTo(x + tw * 1.3, h); g.lineTo(x - tw * 1.3, h); g.lineTo(x - tw * 0.55, h * 0.72); g.closePath(); g.fill();
+        for (let b = 0; b < 4; b++) {
+          const by = h * (0.4 + b * 0.08), sd = b % 2 ? 1 : -1;
+          g.beginPath(); g.moveTo(x, by); g.lineTo(x + sd * tw * 3, by - 40 + csHash(b + i) * 70); g.lineTo(x, by + 16); g.closePath(); g.fill();
+        }
+      }
+    });
+  }
+
+  // ── 1. The Mirewood ─────────────────────────────────────────────────────────
+  function drawWoods(t, s) {
+    const gy = csH * (csTall ? 0.62 : 0.71), px = 5.2 * csK;
+    const tilt = csInOut(csRange(s, 0.5, 5)), go = (s - 1.5) / 10.9 * (s > 1.5 ? 1 : 0); // still walking when the picture changes
+    const camX = go * csW * 0.62;
+    csCam(camX, -csH * 0.42 * (1 - tilt), 1 + 0.1 * tilt, 0, 0);
+
+    csFill([[0, '#0b1238'], [0.45, '#26306e'], [0.72, '#5a5296'], [1, '#2a2458']]);
+    csDepth(0.12);
+    csStars(110, csH * 0.75, 0.9);
+    csMoon(csW * 0.72, csH * 0.02, 58 * csK);
+    for (let i = 0; i < 4; i++) csCloud(csFrac(csHash(i + 3) + csSec * 0.004) * csW * 1.4 - csW * 0.1, csH * (0.02 + i * 0.12), 420, [120, 126, 200], 0.1);
+
+    csDepth(0.2);  pines('p1', gy - 70, 190 * csK, 30, [72, 74, 140], null, 1);
+    csHaze(gy - 210, 230, [130, 130, 210], 0.34);
+    csDepth(0.38); pines('p2', gy - 44, 270 * csK, 22, [48, 52, 110], [130, 140, 220], 2);
+    csHaze(gy - 160, 190, [104, 104, 190], 0.32);
+    csDepth(0.62); pines('p3', gy - 16, 340 * csK, 15, [28, 32, 76], [104, 116, 200], 3);
+    csFlat();
+    for (let i = 0; i < 4; i++) {
+      csShaft(csW * (0.95 - i * 0.13), 0, 24, 150, csH * 0.8, -csW * 0.24, [176, 186, 255], (0.1 + 0.03 * Math.sin(csSec * 0.6 + i * 2)) * tilt);
     }
-    if (t>.12 && t<.82) {
-      const ft=(t-.12)/.70;
-      _ctx.save(); _ctx.translate(W()*.5,H()*.5); _ctx.rotate(ft*.55); _ctx.globalAlpha=1-ft*.85;
-      drawWizard(0,0,lerp(H()/640,H()/1200,ft),false,false);
-      _ctx.restore();
+    csDepth(1);
+    forestFloor('floor', gy, true);
+    csHaze(gy - 60, 120, [96, 96, 180], 0.22);
+    // The wizard and his lantern
+    const walking = true, x = csW * 0.3 + camX + go * csW * 0.12, y = gy + 32;
+    csGlow(x + 60 * csK, y - 58 * csK, 210 * csK, [255, 176, 84], 0.5 + 0.05 * Math.sin(csSec * 9));
+    csShadow(x, y, 58 * csK, 0.4);
+    csFig('young', HERO, NIGHT, x, y + csBob(2.6, px, walking), px, { bare: true, step: csStep(5.2, walking) });
+    // His old staff, snapped in two: a stump in one hand, the rest hanging by a splinter
+    const bx = x - px * 9, by = y - px * 13 + csBob(2.6, px, walking), hang = 2.5 + (walking ? Math.sin(csSec * 5.2 * Math.PI) * 0.14 : 0);
+    csCtx.fillStyle = '#7a5230'; csCtx.fillRect(bx - px / 2, by - px * 5, px, px * 14);
+    csCtx.save(); csCtx.translate(bx, by - px * 5); csCtx.rotate(hang);
+    csCtx.fillStyle = '#7a5230'; csCtx.fillRect(-px / 2, -px * 11, px, px * 11);
+    csCtx.fillStyle = '#4a4460'; csCtx.fillRect(-px, -px * 13, px * 2, px * 2); csCtx.restore();
+    csCtx.fillStyle = '#e0b27a'; csCtx.fillRect(bx - px / 2, by - px * 6, px * 0.5, px); csCtx.fillRect(bx, by - px * 5.4, px * 0.5, px * 0.5);
+    const lx = x + 58 * csK, ly = y - 62 * csK + Math.sin(csSec * 5) * 3;
+    csCtx.fillStyle = '#3a2a1c'; csCtx.fillRect(lx - 9, ly - 16, 18, 5); csCtx.fillRect(lx - 9, ly + 11, 18, 5);
+    csCtx.fillStyle = '#ffd98c'; csCtx.fillRect(lx - 7, ly - 11, 14, 22);
+    csDrift(30, 5, camX - 40, gy - 230, csW + 80, 260, 9, -14, [255, 226, 140], 4, 0.9);
+    csDepth(1.5);
+    nearTrunks('near', 4, csTall ? 3 : 4);
+  }
+
+  // ── 2. The doorway ──────────────────────────────────────────────────────────
+  function clearing(gy) {
+    csFill([[0, '#080c2a'], [0.5, '#1c1e54'], [0.8, '#3a2f72'], [1, '#181338']]);
+    csDepth(0.1); csStars(80, csH * 0.6, 0.8);
+    csDepth(0.3); pines('c1', gy - 40, 250 * csK, 22, [44, 42, 100], null, 21);
+    csHaze(gy - 170, 200, [96, 70, 190], 0.3);
+    csDepth(0.6); pines('c2', gy - 14, 330 * csK, 14, [24, 24, 64], [120, 70, 200], 22);
+    csDepth(1);
+    forestFloor('cfloor', gy, false);
+  }
+  function drawDoorway(t, s) {
+    const gy = csH * (csTall ? 0.6 : 0.71), px = 5.2 * csK;
+    const power = csInOut(csRange(s, 1.6, 7.5));
+    const doorH = csTall ? 470 : 440, doorX = csW * (csTall ? 0.6 : 0.62);
+    // At the end the camera goes through the door with him
+    const go = csRange(s, 8.6, 10.5), into = go * go;
+    csCam(csLerp(csLerp(-60, csTall ? 24 : 50, csInOut(t)), doorX - csW / 2, into), csLerp(csLerp(20, -10, t), gy - doorH * 0.42 - csH / 2, into), csLerp(1, 1.2, csInOut(t)) + into * 3.4, 0, power * 1.2 + into * 5);
+    clearing(gy);
+    // Light spilling onto the clearing
+    csCtx.save(); csCtx.translate(doorX, gy + 26); csCtx.scale(1, 0.24);
+    csGlow(0, 0, 460, [170, 90, 255], 0.75 * power); csCtx.restore();
+    csPortal(doorX, gy + 18, doorH, power, true);
+    // Someone's staff, standing in the light
+    const show = csInOut(csRange(s, 5.2, 7.2));
+    if (show > 0) {
+      csCtx.save(); csCtx.globalAlpha = show;
+      csStaff(doorX, gy - 34 + Math.sin(csSec * 1.3) * 5, doorH * 0.52, 0, 0.75 * show);
+      csCtx.restore();
     }
-    if (t<.45&&Math.random()<.55) {
-      const a=Math.random()*Math.PI*2,sp=3+Math.random()*5;
-      spawnP(W()*.5,H()*.5,{vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,decay:.022,size:2.8,r:215,g:145,b:255});
+    // Motes pulled into the opening
+    for (let i = 0; i < 46; i++) {
+      const k = csFrac(csHash(i) + csSec * 0.16), a = csHash(i + 70) * Math.PI * 2, r = (1 - k) * 430 + 14;
+      csCtx.fillStyle = csRgb([228, 180, 255], power * Math.sin(k * Math.PI));
+      csCtx.fillRect(doorX + Math.cos(a + k * 2) * r, gy - doorH * 0.42 + Math.sin(a + k * 2) * r * 0.62, 4, 4);
     }
-    tickP();
-    drawBars(1);
-    drawNarration(NAR.fall, t);
-    if (t>.72){_ctx.fillStyle=`rgba(0,0,0,${(t-.72)/.28})`;_ctx.fillRect(0,0,W(),H());}
+    const stop = csW * (csTall ? 0.2 : 0.3), moving = s < 3.2 || s > 8.2;
+    const x = csLerp(csLerp(-60, stop, csRange(s, 0.3, 3.2)), doorX, csRange(s, 8.2, 10.4)), y = gy + 40;
+    csShadow(x, y, 58 * csK, 0.45);
+    csFig('young', HERO, PORTAL, x, y + csBob(2.6, px, moving), px, { bare: true, step: csStep(5.2, moving) });
+    csHaze(gy - 20, 120, [120, 70, 210], 0.24 + power * 0.14);
+    csDepth(1.45); nearTrunks('dnear', 13, 2, csTall ? [-0.02, 1.12] : [0.05, 1.06]);
   }
 
-  // ── Scene 5: Lobby Reveal ────────────────────────────────────────────────────
-  function sceneLobby(t, sec) {
-    drawLobbySky(sec, Math.min(1,t*1.6), 0);
-    _ctx.save(); _ctx.globalAlpha=Math.min(1,t*1.3);
-    drawCastle(W()*.5,H()*.65,.60);
-    _ctx.restore();
-
-    const landT=easeOut(clamp(t*1.55,0,1));
-    const wS=H()/640;
-    const charY=lerp(-wS*110,H()*.715+wS*55,landT);
-    _ctx.save();
-    if (landT<1){ _ctx.translate(W()*.5,charY); _ctx.rotate((1-landT)*.4); _ctx.translate(-W()*.5,-charY); }
-    drawWizard(W()*.5,charY,wS,false,false);
-    _ctx.restore();
-
-    if (t>.60&&t<.76) for (let i=0;i<2;i++) spawnP(W()*.5+(Math.random()-.5)*28,charY,{vx:(Math.random()-.5)*3.8,vy:-Math.random()*2.8,decay:.025,size:2.8,r:130,g:75,b:195});
-    tickP();
-
-    drawBars(1);
-    drawNarration(NAR.lobby, t);
-    const ov=1-fadeCurve(t,.07,.90); if(ov>0){_ctx.fillStyle=`rgba(0,0,0,${ov})`;_ctx.fillRect(0,0,W(),H());}
-  }
-
-  // ── Scene 6: Stand + Staff ───────────────────────────────────────────────────
-  function sceneStaff(t, sec) {
-    drawLobbySky(sec, 1, 0);
-    _ctx.save(); _ctx.globalAlpha=.88; drawCastle(W()*.5,H()*.65,.60); _ctx.restore();
-    const riseT=easeInOut(clamp(t*1.7,0,1));
-    const wS=H()/640;
-    const charY=lerp(H()*.74+wS*55,H()*.715+wS*55,riseT);
-    const staffOn=t>.42;
-    drawWizard(W()*.5,charY,wS,staffOn,false);
-    if (staffOn&&Math.random()<.32) spawnP(W()*.5-22*wS,charY-102*wS,{vx:(Math.random()-.5)*1.8,vy:-Math.random()*2.4,decay:.022,size:2.1,r:205,g:140,b:255});
-    tickP();
-    drawBars(1);
-    drawNarration(NAR.staff, t);
-    const ov=1-fadeCurve(t,.12,.80); if(ov>0){_ctx.fillStyle=`rgba(0,0,0,${ov})`;_ctx.fillRect(0,0,W(),H());}
-  }
-
-  // ── Scene 7: Title Card ───────────────────────────────────────────────────────
-  function sceneTitleCard(t) {
-    _ctx.fillStyle='rgb(0,0,0)'; _ctx.fillRect(0,0,W(),H());
-    const alpha=fadeCurve(t,.18,.72);
-    _ctx.save(); _ctx.globalAlpha=alpha;
-    const grd=_ctx.createRadialGradient(W()*.5,H()*.45,0,W()*.5,H()*.45,W()*.42);
-    grd.addColorStop(0,'rgba(80,28,150,.45)'); grd.addColorStop(1,'rgba(0,0,0,0)');
-    _ctx.fillStyle=grd; _ctx.fillRect(0,0,W(),H());
-    _ctx.textAlign='center'; _ctx.textBaseline='middle';
-    const fs=clamp(H()*.115,28,92);
-    _ctx.font=`bold ${fs}px 'Cinzel',serif`;
-    _ctx.shadowColor='#c8a050'; _ctx.shadowBlur=42; _ctx.fillStyle='#e8c870';
-    _ctx.fillText("WIZARD'S LEAGUE",W()*.5,H()*.43);
-    _ctx.shadowBlur=0;
-    _ctx.strokeStyle='rgba(150,110,210,.40)'; _ctx.lineWidth=1;
-    _ctx.beginPath(); _ctx.moveTo(W()*.33,H()*.535); _ctx.lineTo(W()*.67,H()*.535); _ctx.stroke();
-    _ctx.font=`${clamp(H()*.038,12,30)}px 'Cinzel',serif`;
-    _ctx.fillStyle='#6a5a90';
-    _ctx.fillText('T H E   V E I L',W()*.5,H()*.595);
-    _ctx.restore();
-    drawBars(1);
-    drawNarration(NAR.title, t);
-  }
-
-  // ── Scene 8: Pan Down into lobby ─────────────────────────────────────────────
-  // Camera slowly descends, revealing the ground / lobby world, then fades out.
-  function scenePanDown(t, sec) {
-    // Pan: shift all content upward so we "move down" into the world
-    const panFrac = easeInOut(clamp(t*1.15,0,1));
-    const panY    = panFrac * H() * 0.42; // how far down we've scrolled
-
-    _ctx.save();
-    _ctx.translate(0, -panY);
-
-    // Extend the sky/ground downward so it fills the scrolled view
-    drawLobbySky(sec, 1, panY);
-    // Castle — remains at its world position
-    drawCastle(W()*.5, H()*.65, .60);
-    // Wizard standing with staff at world position
-    const wS=H()/640;
-    drawWizard(W()*.5, H()*.715+wS*55, wS, true, false);
-    if (Math.random()<.18) spawnP(W()*.5-22*wS,H()*.715+wS*55-102*wS,{vx:(Math.random()-.5)*1.5,vy:-Math.random()*2,decay:.02,size:2,r:200,g:135,b:255});
-    tickP();
-
-    _ctx.restore(); // un-translate so bars/fade are screen-aligned
-
-    drawBars(1);
-    drawNarration(NAR.panDown, t);
-
-    // Fade out at the very end
-    if (t>.78) {
-      _ctx.fillStyle=`rgba(0,0,0,${(t-.78)/.22})`;
-      _ctx.fillRect(0,0,W(),H());
+  // ── 3. The reflection ───────────────────────────────────────────────────────
+  function drawReflection(t, s) {
+    const cx = csW / 2, cy = csH * 0.46, other = csInOut(csRange(s, 3.3, 4.6));
+    csCam(0, 0, 1 + 0.12 * csInOut(t), 0, other * 2);
+    csFill([[0, '#1a0640'], [0.5, '#5a1fae'], [1, '#160434']]);
+    csDepth(0.5);
+    csGlow(cx, cy, csH * 0.75, [210, 130, 255], 0.6);
+    // Ripples across the surface
+    for (let i = 0; i < 7; i++) {
+      const k = csFrac(i / 7 + csSec * 0.1);
+      csRing(cx, cy, 60 + k * csW * 0.6, 0.8, [240, 206, 255], 0.34 * Math.sin(k * Math.PI), 3);
     }
-    // Fade in from title
-    if (t<.12) {
-      _ctx.fillStyle=`rgba(0,0,0,${1-t/.12})`;
-      _ctx.fillRect(0,0,W(),H());
+    // Someone stands behind the reflection, with nothing in his hands
+    if (other > 0) {
+      const hp = csTall ? 19 : 22, hx = cx - (csTall ? 120 : 210);
+      csGlow(hx, cy - 60, 460, [8, 0, 24], 0.9 * other);
+      csFig('dark', '', { id: 'behind', shade: [30, 10, 66], k: 0.6, rim: [214, 170, 255], side: 1 }, hx, cy + hp * 21 + (1 - other) * 40, hp, { a: other * 0.92 });
     }
+    csDepth(1);
+    const px = csTall ? 13 : 15, wob = Math.sin(csSec * 1.7) * 3;
+    csFig('young', HERO, { id: 'mirror', shade: [44, 14, 96], k: 0.3, rim: [244, 206, 255], side: -1 },
+      cx + wob, cy + px * 20, px, { flip: true, a: 0.96 });
+    csGlow(cx + wob + px * 9, cy - px * 10, 190, [226, 160, 255], 0.55 + 0.35 * other);
+    csDepth(1.3);
+    CS_RUNES.slice(0, 10).forEach((r, i) => {
+      const a = csSec * 0.22 + i * Math.PI / 5, rr = Math.min(csW * 0.44, csH * 0.46);
+      csCtx.font = '40px serif'; csCtx.textAlign = 'center'; csCtx.textBaseline = 'middle';
+      csCtx.fillStyle = csRgb([240, 206, 255], 0.55 * csRange(s, 0.6, 1.8));
+      csCtx.fillText(r, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.86);
+    });
+    csFlat();
+    csDrift(26, 77, 0, 0, csW, csH, 6, -30, [255, 220, 255], 4, 0.7);
   }
 
-  // ── Main loop ────────────────────────────────────────────────────────────────
-  function tick(ts) {
-    if (_done) return;
-    const el=ts-_startTime, sec=el/1000;
-    _ctx.clearRect(0,0,W(),H());
-
-    if      (el<T.woodsEnd)   sceneWoods   (el/T.woodsEnd,                               sec);
-    else if (el<T.portalEnd)  scenePortal  ((el-T.woodsEnd)  /(T.portalEnd-T.woodsEnd),  sec);
-    else if (el<T.reflectEnd) sceneReflect ((el-T.portalEnd) /(T.reflectEnd-T.portalEnd), sec);
-    else if (el<T.fallEnd)    sceneFall    ((el-T.reflectEnd)/(T.fallEnd-T.reflectEnd),   sec);
-    else if (el<T.lobbyEnd)   sceneLobby   ((el-T.fallEnd)   /(T.lobbyEnd-T.fallEnd),    sec);
-    else if (el<T.staffEnd)   sceneStaff   ((el-T.lobbyEnd)  /(T.staffEnd-T.lobbyEnd),   sec);
-    else if (el<T.titleEnd)   sceneTitleCard((el-T.staffEnd)  /(T.titleEnd-T.staffEnd));
-    else if (el<T.panEnd)     scenePanDown  ((el-T.titleEnd)  /(T.panEnd-T.titleEnd),    sec);
-    else { endCutscene(); return; }
-
-    _raf=requestAnimationFrame(tick);
+  // ── 4. The fall ─────────────────────────────────────────────────────────────
+  function drawFall(t, s) {
+    const cx = csW / 2, cy = csH * 0.48, R = Math.hypot(csW, csH) * 0.6;
+    csCam(0, 0, 1, Math.sin(csSec * 0.9) * 0.08, 5 * (1 - t));
+    csFill([[0, '#12032e'], [0.5, '#2c0a66'], [1, '#12032e']]);
+    csDepth(1);
+    csGlow(cx, cy, R * 0.9, [150, 70, 255], 0.7);
+    // Tunnel rings rushing past
+    for (let i = 0; i < 12; i++) {
+      const k = csFrac(i / 12 + s * 0.42), r = Math.pow(k, 2.4) * R * 1.3 + 8;
+      csRing(cx + Math.sin(i + s) * 26 * (1 - k), cy + Math.cos(i * 2 + s) * 20 * (1 - k), r, 0.86, i % 2 ? [226, 160, 255] : [120, 80, 255], 0.85 * Math.sin(k * Math.PI), 2 + k * 16);
+    }
+    // Streaks in the colours of the eight elements
+    for (let i = 0; i < 64; i++) {
+      const k = csFrac(csHash(i) + s * (0.6 + csHash(i + 9) * 0.6)), a = csHash(i + 40) * Math.PI * 2 + s * 0.5;
+      const r0 = Math.pow(k, 2) * R + 30, r1 = r0 + 16 + k * 190;
+      csCtx.strokeStyle = csRgb(CS_ELEMENTS[i % 8].c, 0.8 * Math.sin(k * Math.PI));
+      csCtx.lineWidth = 1.5 + k * 4;
+      csCtx.beginPath(); csCtx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); csCtx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); csCtx.stroke();
+    }
+    csCtx.textAlign = 'center'; csCtx.textBaseline = 'middle';
+    for (let i = 0; i < 16; i++) {
+      const k = csFrac(i / 16 + s * 0.3), a = i * 2.4 + s * 0.9, r = Math.pow(k, 1.8) * R + 40;
+      csCtx.font = `${Math.round(16 + k * 70)}px serif`;
+      csCtx.fillStyle = csRgb([255, 236, 255], 0.8 * Math.sin(k * Math.PI));
+      csCtx.fillText(CS_RUNES[i], cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    csGlow(cx, cy, 190, [255, 236, 255], 0.75);
+    const px = csLerp(12, 2.6, csInOut(t)) * csK;
+    csFig('young', HERO, FALL, cx + Math.sin(s * 2.1) * 34, cy + px * 14 + Math.cos(s * 1.7) * 20, px, { bare: true, rot: s * 2.3 });
+    // The new staff tumbles just out of reach
+    csStaff(cx + Math.cos(s * 1.4) * px * 24, cy + px * 14 + Math.sin(s * 1.4) * px * 12, px * 29, s * 2.9, 0.8);
   }
 
-  function endCutscene() {
-    if (_done) return;
-    _done=true; cancelAnimationFrame(_raf); _particles=[]; _shootingStars=[];
-    const screen=document.getElementById('cutscene-screen');
-    if (screen) {
-      screen.style.transition='opacity 1s'; screen.style.opacity='0';
-      setTimeout(()=>{ screen.style.display='none'; screen.style.opacity='1'; screen.style.transition=''; if(_onComplete)_onComplete(); },1000);
-    } else { if(_onComplete)_onComplete(); }
+  // Scenes 5 to 8 are one long shot in the same meadow: he lands, takes the staff, the camera looks
+  // up at the dial for the title and comes back down to the road.
+  function spot() { return { x: csW / 2, y: csVeilGy() + csH * (csTall ? 0.11 : 0.15), px: 5 * csK }; }
+  function lookUp() { return -csH * 0.95; }
+  function meadowAir() { csDrift(34, 31, 0, csVeilGy() - 260, csW, 520, 5, -16, [236, 190, 255], 4, 0.75); }
+  function dialTurn() { return csSec * 0.09; }
+
+  // ── 5. Waking in The Veil ───────────────────────────────────────────────────
+  function drawArrival(t, s) {
+    const p = spot(), x = p.x, y = p.y, px = p.px, hit = 2.3, len = px * 29;
+    const fall = csRange(s, 0.5, hit), after = s - hit;
+    const up = 1 - csInOut(csRange(s, 0.6, 2.2));
+    csCam(0, -csH * 0.24 * up, 1 + 0.1 * csInOut(csRange(s, 3, 12)), 0, after > 0 ? 16 * Math.exp(-after * 4) : 0);
+    csVeil(0.16 + 0.34 * csRange(s, 5, 8), dialTurn());
+    if (fall < 1) {
+      const fy = csLerp(-csH * 0.5, y, fall * fall);
+      csGlow(x, fy - 60, 170, [206, 130, 255], 0.8);
+      csShaft(x, fy - 520, 6, 74, 470, 0, [214, 150, 255], 0.05);
+      csCtx.fillStyle = 'rgba(224,170,255,0.5)';
+      for (let i = 0; i < 7; i++) csCtx.fillRect(x - 50 + i * 16, fy - 210 - csHash(i) * 170, 4, 130);
+      csFig('young', HERO, VEIL, x, fy, px, { bare: true, rot: 2.6 + fall * 4 });
+    } else {
+      csRing(x, y, 40 + csOut(after / 1.3) * 430, 0.24, [226, 170, 255], 0.8 * (1 - csRange(after, 0, 1.3)), 7);
+      csDust(x, y, after, 260 * csK, [160, 130, 200]);
+      csBurst(x, y - 10, after, 34, 200, 560, 160, 1.5, [230, 184, 255], 6);
+      const rise = csInOut(csRange(after, 1.6, 3));
+      csShadow(x, y, 60 * csK, 0.45);
+      csFig('young', HERO, VEIL, x, y + (1 - rise) * px * 9, px, { bare: true, rot: 1.5 * (1 - rise), flip: s > 7.4 && s < 9.4 });
+    }
+    // The staff comes down a moment after him
+    const drop = csRange(s, 2.5, 3.1), lx = x - (csTall ? 110 : 150);
+    if (drop > 0) csStaff(lx, csLerp(-csH * 0.5, y + 12, drop * drop) + len / 2, len, 1.42 + (1 - drop) * 9, 0.35);
+    csDust(lx, y + 14, s - 3.1, 90, [160, 130, 200]);
+    meadowAir();
   }
 
-  window.playCutscene=function(onComplete){
-    _onComplete=onComplete; _done=false; _particles=[]; _shootingStars=[];
-    const screen=document.getElementById('cutscene-screen');
-    if (!screen){ onComplete&&onComplete(); return; }
-    screen.style.display='flex'; screen.style.opacity='1'; screen.style.transition='';
-    _canvas=document.getElementById('cutscene-canvas');
-    _canvas.width=window.innerWidth; _canvas.height=window.innerHeight;
-    _ctx=_canvas.getContext('2d');
-    screen.addEventListener('click',()=>endCutscene(),{once:true});
-    document.addEventListener('keydown',()=>endCutscene(),{once:true});
-    _startTime=performance.now(); _raf=requestAnimationFrame(tick);
+  // ── 6. The staff ────────────────────────────────────────────────────────────
+  function drawStaff(t, s) {
+    const p = spot(), x = p.x, y = p.y, px = p.px, take = 4.6;
+    const got = s >= take, after = s - take, tilt = csInOut(csRange(s, 8.8, 11));
+    const near = csInOut(csRange(s, 0, 5));
+    csCam(0, csLerp((csTall ? 60 : 72) * near, lookUp(), tilt), csLerp(csLerp(1.1, csTall ? 1.35 : 1.6, near), 1, tilt), 0, got ? 9 * Math.exp(-after * 3.5) : 0);
+    csVeil(0.5, dialTurn());
+    csShadow(x, y, 60 * csK, 0.45);
+    const handX = x - px * 9, len = px * 29;
+    if (!got) {
+      // Lying in the grass, then rising to his hand
+      const lift = csInOut(csRange(s, 2.8, take));
+      const sx = csLerp(x - (csTall ? 110 : 150), handX, lift), sy = csLerp(y + 12, y - len / 2, lift);
+      csStaff(sx, sy + len / 2, len, csLerp(1.42, 0, lift), 0.35 + 0.5 * csRange(s, 0.8, 3));
+      csFig('young', HERO, VEIL, x, y, px, { bare: true });
+    } else {
+      const top = y - px * 30;
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2 + csSec * 0.14, l = 560 * csOut(after / 0.8);
+        csCtx.fillStyle = csRgb([232, 186, 255], 0.17 * (1 - csRange(after, 1.4, 3.4)));
+        csCtx.beginPath(); csCtx.moveTo(handX, top); csCtx.lineTo(handX + Math.cos(a) * l, top + Math.sin(a) * l); csCtx.lineTo(handX + Math.cos(a + 0.16) * l, top + Math.sin(a + 0.16) * l); csCtx.closePath(); csCtx.fill();
+      }
+      csRing(handX, top, 20 + csOut(after / 1.1) * 620, 1, [246, 214, 255], 0.9 * (1 - csRange(after, 0, 1.1)), 8);
+      csBurst(handX, top, after, 40, 300, 520, 120, 1.6, [246, 206, 255], 6);
+      csFig('young', HERO, VEIL, x, y, px, {});
+      csGlow(handX, top, 150, [220, 150, 255], 0.85);
+      csCtx.fillStyle = '#fff4ff'; csCtx.fillRect(handX - px * 0.9, top - px, px * 1.8, px * 1.8);
+    }
+    meadowAir();
+  }
+
+  // ── 7. Title, written across the dial in the sky ─────────────────────────────
+  function drawTitle(t, s) {
+    const d = csDialAt(csVeilGy()), cx = d.x, R = d.r, leave = csInOut(csRange(s, 4.9, 5.5));
+    csCam(0, lookUp(), 1, 0, 7 * Math.exp(-Math.max(0, s - 0.55) * 5) * (s > 0.55 ? 1 : 0));
+    csVeil(0.5, dialTurn());
+    csDepth(0.08);
+    const cy = d.y, show = 1 - leave;
+    csGlow(cx, cy, R * 1.9, [16, 4, 44], 0.85 * csRange(s, 0, 0.5) * show);
+    CS_ELEMENTS.forEach((e, i) => {
+      const on = csOut(csRange(s, 1.2 + i * 0.16, 1.9 + i * 0.16)) * show, a = -Math.PI / 2 + i * Math.PI / 4 + csSec * 0.1;
+      const x = cx + Math.cos(a) * R * 1.02, y = cy + Math.sin(a) * R * 1.02;
+      csGlow(x, y, 74 * on, e.c, 0.85 * on);
+      csCtx.fillStyle = csRgb(csMix(e.c, [255, 255, 255], 0.5), on);
+      csCtx.beginPath(); csCtx.arc(x, y, 9 * on, 0, Math.PI * 2); csCtx.fill();
+    });
+    const slam = csOut(csRange(s, 0.15, 0.6)), big = csLerp(1.6, 1, slam);
+    csCtx.save(); csCtx.translate(cx, cy); csCtx.scale(big, big); csCtx.translate(-cx, -cy);
+    const lines = csTall ? ["WIZARD'S", 'LEAGUE'] : ["WIZARD'S LEAGUE"];
+    lines.forEach((l, i) => {
+      const y = cy + (i - (lines.length - 1) / 2) * 96;
+      csTitle(l, y + 5, 104, 0.84, '#3c1a10', 'rgba(0,0,0,0)', slam * show, 0);
+      csTitle(l, y, 104, 0.84, '#ffd981', '#ffb347', slam * show, 26);
+    });
+    csCtx.restore();
+    csBurst(cx, cy, s - 0.55, 60, 400, 900, 60, 1.8, [255, 214, 130], 6);
+    const sub = cy + (csTall ? 128 : 82), k = csInOut(csRange(s, 1.2, 2.2)) * show;
+    csCtx.fillStyle = csRgb([214, 176, 255], 0.6 * k);
+    csCtx.fillRect(cx - 150 * k, sub - 24, 300 * k, 2);
+    csTitle('T H E   V E I L', sub + 8, 30, 0.7, '#d9b8ff', '#8a40ff', k, 12);
+  }
+
+  // ── 8. The road ahead ───────────────────────────────────────────────────────
+  function drawRoad(t, s) {
+    const p = spot(), gy = csVeilGy(), go = csInOut(csRange(s, 2.4, 9));
+    csCam(0, csLerp(lookUp(), 0, csInOut(csRange(s, 0, 2.6))), csLerp(1, csTall ? 1.35 : 1.5, csInOut(csRange(s, 2, 10))), 0, 0);
+    csVeil(0.5, dialTurn());
+    const y = csLerp(p.y, gy + 50, go), px = csLerp(5, 2.2, go) * csK, moving = s > 2.4 && s < 9;
+    // Everyone else is already walking
+    const walkers = [];
+    for (let i = 0; i < 12; i++) {
+      const k = csFrac(i / 12 + s * 0.045), sd = i % 2 ? 1 : -1;
+      walkers.push({ y: csLerp(csH * (csTall ? 0.8 : 0.96), gy + 14, k), x: csW / 2 + sd * csLerp(csW * 0.38, 15, Math.pow(k, 0.7)), px: csLerp(5.4, 1.3, k) * csK, el: CS_ELEMENTS[(i * 3) % 8].el, k: k });
+    }
+    walkers.sort((a, b) => a.y - b.y);
+    walkers.forEach(w => {
+      csShadow(w.x, w.y, w.px * 10, 0.35);
+      csFig('crowd', w.el, VEIL, w.x, w.y + csBob(2.6, w.px, true), w.px, { step: csStep(5.2, true), flip: w.x > csW / 2, a: csRange(w.k, 0, 0.08) * csRange(1 - w.k, 0, 0.1) });
+    });
+    csShadow(p.x, y, px * 11, 0.4);
+    csFig('young', HERO, VEIL, p.x, y + csBob(2.6, px, moving), px, { step: csStep(5.2, moving) });
+    csGlow(p.x - px * 9, y - px * 30, px * 22, [220, 150, 255], 0.75);
+    meadowAir();
+  }
+
+  const SCENES = [
+    { d: 13.5, draw: drawWoods, snd: 'opening_1', caps: [
+      [0.070, 0.341, 'Your staff had snapped that morning.'],
+      [0.374, 0.674, 'You had tried glue.  You had tried string.'],
+      [0.678, 0.996, 'A wizard without a staff is just someone in a hat.'] ] },
+    { d: 10.5, draw: drawDoorway, snd: 'opening_2', caps: [
+      [0.071, 0.463, 'You had walked this path a hundred times.'],
+      [0.510, 0.826, 'There had never been a door.'] ] },
+    { d: 7, draw: drawReflection, snd: 'opening_3', caps: [
+      [0.079, 0.586, 'Your reflection was holding a staff.'],
+      [0.593, 0.940, 'You were not.'] ] },
+    { d: 4.2, draw: drawFall, snd: 'opening_4', caps: [
+      [0.131, 0.767, 'You reached for it.'] ] },
+    { d: 13, draw: drawArrival, snd: 'opening_5', caps: [
+      [0.242, 0.638, 'A bell was ringing for morning.  The sky did not seem to agree.'],
+      [0.642, 0.968, 'The door was gone.  So was the forest.'] ] },
+    { d: 11, draw: drawStaff, snd: 'opening_6', keep: true, caps: [
+      [0.050, 0.371, 'The staff had come through with you.'],
+      [0.468, 0.918, 'It was warm, as if someone had only just let go.'] ] },
+    { d: 5.5, draw: drawTitle, snd: 'opening_7', keep: true, caps: [] },
+    { d: 10.5, draw: drawRoad, snd: 'opening_8', keep: true, caps: [
+      [0.138, 0.514, 'Everyone was walking to the castle.'],
+      [0.548, 0.995, 'No one could tell you how long they had been walking.'] ] },
+  ];
+
+  window.playCutscene = function (onComplete) {
+    csPlay(SCENES, onComplete);
   };
 })();

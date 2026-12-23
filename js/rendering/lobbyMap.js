@@ -9,12 +9,12 @@ const LOBBY_PLAZA = { x: 0.50, y: 0.97 };
 const LOBBY_LOCATIONS = [
   { id:'castle',   label:'Begin Run',        desc:'Cross the drawbridge — start a new run',  x:0.50, y:0.42 },
   { id:'archive',  label:'History',          desc:'Review past adventures',                   x:0.09, y:0.67 },
-  { id:'vault',    label:'Artifacts',        desc:'Artifacts earned from Gym Leaders',        x:0.83, y:0.82 },
+  { id:'vault',    label:'Staff Workshop',   desc:'Build your staff from the parts you have won', x:0.83, y:0.82 },
   { id:'library',  label:'Spell Decks',       desc:'Manage your deck upgrades',               x:0.23, y:0.91 },
   { id:'talents',  label:'Talent Tree',      desc:'Spend Phos on permanent upgrades',        x:0.74, y:0.91 },
   { id:'guild',    label:'Library',           desc:'Browse your discovered spells and passives', x:0.17, y:0.82 },
   { id:'tailor',   label:'Customize Wizard', desc:'Change your wizard\'s look',              x:0.91, y:0.67 },
-  { id:'veil',     label:'The Veil',         desc:'Choose your burdens, layer your Mist',    x:0.355, y:0.748 },
+  { id:'veil',     label:'The Mistgate',     desc:'Choose your burdens, layer your Mist',    x:0.355, y:0.748 },
 ];
 
 // Player walk state
@@ -581,16 +581,6 @@ function _drawZonePanel(ctx, px, py, pw, ph, el, t, idx) {
       }
       ctx.globalAlpha = 1;
 
-      // Crescent moon (upper right)
-      {
-        const mx = px + pw * 0.80, my = py + ph * 0.09;
-        const mr = Math.max(4, Math.round(pw * 0.038));
-        ctx.globalAlpha = 0.55; ctx.fillStyle = '#e8e0c0';
-        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1; ctx.fillStyle = '#02030a';
-        ctx.beginPath(); ctx.arc(mx + Math.round(mr * 0.55), my - Math.round(mr * 0.2), Math.round(mr * 0.88), 0, Math.PI * 2); ctx.fill();
-      }
-
       // Background distant dark hill
       ctx.fillStyle = '#04090a';
       _drawPanelHillShape(ctx, px, py, pw, ph, 0.8 + idx * 0.6, 0.40);
@@ -866,19 +856,17 @@ function _lobbyDraw() {
   _drawLobbyMap(ctx, W, H);
 }
 
+// Size of one sky pixel, so the lobby sky has the same blocky look as the title screen
+function _lobbySkyPx(W, H) { return Math.max(2, Math.round(Math.min(W, H) / 240)); }
+
+// Pixel shooting stars, the same shape and timing as the title screen's (see initBgCanvas in map.js)
 function _drawShootingStars(ctx, W, H) {
-  // Spawn a new shooting star occasionally
-  if (Math.random() < 0.012 && _lobbyShootingStars.length < 5) {
-    const angle = (Math.PI / 6) + Math.random() * (Math.PI / 6); // 30–60° downward diagonal
-    const spd   = W * (0.006 + Math.random() * 0.008);
+  const px = _lobbySkyPx(W, H);
+  if (_lobbyShootingStars.length < 2 && Math.random() < 0.004) {
     _lobbyShootingStars.push({
-      x:      Math.random() * W,
-      y:      Math.random() * H * 0.30,
-      vx:     Math.cos(angle) * spd,
-      vy:     Math.sin(angle) * spd,
-      life:   0,
-      maxLife: 35 + Math.floor(Math.random() * 30),
-      len:    W * (0.06 + Math.random() * 0.08),
+      x: Math.random() * W * 0.7, y: Math.random() * H * 0.25,
+      vx: (1.2 + Math.random() * 1.6) * px, vy: (0.4 + Math.random() * 0.8) * px,
+      life: 0, maxLife: 28 + Math.random() * 20,
     });
   }
 
@@ -887,35 +875,36 @@ function _drawShootingStars(ctx, W, H) {
     s.x += s.vx;
     s.y += s.vy;
     s.life++;
-
-    const progress = s.life / s.maxLife;
-    // Fade in then fade out
-    const alpha = progress < 0.2 ? progress / 0.2 : 1 - (progress - 0.2) / 0.8;
-
-    // Tail — gradient from bright head to transparent tail
-    const tailX = s.x - s.vx * (s.len / Math.hypot(s.vx, s.vy));
-    const tailY = s.y - s.vy * (s.len / Math.hypot(s.vx, s.vy));
-    const grad = ctx.createLinearGradient(tailX, tailY, s.x, s.y);
-    grad.addColorStop(0, 'transparent');
-    grad.addColorStop(0.6, `rgba(200,200,255,${alpha * 0.3})`);
-    grad.addColorStop(1,   `rgba(255,255,255,${alpha})`);
-
-    ctx.beginPath();
-    ctx.moveTo(tailX, tailY);
-    ctx.lineTo(s.x, s.y);
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Bright head dot
-    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-
+    const t = s.life / s.maxLife;
+    const alpha = Math.max(0, t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7);
+    ctx.globalAlpha = alpha * 0.85;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(Math.round(s.x), Math.round(s.y), px * 2, px);
+    ctx.globalAlpha = alpha * 0.4;
+    ctx.fillStyle = '#c8c0f0';
+    ctx.fillRect(Math.round(s.x - s.vx * 3), Math.round(s.y - s.vy * 3), px * 3, px);
     return s.life < s.maxLife && s.y < H * 0.42;
   });
   ctx.restore();
+}
+
+// Twinkling square stars in the title screen's colours, and the zone map's moon
+function _drawLobbyStarsAndMoon(ctx, W, H) {
+  const px = _lobbySkyPx(W, H);
+  const skyH = _lobbyMY(0.55, W, H) * H;
+  ctx.save();
+  for (let i = 0; i < 80; i++) {
+    const near  = i % 3 === 0;
+    const big   = i % 13 === 0;
+    const speed = near ? 0.06 : 0.04;
+    const base  = near ? 0.55 + (i % 7) * 0.07 : 0.25 + (i % 7) * 0.05;
+    ctx.globalAlpha = base * (0.6 + 0.35 * Math.sin(_lobbyTick * speed + i * 1.3));
+    ctx.fillStyle = big ? '#ffffff' : '#c8c0f0';
+    const size = big ? px * 2 : near ? px : Math.max(1, px - 1);
+    ctx.fillRect((i * 137 + 17) % W, Math.round((i * 97 + 31) % skyH), size, size);
+  }
+  ctx.restore();
+  _drawMoon(ctx, Math.round(W * 0.80), Math.max(28, Math.round(H * 0.07)), _lobbyTick);
 }
 
 function _drawLobbyMap(ctx, W, H) {
@@ -961,49 +950,11 @@ function _drawLobbyMap(ctx, W, H) {
   // Shooting stars
   _drawShootingStars(sc, W, H);
 
-  // Stars — varied sizes, flicker at different rates
-  sc.save();
-  for (let i = 0; i < 80; i++) {
-    const sx = ((i * 137 + 17) % W);
-    const sy = ((i * 97 + 31) % (_lobbyMY(0.55, W, H) * H));
-    const flicker = 0.25 + 0.65 * Math.abs(Math.sin(_lobbyTick * (0.012 + (i % 7) * 0.004) + i * 1.3));
-    sc.globalAlpha = flicker;
-    if (i % 9 === 0) {
-      const sz = 1.5 + (i % 3) * 0.5;
-      sc.fillStyle = '#ffffff';
-      sc.fillRect(sx - sz, sy, sz * 2 + 1, 1);
-      sc.fillRect(sx, sy - sz, 1, sz * 2 + 1);
-    } else {
-      const sz = i % 5 === 0 ? 2 : 1;
-      sc.fillStyle = i % 4 === 0 ? '#d0c8ff' : '#fffbe0';
-      sc.fillRect(sx, sy, sz, sz);
-    }
-  }
-  sc.restore();
-
-  // Moon
-  {
-    const mx = Math.round(W * 0.80), my = Math.round(H * 0.07);
-    const mr = Math.max(8, Math.round(W * 0.022));
-    sc.save();
-    const halo = sc.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 3.0);
-    halo.addColorStop(0, 'rgba(220,200,140,0.14)');
-    halo.addColorStop(1, 'transparent');
-    sc.fillStyle = halo;
-    sc.beginPath(); sc.arc(mx, my, mr * 3.0, 0, Math.PI * 2); sc.fill();
-    sc.globalAlpha = 0.82;
-    sc.fillStyle = '#e8e0c0';
-    sc.beginPath(); sc.arc(mx, my, mr, 0, Math.PI * 2); sc.fill();
-    sc.globalAlpha = 1;
-    sc.fillStyle = '#08051a';
-    sc.beginPath();
-    sc.arc(mx + Math.round(mr * 0.55), my - Math.round(mr * 0.15), Math.round(mr * 0.86), 0, Math.PI * 2);
-    sc.fill();
-    sc.restore();
-  }
+  _drawLobbyStarsAndMoon(sc, W, H);
 
   _drawLobbycastle(sc, W, H);
-  _drawLobbyFountain(sc, W, H);
+  if (isNewGamePlus()) _drawLobbyTree(sc, W, H);
+  else _drawLobbyFountain(sc, W, H);
   LOBBY_LOCATIONS.forEach(loc => {
     if (loc.id === 'castle') return;
     _drawLobbyBuilding(sc, loc, W, H);
@@ -1398,6 +1349,79 @@ function _drawLobbycastle(ctx, W, H) {
   ctx.restore();
 }
 
+// New game plus: the tree that grew from the planted staff stands where the fountain was.
+// A staff hangs in it for each one you have unlocked, and it is taller each time you plant.
+function _drawLobbyTree(ctx, W, H) {
+  const x = LOBBY_FOUNTAIN.x * W;
+  const y = _lobbyMY(LOBBY_FOUNTAIN.y, W, H) * H;
+  const size = Math.max(70, Math.min(W * 0.15, H * 0.24)) * (1 + 0.06 * Math.min(4, (staffMeta().planted || 1) - 1));
+  const sway = Math.sin(_lobbyTick * 0.012) * size * 0.012;
+
+  ctx.save();
+  // Light on the ground
+  const pool = ctx.createRadialGradient(x, y, 0, x, y, size * 0.62);
+  pool.addColorStop(0, 'rgba(226,170,255,0.34)');
+  pool.addColorStop(1, 'rgba(226,170,255,0)');
+  ctx.fillStyle = pool;
+  ctx.beginPath(); ctx.ellipse(x, y, size * 0.62, size * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Roots, trunk and branches
+  ctx.strokeStyle = '#4a3040';
+  ctx.lineCap = 'round';
+  [[-0.24, 0.04], [0.22, 0.05], [-0.1, 0.08], [0.1, 0.09]].forEach(([dx, dy]) => {
+    ctx.lineWidth = size * 0.035;
+    ctx.beginPath(); ctx.moveTo(x, y - size * 0.08); ctx.lineTo(x + dx * size, y + dy * size); ctx.stroke();
+  });
+  ctx.fillStyle = '#5a3c4c';
+  ctx.beginPath();
+  ctx.moveTo(x - size * 0.085, y + size * 0.03); ctx.lineTo(x - size * 0.045, y - size * 0.55);
+  ctx.lineTo(x + size * 0.045, y - size * 0.55); ctx.lineTo(x + size * 0.085, y + size * 0.03);
+  ctx.closePath(); ctx.fill();
+  [[-0.36, -0.62], [0.36, -0.64], [-0.2, -0.82], [0.2, -0.84]].forEach(([dx, dy]) => {
+    ctx.lineWidth = size * 0.04;
+    ctx.beginPath(); ctx.moveTo(x, y - size * 0.4); ctx.lineTo(x + dx * size, y + dy * size); ctx.stroke();
+  });
+  // The line of light up the trunk where the staff went in
+  ctx.strokeStyle = `rgba(244,214,255,${0.55 + 0.25 * Math.sin(_lobbyTick * 0.04)})`;
+  ctx.lineWidth = Math.max(1.5, size * 0.016);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - size * 0.5); ctx.stroke();
+
+  // Leaves, darkest at the back
+  [['#4a2f6a', 0, 0.23], ['#7a4a94', -0.03, 0.19], ['#a870c0', -0.07, 0.13]].forEach(([col, up, r]) => {
+    ctx.fillStyle = col;
+    [[-0.36, -0.62], [0.36, -0.64], [-0.18, -0.78], [0.2, -0.8], [0, -0.92], [0, -0.68]].forEach(([dx, dy]) => {
+      ctx.beginPath(); ctx.arc(x + dx * size + sway, y + (dy + up) * size, r * size, 0, Math.PI * 2); ctx.fill();
+    });
+  });
+
+  // Hanging staffs
+  STAFF_ORDER.filter(id => isStaffUnlocked(id)).forEach((id, i) => {
+    const sx = x + [0.24, -0.26, 0.42, -0.44, 0.09][i] * size + sway, sy = y - [0.5, 0.52, 0.5, 0.48, 0.5][i] * size;
+    const len = size * 0.2, w = Math.max(2, size * 0.022);
+    ctx.fillStyle = '#b08a58';
+    ctx.fillRect(sx - w / 2, sy, w, len);
+    STAFF_LAYOUTS[id].slots.slice(0, 2).forEach((color, k) => {
+      ctx.fillStyle = STAFF_COLORS[color].hex;
+      ctx.beginPath(); ctx.arc(sx, sy + k * w * 2, w * (k ? 0.9 : 1.3), 0, Math.PI * 2); ctx.fill();
+    });
+  });
+
+  // Falling leaves
+  for (let i = 0; i < 7; i++) {
+    const p = (_lobbyTick * 0.0022 + i / 7) % 1;
+    ctx.globalAlpha = 0.8 * Math.sin(p * Math.PI);
+    ctx.fillStyle = i % 2 ? '#d8a0f0' : '#a870c0';
+    ctx.fillRect(x + Math.sin(i * 2.4 + p * 5) * size * 0.42, y - size * (0.7 - p * 0.72), 2, 2);
+  }
+  ctx.globalAlpha = 0.75;
+  ctx.font = `${Math.round(W * 0.014)}px 'Cinzel', serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#c0a0e0';
+  ctx.fillText('✦ The Staff Tree ✦', x, y + size * 0.12 + W * 0.018);
+  ctx.restore();
+}
+
 function _drawLobbyFountain(ctx, W, H) {
   const cx = LOBBY_FOUNTAIN.x * W;
   const cy = _lobbyMY(LOBBY_FOUNTAIN.y, W, H) * H;
@@ -1486,11 +1510,11 @@ function _drawLobbyFountain(ctx, W, H) {
   ctx.fill();
 
   // Label
-  ctx.font = `${Math.round(W * 0.014)}px 'Cinzel', serif`;
+  ctx.font = `${Math.max(10, Math.round(W * 0.014))}px 'Cinzel', serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#7060a0';
-  ctx.globalAlpha = 0.65;
+  ctx.fillStyle = '#b0a0e0';
+  ctx.globalAlpha = 0.9;
   ctx.fillText('✦ Town Square ✦', cx, cy + r * 0.5 + W * 0.022);
   ctx.globalAlpha = 1;
 
@@ -1797,7 +1821,7 @@ function _lobbyBuildingHasNotif(id) {
   try {
     const meta = getMeta();
     const phos = meta.phos || 0;
-    if (id === 'vault') return (meta.unseenArtifacts || []).length > 0;
+    if (id === 'vault') return hasUnseenPart();
     if (id === 'library') {
       if ((meta.unseenBookIds || []).length > 0) return true;
       if (typeof SPELLBOOK_CATALOGUE === 'undefined') return false;
@@ -1848,12 +1872,17 @@ function _drawLobbyBuilding(ctx, loc, W, H) {
     case 'veil':    _drawBuildingVeil(ctx, bx, by, bs, hovered, t);     break;
   }
   // Label below
-  const fs = Math.max(8, Math.round(W * 0.011));
+  const fs = Math.max(11, Math.round(W * 0.011));
   ctx.font = `${fs}px 'Cinzel', serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   const _veilLocked = loc.id === 'veil' && !(typeof _veilIsUnlocked === 'function' && _veilIsUnlocked());
-  ctx.fillStyle = _veilLocked ? (hovered ? '#9a8a90' : '#4a3a45') : (hovered ? '#c8a060' : '#6a5030');
-  ctx.fillText(_veilLocked ? 'Ruined Portal' : loc.label, bx, by + Math.max(4, bs * 0.15));
+  ctx.fillStyle = _veilLocked ? (hovered ? '#c8b8c0' : '#a8989f') : (hovered ? '#ffe0a0' : '#d8b878');
+  const labelText = _veilLocked ? 'Ruined Portal' : loc.label;
+  // Keep labels of buildings near the edge inside the screen
+  const labelHalf = ctx.measureText(labelText).width / 2 + 4;
+  const labelX = Math.min(W - labelHalf, Math.max(labelHalf, bx));
+  ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
+  ctx.fillText(labelText, labelX, by + Math.max(4, bs * 0.15));
   ctx.restore();
 
   // Notification dot — drawn after restore so it's always on top
@@ -1862,15 +1891,15 @@ function _drawLobbyBuilding(ctx, loc, W, H) {
     const dotX = bx + Math.round(bs * 0.85);
     const dotY = by - Math.round(bs * 1.15);
     const pulse = 0.65 + 0.35 * Math.sin(t * 0.09);
-    const isArtifact = loc.id === 'vault';
+    const isStaff = loc.id === 'vault';
     ctx.save();
     // Glow ring
     ctx.globalAlpha = pulse * 0.4;
-    ctx.fillStyle = isArtifact ? '#a080ff' : '#c8a060';
+    ctx.fillStyle = isStaff ? '#a080ff' : '#c8a060';
     ctx.beginPath(); ctx.arc(dotX, dotY, dotR + 2, 0, Math.PI*2); ctx.fill();
     // Solid dot
     ctx.globalAlpha = 0.95;
-    ctx.fillStyle = isArtifact ? '#9060ee' : '#c8a030';
+    ctx.fillStyle = isStaff ? '#9060ee' : '#c8a030';
     ctx.beginPath(); ctx.arc(dotX, dotY, dotR, 0, Math.PI*2); ctx.fill();
     // White highlight
     ctx.globalAlpha = 0.7;
@@ -1926,62 +1955,56 @@ function _drawBuildingArchive(ctx, bx, by, bs, hov, t) {
   if (hov) { ctx.strokeStyle='#c8a060'; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(bx-bw/2),Math.round(by-bh),Math.round(bw),Math.round(bh)); }
 }
 
-// ── Vault — heavily fortified treasury ────────────────────────────────────
+// ── Staff workshop — a wood carver's hut, open at the front, with staffs leaning outside ───────
 function _drawBuildingVault(ctx, bx, by, bs, hov, t) {
-  const bw = bs*1.8, bh = bs*1.1;
-  // Battered walls (slightly wider at base)
-  ctx.fillStyle = hov ? '#1a1a1c' : '#141416';
-  ctx.beginPath();
-  ctx.moveTo(bx-bw/2-bs*0.10, by);
-  ctx.lineTo(bx-bw/2, by-bh);
-  ctx.lineTo(bx+bw/2, by-bh);
-  ctx.lineTo(bx+bw/2+bs*0.10, by);
-  ctx.closePath(); ctx.fill();
-  _drawStoneBlocks(ctx, bx-bw/2-bs*0.10, by-bh, bw+bs*0.20, bh, Math.max(4, bs*0.22), 13);
-  // Flat crenellated top (merlons)
-  const btX = bx-bw/2-bs*0.10, btW = bw+bs*0.20;
-  const mW = Math.max(4, bs*0.18), mH = Math.max(3, bs*0.18), mGap = Math.max(3, bs*0.14);
-  let mx2 = btX;
-  while (mx2 + mW <= btX + btW) {
-    ctx.fillStyle = hov ? '#1a1a1c' : '#141416';
-    ctx.fillRect(Math.round(mx2), Math.round(by-bh-mH), Math.round(mW), Math.round(mH));
-    _drawStoneBlocks(ctx, mx2, by-bh-mH, mW, mH, Math.max(3, bs*0.18), 13+Math.round(mx2));
-    mx2 += mW + mGap;
+  const box = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(bx + x * bs), Math.round(by + y * bs), Math.max(1, Math.round(w * bs)), Math.max(1, Math.round(h * bs))); };
+  // Smoke from the chimney
+  for (let i = 0; i < 4; i++) {
+    const k = (t * 0.004 + i / 4) % 1;
+    ctx.fillStyle = `rgba(150,140,150,${0.16 * (1 - k)})`;
+    ctx.beginPath(); ctx.arc(bx + bs * (0.52 + Math.sin(k * 5 + i) * 0.08), by - bs * (1.66 + k * 0.7), bs * (0.06 + k * 0.12), 0, Math.PI * 2); ctx.fill();
   }
-  // Heavy banded door
-  const dw = bs*0.58, dh = bh*0.68;
-  ctx.fillStyle = '#1e1006'; // old dark wood
-  ctx.fillRect(Math.round(bx-dw/2), Math.round(by-dh), Math.round(dw), Math.round(dh));
-  // Iron bands
-  for (let i=0;i<4;i++) {
-    ctx.fillStyle = '#252525';
-    ctx.fillRect(Math.round(bx-dw/2), Math.round(by-dh+i*dh/4), Math.round(dw), Math.round(Math.max(2,bs*0.05)));
-  }
-  // Rivets on bands
-  ctx.fillStyle = '#353535';
-  for (let i=0;i<4;i++) {
-    for (let j=0;j<2;j++) {
-      ctx.beginPath();
-      ctx.arc(Math.round(bx-dw/2+bs*0.09+j*(dw-bs*0.18)), Math.round(by-dh+i*dh/4+Math.max(1,bs*0.025)), Math.max(1,bs*0.04), 0, Math.PI*2);
-      ctx.fill();
+  box(0.42, -1.6, 0.2, 0.5, '#1e1d1e'); box(0.39, -1.64, 0.26, 0.07, '#262426');
+  // Plank walls on a stone footing
+  for (let i = 0; i < 12; i++) box(-0.9 + i * 0.15, -0.95, 0.15, 0.95, ['#271a0e', '#23160c', '#2c1d10', '#1f140a'][(i * 7) % 4]);
+  for (let i = 1; i < 12; i++) box(-0.9 + i * 0.15, -0.95, 0.02, 0.85, '#140c06');
+  for (let i = 0; i < 9; i++) box(-0.94 + i * 0.21, -0.12 + (i % 2) * 0.02, 0.19, 0.13, i % 2 ? '#292729' : '#211f21');
+  // The open front, lit from inside, with a bench and a staff being carved
+  const lit = 0.85 + 0.15 * Math.sin(t * 0.07);
+  box(-0.42, -0.82, 0.84, 0.82, '#120a05');
+  const glow = ctx.createRadialGradient(bx, by - bs * 0.5, 0, bx, by - bs * 0.4, bs * 0.62);
+  glow.addColorStop(0, `rgba(255,186,90,${0.75 * lit})`); glow.addColorStop(1, 'rgba(160,80,24,0.12)');
+  ctx.fillStyle = glow; ctx.fillRect(Math.round(bx - bs * 0.42), Math.round(by - bs * 0.82), Math.round(bs * 0.84), Math.round(bs * 0.82));
+  box(-0.32, -0.3, 0.64, 0.07, '#321f0f'); box(-0.28, -0.24, 0.06, 0.24, '#26170a'); box(0.22, -0.24, 0.06, 0.24, '#26170a');
+  box(-0.26, -0.36, 0.44, 0.05, '#5e3f21'); box(0.16, -0.4, 0.09, 0.1, '#4b839e');
+  box(-0.02, -0.82, 0.02, 0.12, '#120a05'); box(-0.05, -0.71, 0.08, 0.1, '#ffd890');
+  // Corner posts and beam, cut from whole logs
+  [-0.94, -0.5, 0.42, 0.86].forEach(x => { box(x, -0.98, 0.09, 0.98, '#3a2714'); box(x, -0.98, 0.03, 0.98, '#4b341d'); });
+  box(-1.0, -1.02, 2.0, 0.09, '#3a2714'); box(-1.0, -1.02, 2.0, 0.03, '#4b341d');
+  // Shingle roof, sagging a little, with moss on it
+  for (let r = 0; r < 5; r++) {
+    const half = 1.12 - r * 0.17, y = -1.06 - r * 0.115, n = Math.round(half * 2 / 0.16);
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n * 2 - 1, sag = (1 - u * u) * 0.035, pick = (i * 5 + r * 3) % 7;
+      box(-half + i * half * 2 / n, y + sag, half * 2 / n, 0.13, pick === 2 ? '#29321a' : ['#322116', '#2a1b11', '#392715'][pick % 3]);
+      box(-half + i * half * 2 / n, y + sag + 0.11, half * 2 / n, 0.03, '#160e08');
     }
   }
-  // Door frame
-  ctx.strokeStyle = '#3a2010'; ctx.lineWidth=1;
-  ctx.strokeRect(Math.round(bx-dw/2), Math.round(by-dh), Math.round(dw), Math.round(dh));
-  // Keyhole
-  ctx.fillStyle = '#0c0a08';
-  ctx.beginPath(); ctx.arc(Math.round(bx), Math.round(by-dh*0.38), Math.max(2,bs*0.05), 0, Math.PI*2); ctx.fill();
-  ctx.fillRect(Math.round(bx-bs*0.03), Math.round(by-dh*0.38), Math.round(bs*0.06), Math.round(bs*0.10));
-  // Crest above door
-  ctx.strokeStyle = '#382808'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.arc(Math.round(bx), Math.round(by-dh-bs*0.14), Math.round(Math.max(4,bs*0.12)), 0, Math.PI*2); ctx.stroke();
-  ctx.strokeStyle = '#2a2008'; ctx.lineWidth=0.8;
-  ctx.beginPath(); ctx.moveTo(bx, by-dh-bs*0.26); ctx.lineTo(bx, by-dh-bs*0.02); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(bx-bs*0.12, by-dh-bs*0.14); ctx.lineTo(bx+bs*0.12, by-dh-bs*0.14); ctx.stroke();
+  // Staffs leaning by the door, and a stack of wood waiting to be carved
+  [[-0.86, -0.72, '#533821', '#984c41'], [-0.74, -0.64, '#482e1a', '#9e8336'], [-0.63, -0.76, '#574129', '#4872a3']].forEach(s => {
+    ctx.strokeStyle = s[2]; ctx.lineWidth = Math.max(1.5, bs * 0.05);
+    ctx.beginPath(); ctx.moveTo(bx + s[0] * bs, by + bs * 0.02); ctx.lineTo(bx + (s[0] + 0.07) * bs, by + s[1] * bs); ctx.stroke();
+    ctx.fillStyle = s[3];
+    ctx.beginPath(); ctx.arc(bx + (s[0] + 0.075) * bs, by + (s[1] - 0.05) * bs, Math.max(1.5, bs * 0.055), 0, Math.PI * 2); ctx.fill();
+  });
+  [[0.6, -0.07], [0.74, -0.07], [0.88, -0.07], [0.67, -0.19], [0.81, -0.19], [0.74, -0.31]].forEach(l => {
+    ctx.fillStyle = '#352312'; ctx.beginPath(); ctx.arc(bx + l[0] * bs, by + l[1] * bs, bs * 0.075, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#725432'; ctx.beginPath(); ctx.arc(bx + l[0] * bs, by + l[1] * bs, bs * 0.05, 0, Math.PI * 2); ctx.fill();
+  });
   if (hov) {
-    ctx.strokeStyle='#c8a060'; ctx.lineWidth=1.5;
-    ctx.beginPath(); ctx.moveTo(bx-bw/2-bs*0.10,by); ctx.lineTo(bx-bw/2,by-bh); ctx.lineTo(bx+bw/2,by-bh); ctx.lineTo(bx+bw/2+bs*0.10,by); ctx.stroke();
+    ctx.strokeStyle = '#c8a060'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(bx - bs, by); ctx.lineTo(bx - bs, by - bs * 0.98); ctx.lineTo(bx - bs * 1.14, by - bs * 0.98); ctx.lineTo(bx - bs * 0.44, by - bs * 1.56);
+    ctx.lineTo(bx + bs * 0.44, by - bs * 1.56); ctx.lineTo(bx + bs * 1.14, by - bs * 0.98); ctx.lineTo(bx + bs, by - bs * 0.98); ctx.lineTo(bx + bs, by); ctx.stroke();
   }
 }
 
@@ -2438,7 +2461,7 @@ function _drawLobbyPlayer(ctx, W, H) {
   // Name label
   ctx.restore();
   ctx.save();
-  ctx.font = `bold ${Math.round(W * 0.018)}px 'Cinzel', serif`;
+  ctx.font = `bold ${Math.max(11, Math.round(W * 0.018))}px 'Cinzel', serif`;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#c8a060';
   ctx.globalAlpha = 0.85;
@@ -2464,20 +2487,20 @@ function _lobbyBuildColorMap() {
   const glowClr  = (typeof WIZ_STAFF_GLOWS   !== 'undefined' ? WIZ_STAFF_GLOWS   : []).find(g => g.id === b.staffGlow);
   const eyeClr   = (typeof WIZ_EYE_COLORS    !== 'undefined' ? WIZ_EYE_COLORS    : []).find(e => e.id === b.eyeColor);
   const showBeard = b.beardStyle !== 'none';
-  return {
+  return withStaffTints({
     '.': null,
     '1': outClr   ? outClr.p0    : '#aa6622',
     '2': outClr   ? outClr.p1    : '#cc8833',
     '3': outClr   ? outClr.p2    : '#eebb55',
     '4': outClr   ? outClr.p3    : '#ffdd88',
-    'h': hatClr   ? hatClr.color : '#2244aa',
+    'h': hatClr   ? hatClr.color : '#5f7dd7',
     's': (typeof SKIN_C !== 'undefined') ? SKIN_C : '#e8b888',
     'e': eyeClr   ? eyeClr.color : '#ff2222',
     'b': (typeof BOOT_C !== 'undefined') ? BOOT_C : '#3a2010',
     'w': (showBeard && beardClr) ? beardClr.color : null,
-    'f': staffClr ? staffClr.color : '#8b5a2b',
+    'f': staffClr ? staffClr.color : '#b87739',
     'g': glowClr  ? glowClr.color  : null,
-  };
+  });
 }
 
 let _lobbyHoveredId = null;
@@ -2671,13 +2694,13 @@ function _openLobbyLocation(id) {
     } else {
       html += history.map(r => `
         <div class="brun-hist-row">
-          <div class="brun-hist-el">${r.emoji||'⚔'} ${r.element||'?'} <span style="color:#4a6a8a;font-size:.6rem;margin-left:.3rem;">${r.zone && r.zone !== r.element ? '→ '+r.zone+' Zone' : ''}</span></div>
+          <div class="brun-hist-el">${r.emoji||'⚔'} ${r.element||'?'} <span style="color:#688bae;font-size:.66rem;margin-left:.3rem;">${r.zone && r.zone !== r.element ? '→ '+r.zone+' Zone' : ''}</span></div>
           <div class="brun-hist-stats">
             <span>${r.battles||0} battles</span>
             <span style="color:#c8a830">${r.gold||0}g</span>
             <span style="color:#a080ff">${r.phos||0}✦</span>
           </div>
-          <div style="display:flex;gap:.8rem;font-size:.6rem;color:#555;margin-top:.2rem;">
+          <div style="display:flex;gap:.8rem;font-size:.66rem;color:#838383;margin-top:.2rem;">
             <span>⚔ ${r.dmgDealt||0} dealt</span><span>🛡 ${r.dmgTaken||0} taken</span>
           </div>
           <div class="brun-hist-date">${r.date||''}</div>
@@ -2686,9 +2709,7 @@ function _openLobbyLocation(id) {
     content.innerHTML = html;
     panel.style.display = 'block';
   } else if (id === 'vault') {
-    markArtifactsSeen();
-    renderArtifactVaultTab(content, meta, `_openLobbyLocation('vault')`);
-    content.insertAdjacentHTML('afterbegin', `<div class="lobby-panel-title">${title}</div>`);
+    openStaffWorkshop(content, title);
     panel.style.display = 'block';
   } else if (id === 'library') {
     markBooksSeen();

@@ -22,39 +22,14 @@ function updateStatsUI(){
   });
   const mi=document.getElementById("map-items");    if(mi) mi.textContent=player.inventory.length;
   // Deck mode stats panel
-  const dsp = document.getElementById('deck-stats-panel');
-  if(dsp && typeof player !== 'undefined') {
-    dsp.style.display = 'flex';
+  if(document.getElementById('deck-stats-panel') && typeof player !== 'undefined') {
     const _e = id => document.getElementById(id);
     const a = _e('dsp-atk'); if(a) a.textContent = dispAtk;
     const e = _e('dsp-efx'); if(e) e.textContent = dispEfx;
     const d = _e('dsp-def'); if(d) d.textContent = dispDef;
-    const g = _e('dsp-gold'); if(g) g.textContent = player.gold + 'g';
+    const g = _e('dsp-gold'); if(g) g.textContent = player.gold;
     const l = _e('dsp-lives'); if(l) l.textContent = heartsStr;
-    // Position above the deck slots — bottom edge at ~50% of arena height
-    const _arena2 = document.getElementById('battle-canvas');
-    const _arenaEl = _arena2 && _arena2.parentElement;
-    const arenaH = _arenaEl ? _arenaEl.offsetHeight : 0;
-    dsp.style.bottom = Math.round(arenaH * 0.5) + 30 + 'px';
-    dsp.style.top = '';
-    // Position passives above HUD
-    const hud2 = document.getElementById('arena-player-hud');
-    const passives = document.getElementById('arena-passives');
-    if(hud2 && passives) passives.style.bottom = ((hud2.offsetHeight || 44) + 11) + 'px';
-  } else if(dsp) {
-    dsp.style.display = 'none';
   }
-}
-
-function _repositionDeckSwitcher() {
-  const hud = document.getElementById('arena-player-hud');
-  const passives = document.getElementById('arena-passives');
-  const deckSw = document.getElementById('arena-deck-switcher');
-  if(!hud || !deckSw) return;
-  const hudH = hud.offsetHeight || 44;
-  const passBottom = hudH + 11;
-  const passH = passives ? (passives.offsetHeight || 0) : 0;
-  deckSw.style.bottom = (passBottom + (passH > 0 ? passH + 8 : 0)) + 'px';
 }
 
 // ===============================
@@ -68,7 +43,6 @@ function renderEnemyCards(){
 
   const count = (combat.enemies||[]).length;
   const scl = count <= 1 ? 1.0 : count === 2 ? 0.95 : count === 3 ? 0.85 : count === 4 ? 0.74 : 0.64;
-  const pad = count <= 2 ? '4px 7px 3px' : count <= 3 ? '3px 5px 2px' : '2px 4px 2px';
   const fs  = b => (b * scl).toFixed(2) + 'rem';
   hud.style.setProperty('--cfs', scl.toFixed(3));
 
@@ -85,14 +59,13 @@ function renderEnemyCards(){
       + (i === combat.targetIdx ? ' targeted' : '')
       + (e.alive ? '' : ' dead');
     card.dataset.idx = i;
-    card.style.padding = pad;
 
     // In deck mode, position each card below its sprite
     if(_isDeck && _canvasW > 0 && typeof enemySpritePos === 'function') {
       const ep = enemySpritePos(i, combat.enemies, _canvasW, _canvasH);
       card.style.left = (ep.x + ep.w / 2) + 'px';
-      card.style.top  = (ep.y + ep.h + 6) + 'px';
-      card.style.minWidth = '110px';
+      card.style.top  = (ep.y + ep.h + 10) + 'px';
+      card.style.width = Math.round(Math.max(96, Math.min(190, _canvasW * (_canvasW < 700 ? 0.8 : 0.62) / Math.max(1, count) - 8, _canvasW - 24))) + 'px';
     }
 
     if(e.alive){
@@ -110,30 +83,6 @@ function renderEnemyCards(){
     const allPassiveIds = [e.passive, ...(e.extraPassives||[])].filter(Boolean);
     const passiveObjs = allPassiveIds.map(id => passivePool.find(p=>p.id===id) || {id, title:id, desc:''});
 
-    // Build all queued intents as inline badges
-    let intentBadges = '';
-    if(e.alive && e.intentQueue && e.intentQueue.length > 0){
-      intentBadges = e.intentQueue.map((intent, ii) => {
-        if(intent.hidden){
-          return `<span style="font-size:${fs(0.46)};color:#554466;font-family:'Cinzel',serif;
-            background:#110022;border:1px solid #2a1040;border-radius:3px;padding:1px 4px;
-            ${ii===0?'font-weight:bold;':'opacity:.6;'}">???</span>`;
-        }
-        const isCurrent = ii === 0;
-        const isCharge = intent.label.includes('⚡');
-        const color  = isCharge ? '#ffcc44' : isCurrent ? '#e0c0ff' : '#886aa0';
-        const bg     = isCharge ? '#2a1800' : isCurrent ? '#1a0030' : '#0e0018';
-        const border = isCharge ? '#aa7700' : isCurrent ? '#7040cc' : '#221040';
-        const hintBody = (!player._mistBlindDamage && (intent.hintFn||intent.hint))
-          ? (intent.hintFn ? intent.hintFn() : intent.hint) : '';
-        const hintTip = hintBody ? `${intent.label}\n${hintBody}` : intent.label;
-        return `<span style="font-size:${fs(0.46)};color:${color};font-family:'Cinzel',serif;
-          background:${bg};border:1px solid ${border};border-radius:3px;padding:1px 4px;white-space:nowrap;
-          ${isCurrent?'font-weight:bold;':'opacity:.65;'}"
-          title="${hintTip}">${isCurrent?'▶ ':''}${intent.label}</span>`;
-      }).join('');
-    }
-
     // Passives + items as emoji-only with tooltip
     const passiveBadges = passiveObjs.map(p =>
       `<span style="cursor:help;opacity:.7;display:inline-flex;align-items:center;" title="${(p.title||p.id)+': '+((p.desc||'')+' '+(p.detail||'')).trim().replace(/"/g,"'")}">${passiveIconSVG(p, 14)}</span>`
@@ -144,15 +93,9 @@ function renderEnemyCards(){
     const badges = passiveBadges + itemBadges;
 
     card.innerHTML = `
-      <div style="display:flex;align-items:center;gap:3px;justify-content:space-between;">
-        <div class="arena-hud-name" style="display:flex;align-items:center;gap:3px;min-width:0;overflow:hidden;white-space:nowrap;">${elemHatSVG(e.element||'Neutral',11)} <span style="overflow:hidden;text-overflow:ellipsis;">${e.name}</span></div>
-        ${badges ? `<div style="display:flex;gap:2px;flex-shrink:0;">${badges}</div>` : ''}
-      </div>
-      <div style="margin-top:2px;">
-        <div class="arena-hud-hp-wrap" style="width:100%;margin-bottom:2px;"><div class="arena-hud-hp-fill" style="width:${pct}%;background:${hpColor(pct)}"></div></div>
-        <div class="arena-hud-hp-text" style="white-space:nowrap;">${e.hp}/${e.enemyMaxHP}</div>
-      </div>
-      <div class="arena-hud-status" id="estatus-${i}" style="margin-top:2px;"></div>
+      <div class="foe-top">${elemHatSVG(e.element||'Neutral',14)}<span class="foe-name">${e.name}</span>${badges ? `<span class="foe-badges">${badges}</span>` : ''}</div>
+      <div class="hp-bar"><div class="hp-trail" id="foe-trail-${i}" style="width:${battleFxTrail(i, pct)}%"></div><div class="hp-now" style="width:${pct}%;background:${hpColor(pct)}"></div><div class="hp-num">${e.hp} / ${e.enemyMaxHP}</div></div>
+      <div class="arena-hud-status" id="estatus-${i}"></div>
     `;
     hud.appendChild(card);
   });
@@ -165,16 +108,18 @@ function renderEnemyCards(){
     const s = e.status;
     if(s.burnStacks>0)       { const v=Math.round(s.burnStacks); row.appendChild(tag(`🔥${v}`,'tag-burn',`Burn ×${v} — deals ${v} dmg/turn`)); }
     if(s.stunned>0)          row.appendChild(tag(`❄${s.stunned}t`,'tag-stun',`Stunned — skips ${s.stunned} turn(s)`));
+    const silencedTurns = (e._silenced||0) + (e._silencedNow ? 1 : 0); // counts the turn in progress
+    if(silencedTurns>0)      row.appendChild(tag(`🤫${silencedTurns}t`,'tag-stun',`Silenced — no abilities for ${silencedTurns} turn(s)`));
     if(s.rootStacks>0)       { const v=Math.round(s.rootStacks); row.appendChild(tag(`🌿${v}`,'tag-root',`Root ×${v} — takes +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.overgrowthStacks>0) { const v=Math.round(s.overgrowthStacks); row.appendChild(tag(`🌿G${v}`,'tag-root',`Overgrowth ×${v} — +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.foamStacks>0)       { const v=Math.floor(s.foamStacks); row.appendChild(tag(`🫧${v}`,'tag-block',`Foam ×${v} — -${Math.floor(v*1.5)} Defense (less Armor gained; at negative Defense, enemy hits deal bonus damage)`)); }
-    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); row.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces outgoing damage by ${v*5}%`)); }
+    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); row.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces outgoing damage by ${Math.round(shockReductionFor('enemy', s.shockStacks)*100)}%`)); }
     if(s.block>0)            { const v=Math.round(s.block); row.appendChild(tag(`🛡${v}`,'tag-block',`Armor ${v} — absorbs ${v} damage`)); }
     if(s.phaseTurns>0)       row.appendChild(tag(`🔮`,'tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); row.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/Armor`)); }
     if(s.stoneStacks>0)      { const v=Math.floor(s.stoneStacks); row.appendChild(tag(`🪨${v}`,'tag-block',`Stone ×${v} — +${v*3} ATK, +${v*2} Armor`)); }
     // Mist HP bonus: undispellable indicator
-    if(_mistHPPct > 0){ const t=tag(`🌫+${_mistHPPct}%HP`,'tag-block',`Mist — The Veil grants this enemy +${_mistHPPct}% max HP (cannot be removed)`); t.style.opacity='.7'; row.appendChild(t); }
+    if(_mistHPPct > 0){ const t=tag(`🌫+${_mistHPPct}%HP`,'tag-block',`Mist — this enemy has +${_mistHPPct}% max HP (cannot be removed)`); t.style.opacity='.7'; row.appendChild(t); }
   });
 
   renderEnemyIntentOverlay();
@@ -215,6 +160,8 @@ function updateHPBars(){
   if(txt) txt.textContent = `${Math.max(0,player.hp)} / ${pMax}`;
   const nm = document.getElementById('player-hud-name');
   if(nm) nm.textContent = playerName;
+  const trail = document.getElementById('player-hud-hp-trail');
+  if(trail) trail.style.width = battleFxTrail(-1, pPct) + '%';
 
   // Mist badge
   const mb = document.getElementById('mist-badge');
@@ -238,7 +185,7 @@ function renderStatusTags(){
     if(s.rootStacks>0)       { const v=Math.round(s.rootStacks); pr.appendChild(tag(`🌿${v}`,'tag-root',`Root ×${v} — you take +${v*ROOT_POWER_PER_STACK} bonus damage from attacks`)); }
     if(s.overgrowthStacks>0) { const v=Math.round(s.overgrowthStacks); pr.appendChild(tag(`🌿G${v}`,'tag-root',`Overgrowth ×${v} — enhanced root, +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.foamStacks>0)       { const v=Math.floor(s.foamStacks); pr.appendChild(tag(`🫧${v}`,'tag-block',`Foam ×${v} — -${Math.floor(v*1.5)} Defense (less Armor gained; at negative Defense, enemy hits deal bonus damage)`)); }
-    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); pr.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces your outgoing damage by ${v*5}%`)); }
+    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); pr.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces your outgoing damage by ${Math.round(shockReductionFor('player', s.shockStacks)*100)}%`)); }
     if(s.block>0)            { const v=Math.round(s.block); pr.appendChild(tag(`🛡${v}`,'tag-block',`Armor ${v} — absorbs ${v} incoming damage`)); }
     if(s.phaseTurns>0)       pr.appendChild(tag('🔮','tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); pr.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/EFX/Armor; at 10 stacks: Frozen (stunned)`)); }
@@ -261,7 +208,7 @@ function renderStatusTags(){
 }
 
 function tag(text,cls,tooltip){ const t=document.createElement("span");t.className="status-tag "+cls;t.textContent=text;if(tooltip){t.title=tooltip;t.style.cursor='help';}return t; }
-function hpColor(pct){ return pct>50?"#3a8a3a":pct>25?"#8a7a1a":"#8a2a2a"; }
+function hpColor(pct){ return pct>50?"#46b04a":pct>25?"#d09a1c":"#d03a2a"; }
 
 function log(msg,type=""){
   const el=document.getElementById("battle-log");
@@ -290,6 +237,7 @@ function showScreen(id){
   if(vcCanvas && vcCanvas._vcStop) vcCanvas._vcStop();
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
+  menuForScreen(id);
 
   // Music transitions — zone-aware
   _tryResumeAudio();
@@ -317,7 +265,7 @@ function restartToSelect(){
     unlockedElements:[], baseMaxHPBonus:0, spellbooks:[], activeBookIdx:0,
     revives:0, bonusActions:0,
     basicUpgrade:0, basicDmgMult:1.0,
-    _hasteStart:false, _blockStart:0, _extraStartSpell:false, _rerolls:0,
+    _hasteStart:false, _blockStart:0, _extraStartSpell:false, _rerolls:0, _staff:null,
   });
   Object.assign(combat,{enemies:[],targetIdx:0,activeEnemyIdx:0,enemy:{},enemyHP:0,playerTurn:false,over:false,tempDmgBonus:0,actionsLeft:0,basicCD:0,playerAirToggle:false,enemyAirToggle:false,actionQueue:[],summons:[],totalGold:0});
   battleNumber=1; currentGymIdx=0; zoneBattleCount=0; gymSkips=0; gymDefeated=false; pendingLevelUps=[];
@@ -359,6 +307,8 @@ function setPlayerTurnUI(isPlayerTurn){
   if(endBtn) endBtn.disabled=!isPlayerTurn;
   if(invBtn) invBtn.disabled=!isPlayerTurn;
   if(isPlayerTurn) _drawAnimPending = true;
+  const screen=document.getElementById("combat-screen");
+  if(screen) screen.classList.toggle('resolving', !isPlayerTurn);
   renderSpellButtons();
   renderQueue();
   updateActionUI();
@@ -402,6 +352,25 @@ function doBasicAttack(ctx){
     log(`🔮 Surge Bolt: +${charge} Charge (${status.player.plasmaCharge} total)`, 'player');
   }
   if(playerElement==='Air') { addMomentumStacks(Math.round(_ib(1, 1, 1.00))); }
+}
+
+// Effect lines for the ℹ panel on the Basic Attack card. Mirrors doBasicAttack above.
+function _basicAttackEffectLines(basicLevel) {
+  const active = basicLevel > 0;
+  const elemDmgBonus = active ? (10 + _incantationBonus(basicLevel, 3, 0.95)) : 0;
+  const dmg = Math.round((BASE_DMG + (combat.tempDmgBonus||0) + (player.basicDmgFlat||0) + elemDmgBonus) * (player.basicDmgMult||1.0));
+  const lines = [['damage', `${dmg} damage.`]];
+  if (!active) return lines;
+  const small = _fxNum(basicLevel, 1, 0.5, 0.90);
+  if (playerElement==='Fire')      lines.push(['burn', `Applies ${_fxNum(basicLevel, 2, 1, 0.90)} Burn.`]);
+  if (playerElement==='Water')     lines.push(['foam', `Applies ${small} Foam.`]);
+  if (playerElement==='Ice')       lines.push(['frost', `Applies ${_fxDec(basicLevel, 1, 0.5, 0.90, 1)} Frost.`]);
+  if (playerElement==='Earth')     lines.push(['stone', `Gives you ${small} Stone.`]);
+  if (playerElement==='Nature')    lines.push(['root', `Applies ${small} Root.`]);
+  if (playerElement==='Lightning') lines.push(['shock', `Applies ${small} Shock.`]);
+  if (playerElement==='Plasma')    lines.push(['charge', `Gives you ${_fxNum(basicLevel, 2, 1, 1.00)} Charge.`]);
+  if (playerElement==='Air')       lines.push(['momentum', `Gives you ${_fxNum(basicLevel, 1, 1, 1.00)} Momentum.`]);
+  return lines;
 }
 
 // ── Spell damage preview for tooltips ────────────────────────────────────────
@@ -537,7 +506,7 @@ let _showingItemHand = false;
 // Reset on new battle so first draw animates all cards
 function resetDeckHandTracking() { _prevHandSpellIds = new Set(); _showingItemHand = false; }
 
-function _showAirPriorityPopup(choices, onChoose){
+function _showAirPriorityPopup(choices, onChoose, titleText){
   let overlay = document.getElementById('air-priority-popup');
   if(overlay) overlay.remove();
   overlay = document.createElement('div');
@@ -546,7 +515,7 @@ function _showAirPriorityPopup(choices, onChoose){
   const box = document.createElement('div');
   box.style.cssText = 'background:#1a1a2e;border:1px solid #4a4a6a;border-radius:8px;padding:18px 22px;display:flex;flex-direction:column;gap:10px;min-width:180px;';
   const title = document.createElement('div');
-  title.textContent = 'Choose priority shift';
+  title.textContent = titleText || 'Choose priority shift';
   title.style.cssText = 'color:#aaa;font-size:.85rem;text-align:center;margin-bottom:2px;';
   box.appendChild(title);
   choices.forEach(ch => {
@@ -560,7 +529,7 @@ function _showAirPriorityPopup(choices, onChoose){
   });
   const cancel = document.createElement('button');
   cancel.textContent = 'Cancel';
-  cancel.style.cssText = 'padding:5px;background:transparent;border:1px solid #444;color:#666;border-radius:4px;cursor:pointer;font-size:.8rem;';
+  cancel.style.cssText = 'padding:5px;background:transparent;border:1px solid #444;color:#878787;border-radius:4px;cursor:pointer;font-size:.8rem;';
   cancel.onclick = ()=>overlay.remove();
   box.appendChild(cancel);
   overlay.appendChild(box);
@@ -604,7 +573,7 @@ function renderSpellButtons(){
       });
     } else if(player.spellbooks && player.spellbooks.length === 1){
       const lbl = document.createElement('span');
-      lbl.style.cssText = 'font-family:Cinzel,serif;font-size:.6rem;color:#6a4a20;letter-spacing:.06em;cursor:help;';
+      lbl.style.cssText = 'font-family:Cinzel,serif;font-size:.66rem;color:#ac7834;letter-spacing:.06em;cursor:help;';
       lbl.textContent = player.spellbooks[0].name;
       const _b0 = player.spellbooks[0];
       if(_b0.catalogueId && typeof SPELLBOOK_CATALOGUE !== 'undefined'){
@@ -692,7 +661,6 @@ function renderSpellButtons(){
   _renderArenaDecks(isMyTurn, queueFull);
   _renderArenaEndTurn(isMyTurn);
   _renderArenaPassives();
-  _repositionDeckSwitcher();
   return;
 
   // ── PLASMA: full custom grid (shown whenever the plasma abilities book is active) ─────────────────────────────────────────────
@@ -737,13 +705,13 @@ function renderSpellButtons(){
         const stepper = document.createElement('div');
         stepper.style.cssText='display:flex;gap:2px;justify-content:center;margin-top:2px;';
         const minus = document.createElement('button');
-        minus.textContent='-'; minus.style.cssText='background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.6rem;cursor:pointer;border-radius:2px;padding:0;';
+        minus.textContent='-'; minus.style.cssText='background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.66rem;cursor:pointer;border-radius:2px;padding:0;';
         minus.onclick=(e)=>{e.stopPropagation();combat.plasmaSpendAmounts[spell.id]=Math.max(1,(combat.plasmaSpendAmounts[spell.id]||1)-1);renderSpellButtons();};
         const plus = document.createElement('button');
-        plus.textContent='+'; plus.style.cssText='background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.6rem;cursor:pointer;border-radius:2px;padding:0;';
+        plus.textContent='+'; plus.style.cssText='background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.66rem;cursor:pointer;border-radius:2px;padding:0;';
         plus.onclick=(e)=>{e.stopPropagation();combat.plasmaSpendAmounts[spell.id]=Math.min(availCharge,(combat.plasmaSpendAmounts[spell.id]||1)+1);renderSpellButtons();};
         const castBtn = document.createElement('button');
-        castBtn.textContent='Cast';castBtn.style.cssText='background:#2a1a3a;border:1px solid #6a2a8a;color:#da70d6;font-size:.54rem;padding:0 4px;border-radius:2px;cursor:pointer;font-family:Cinzel,serif;';
+        castBtn.textContent='Cast';castBtn.style.cssText='background:#2a1a3a;border:1px solid #6a2a8a;color:#da70d6;font-size:.65rem;padding:0 4px;border-radius:2px;cursor:pointer;font-family:Cinzel,serif;';
         castBtn.disabled = !isMyTurn||onCD||!canAfford||alreadyQueued;
         castBtn.onclick=(e)=>{
           e.stopPropagation();
@@ -813,7 +781,7 @@ function renderSpellButtons(){
         (BASE_DMG + (combat.tempDmgBonus||0) + (player.basicDmgFlat||0) + _elemDmgBonus) * (player.basicDmgMult||1.0)
         + attackPowerFor('player')));
       const _basicRarityBadge = _basicRarityColor
-        ? `<div style="font-size:.5rem;color:${_basicRarityColor};letter-spacing:.04em;">✦${_basicRarityInfo.label}${basicLevel>=5?' II':''}</div>`
+        ? `<div style="font-size:.64rem;color:${_basicRarityColor};letter-spacing:.04em;">✦${_basicRarityInfo.label}${basicLevel>=5?' II':''}</div>`
         : '';
       // Build elemental effect description line for the button
       const _elemEffectDescs = {
@@ -828,7 +796,7 @@ function renderSpellButtons(){
       };
       const _elemEffectFn = hasElemBasic && _elemEffectDescs[playerElement];
       const _elemEffectLine = _elemEffectFn
-        ? `<div style="font-size:.48rem;color:#a0c8a0;letter-spacing:.03em;margin-top:1px;">${_elemEffectFn(basicLevel)}</div>`
+        ? `<div style="font-size:.63rem;color:#a0c8a0;letter-spacing:.03em;margin-top:1px;">${_elemEffectFn(basicLevel)}</div>`
         : '';
       const basicPPLabel = spell.maxPP !== undefined ? '<div class="sb-spell-pp">'+(spell.currentPP||0)+'/'+spell.maxPP+' PP</div>' : '';
       cell.innerHTML =
@@ -935,10 +903,10 @@ function renderSpellButtons(){
     const rarityInfo = (typeof SPELL_RARITY !== 'undefined' && spell.rarity) ? SPELL_RARITY[spell.rarity] : null;
     const rarityColor = rarityInfo && rarityInfo.color ? rarityInfo.color : null;
     const incLabel = rarityInfo && spell.rarity && spell.rarity !== 'dim'
-      ? `<div style="font-size:.52rem;color:${rarityColor};letter-spacing:.04em;">✦${rarityInfo.label}</div>`
+      ? `<div style="font-size:.64rem;color:${rarityColor};letter-spacing:.04em;">✦${rarityInfo.label}</div>`
       : '';
     const _incStat = (typeof incantationStatDisplay === 'function') ? incantationStatDisplay(spell) : null;
-    const incStatLabel = _incStat ? `<div style="font-size:.5rem;color:#88aacc;letter-spacing:.03em;">${_incStat}</div>` : '';
+    const incStatLabel = _incStat ? `<div style="font-size:.64rem;color:#88aacc;letter-spacing:.03em;">${_incStat}</div>` : '';
     cell.innerHTML =
       '<div class="sb-spell-icon">'+spellIconSVG(spell, 22)+'</div>' +
       '<div class="sb-spell-name">'+spell.name+rankStr+freeLabel+'</div>' +
@@ -975,27 +943,26 @@ function renderSpellButtons(){
         _showAirPriorityPopup(spell.pickPriority, (chosen)=>{
           if(spell.instantUse){
             // Instant-use: don't queue, just set the shift and consume PP
-            combat._aoPriorityShift = chosen;
+            combat._aoPriorityShift = chosen + _queuedLaterShift();
             if((spell.currentPP||0) > 0) spell.currentPP--;
             log(`${spell.emoji} ${spell.name}! Subsequent spells: ${chosen>0?'+':''}${chosen} priority.`, 'player');
             renderSpellButtons(); updateActionUI();
             return;
           }
-          // Normal queued spell — set shift then queue
-          combat._aoPriorityShift = chosen;
-          _doQueueSpell();
-        });
+          // Normal queued spell — the shift applies to whatever is queued after it
+          _doQueueSpell(null, chosen);
+        }, 'Priority for spells after this one');
         return;
       }
       _doQueueSpell();
 
-      function _doQueueSpell(extraPriority){
+      function _doQueueSpell(extraPriority, laterShift){
         // Pressure Launch: show +1/-1 choice when 10+ Momentum (runs popup then re-calls with chosen value)
         if(extraPriority == null && hasPassive('air_pressure_launch') && playerElement==='Air' &&
            (status.player.momentumStacks||0) >= 10){
           _showAirPriorityPopup([{label:'+1 (fast)', value:1},{label:'−1 (slow)', value:-1}], (chosen)=>{
-            _doQueueSpell(chosen);
-          });
+            _doQueueSpell(chosen, laterShift);
+          }, 'Priority for this spell');
           return;
         }
         const snapTgt=combat.targetIdx;
@@ -1009,6 +976,7 @@ function renderSpellButtons(){
           bookCatalogueId: (activeBook() && activeBook().catalogueId) ? activeBook().catalogueId : null,
           spellObj: spell,
           priority: (spell.priority || 0) + (extraPriority || 0),
+          laterShift: laterShift || 0,
           hintFn: ()=>{
             if(player._mistBlindDamage) return '';
             const preview = _spellDmgPreview(_sSpellRef);
@@ -1047,7 +1015,7 @@ function renderSpellButtons(){
 // ── DECK MODE: CARD HAND RENDERER ─────────────────────────────────────────────
 const _ELEM_CARD_COLORS = {
   Fire:'#cc4400', Water:'#1878dd', Ice:'#80d8ee', Lightning:'#ccaa00',
-  Earth:'#7a5810', Nature:'#28a028', Plasma:'#b050c0', Air:'#90c8cc', Neutral:'#666'
+  Earth:'#7a5810', Nature:'#28a028', Plasma:'#b050c0', Air:'#90c8cc', Neutral:'#8c7c68'
 };
 
 function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
@@ -1055,6 +1023,7 @@ function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
   card.className = 'spell-card' + (isQueued ? ' card-queued' : '');
   const elemColor = _ELEM_CARD_COLORS[spell.element] || _ELEM_CARD_COLORS.Neutral;
   card.style.borderColor = elemColor + '99';
+  card.style.setProperty('--elem', elemColor);
   const rarityInfo = (typeof SPELL_RARITY !== 'undefined' && spell.rarity) ? SPELL_RARITY[spell.rarity] : null;
   const rarityColor = rarityInfo && rarityInfo.color ? rarityInfo.color : null;
   if(rarityColor) card.style.borderColor = rarityColor;
@@ -1072,11 +1041,14 @@ function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
     `<div class="card-art">${_iconHTML}</div>` +
     `<div class="card-name">${spell.name}</div>` +
     `<div class="card-hint">${(hintText||'').replace(/ · /g,'<br>')}</div>`;
+  const infoBtn = makeSpellInfoBtn(spell);
+  card.appendChild(infoBtn);
   if(!isQueued && clickFn) {
     card.onclick = clickFn;
     // Hold-to-info tooltip
     let _holdTimer = null;
     card.addEventListener('pointerdown', e => {
+      if(infoBtn.contains(e.target)) return;
       _holdTimer = setTimeout(() => {
         _showSpellTooltip(spell, hintText, card);
       }, 420);
@@ -1087,11 +1059,78 @@ function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
   return card;
 }
 
+// ── SPELL INFO: ℹ button + panel explaining each of a spell's effects ─────────
+// Returns a button that opens the panel without triggering the card it sits on.
+function makeSpellInfoBtn(spell) {
+  const btn = document.createElement('button');
+  btn.className = 'spell-info-btn';
+  btn.type = 'button';
+  btn.setAttribute('aria-label', 'What ' + spell.name + ' does');
+  btn.innerHTML = '<span class="spell-info-dot">i</span>';
+  btn.onclick = e => {
+    e.stopPropagation();
+    showSpellInfo(spell);
+  };
+  return btn;
+}
+
+function showSpellInfo(spell) {
+  closeSpellInfo();
+  _hideSpellTooltip();
+  const rarityInfo = (typeof SPELL_RARITY !== 'undefined' && spell.rarity) ? SPELL_RARITY[spell.rarity] : null;
+  const elemColor = _ELEM_CARD_COLORS[primaryElement(spell.element)] || _ELEM_CARD_COLORS.Neutral;
+  const rarityHTML = rarityInfo
+    ? `<span style="color:${rarityInfo.color || '#8a6a30'};">${rarityInfo.label}</span>` : '';
+  const cdHTML = spell.baseCooldown > 0
+    ? `<span>Cooldown ${spell.baseCooldown}</span>` : '<span>No cooldown</span>';
+
+  const rows = spellEffectLines(spell).map(line => {
+    const fx = SPELL_EFFECT_GLOSSARY[line[0]];
+    return `<div class="si-effect">` +
+        `<div class="si-effect-icon">${fx.icon}</div>` +
+        `<div class="si-effect-body">` +
+          `<div class="si-effect-name">${fx.name}</div>` +
+          `<div class="si-effect-line">${line[1]}</div>` +
+          (fx.text ? `<div class="si-effect-text">${fx.text}</div>` : '') +
+        `</div>` +
+      `</div>`;
+  }).join('');
+
+  const overlay = document.createElement('div');
+  overlay.id = 'spell-info-overlay';
+  overlay.innerHTML =
+    `<div class="si-panel" role="dialog" aria-label="${spell.name}">` +
+      `<div class="si-header">` +
+        `<div class="si-icon">${spellIconSVG(spell, 44)}</div>` +
+        `<div class="si-title">` +
+          `<div class="si-name">${spell.name}</div>` +
+          `<div class="si-badges"><span style="color:${elemColor};">${spell.element || 'Neutral'}</span>${rarityHTML}${cdHTML}</div>` +
+        `</div>` +
+        `<button class="si-close" type="button" aria-label="Close">✕</button>` +
+      `</div>` +
+      `<div class="si-scroll">` +
+        (spell.desc ? `<div class="si-desc">${spell.desc}</div>` : '') +
+        rows +
+        (rows ? `<div class="si-foot">These are base numbers. Your stats and passives can change them.</div>` : '') +
+      `</div>` +
+    `</div>`;
+  overlay.onclick = e => { e.stopPropagation(); if (e.target === overlay) closeSpellInfo(); };
+  overlay.querySelector('.si-close').onclick = e => { e.stopPropagation(); closeSpellInfo(); };
+  document.body.appendChild(overlay);
+}
+
+function closeSpellInfo() {
+  const overlay = document.getElementById('spell-info-overlay');
+  if (overlay) overlay.remove();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSpellInfo(); });
+
 function _showSpellTooltip(spell, hintText, cardEl) {
   const tip = document.getElementById('spell-tooltip');
   if(!tip) return;
   const rarityInfo = (typeof SPELL_RARITY !== 'undefined' && spell.rarity) ? SPELL_RARITY[spell.rarity] : null;
-  const rarityColor = rarityInfo ? rarityInfo.color : '#8a6a30';
+  const rarityColor = rarityInfo ? rarityInfo.color : '#aa823b';
   const rarityLabel = rarityInfo ? rarityInfo.label : '';
   const elemColor = _ELEM_CARD_COLORS[spell.element] || '#a09080';
   const iconHTML = (typeof spellIconSVG === 'function') ? spellIconSVG(spell, 52) : (spell.emoji||'✦');
@@ -1138,6 +1177,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
   if(cardArea) cardArea.style.display = '';
   if(playedRow) playedRow.style.display = '';
   handEl.innerHTML = '';
+  if(cardArea) cardArea.classList.toggle('hand-off', !isMyTurn || queueFull);
   if(itemHandEl) { itemHandEl.innerHTML = ''; itemHandEl.style.display = 'none'; }
   let deckCount = 0;
 
@@ -1149,7 +1189,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
     const items = player.inventory || [];
     if(items.length === 0) {
       const empty = document.createElement('div');
-      empty.style.cssText = 'font-size:.72rem;color:#444;padding:1.5rem;font-family:\'Cinzel\',serif;';
+      empty.style.cssText = 'font-size:.72rem;color:#7f7f7f;padding:1.5rem;font-family:\'Cinzel\',serif;';
       empty.textContent = 'No items.';
       handEl.appendChild(empty);
     } else {
@@ -1165,6 +1205,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
     }
     // Apply fan layout to item cards
     const _itemFanCards = Array.from(handEl.querySelectorAll('.spell-card'));
+    fitHand(_itemFanCards);
     _itemFanCards.forEach((card, i) => {
       const relI = _itemFanCards.length > 1 ? (i - (_itemFanCards.length - 1) / 2) / Math.max(_itemFanCards.length - 1, 1) : 0;
       card.style.transformOrigin = '50% 120%';
@@ -1195,7 +1236,8 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
       const _basicIconIds = {Fire:'ignite',Water:'tidal_surge',Ice:'frost_bolt',Lightning:'zap',Earth:'seismic_wave',Nature:'vine_strike',Plasma:'plasma_lance',Air:'twin_strike'};
       const _fakeSpell = {id: _basicIconIds[playerElement]||'power_strike', emoji: basicIcon, name: basicName, element: playerElement,
         baseCooldown: adjustedCooldownFor('player',1)||1,
-        currentPP: spell.currentPP, maxPP: spell.maxPP};
+        currentPP: spell.currentPP, maxPP: spell.maxPP,
+        effectLines: _basicAttackEffectLines(basicLevel)};
       const card = _makeSpellCard(
         _fakeSpell,
         () => {
@@ -1226,7 +1268,8 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
       if(armorQueued) { deckCount++; return; }
       const armorOutOfPP = (spell.currentPP !== undefined) && spell.currentPP <= 0;
       const _fakeArmor = {id:'_armor', emoji:'🛡', name:'Armor', element:'Neutral',
-        baseCooldown: 0, currentPP: spell.currentPP, maxPP: spell.maxPP};
+        baseCooldown: 0, currentPP: spell.currentPP, maxPP: spell.maxPP,
+        effectLines: [['armor', `Gives you ${armAmt} Armor: 10 plus your Defense.`]]};
       const card = _makeSpellCard(
         _fakeArmor,
         () => {
@@ -1283,30 +1326,35 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
         if(spell.pickPriority){
           _showAirPriorityPopup(spell.pickPriority, (chosen)=>{
             if(spell.instantUse){
-              combat._aoPriorityShift = chosen;
+              combat._aoPriorityShift = chosen + _queuedLaterShift();
               if((spell.currentPP||0) > 0) spell.currentPP--;
               log(`${spell.emoji} ${spell.name}! Subsequent spells: ${chosen>0?'+':''}${chosen} priority.`, 'player');
               renderSpellButtons(); updateActionUI();
               return;
             }
-            _doCardQueueSpell(chosen);
-          });
+            _askOwnPriority(chosen);
+          }, 'Priority for spells after this one');
           return;
         }
-        if(hasPassive('air_pressure_launch') && playerElement==='Air' &&
-           (status.player.momentumStacks||0) >= 10){
-          _showAirPriorityPopup([{label:'+1 (fast)', value:1},{label:'−1 (slow)', value:-1}], (chosen)=>{
-            _doCardQueueSpell(chosen);
-          });
-          return;
+        _askOwnPriority(0);
+        // Pressure Launch: at 10+ Momentum, choose this spell's own priority too
+        function _askOwnPriority(laterShift){
+          if(hasPassive('air_pressure_launch') && playerElement==='Air' &&
+             (status.player.momentumStacks||0) >= 10){
+            _showAirPriorityPopup([{label:'+1 (fast)', value:1},{label:'−1 (slow)', value:-1}], (chosen)=>{
+              _doCardQueueSpell(chosen, laterShift);
+            }, 'Priority for this spell');
+            return;
+          }
+          _doCardQueueSpell(0, laterShift);
         }
-        _doCardQueueSpell(0);
-        function _doCardQueueSpell(extraPri){
+        function _doCardQueueSpell(extraPri, laterShift){
         const opts = {isFree, stormRushDependent: isStormRushDependent,
           isSpellAction: true,
           bookCatalogueId: (activeBook() && activeBook().catalogueId) ? activeBook().catalogueId : null,
           spellObj: spell,
           priority: (spell.priority || 0) + (extraPri || 0),
+          laterShift: laterShift || 0,
         };
         if(spell.onQueue) opts.onQueue = () => spell.onQueue();
         if(spell.undoOnQueue) opts.undoOnQueue = () => spell.undoOnQueue();
@@ -1362,6 +1410,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
   const _fanCards = Array.from(handEl.querySelectorAll('.spell-card'));
   const _fanN = _fanCards.length;
   const _doDrawAnim = _drawAnimPending;
+  fitHand(_fanCards);
   if(_doDrawAnim) _drawAnimPending = false;
 
   let _newHandIds = new Set();
@@ -1456,7 +1505,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
 
 // ── DECK MODE: ARENA OVERLAY RENDERERS ────────────────────────────────────────
 
-// Left panel: always 3 deck slots shown as mini cards
+// Left panel: one mini card for each deck the player has
 const DECK_SLOT_COUNT = 3;
 function _renderArenaDecks(isMyTurn, queueFull) {
   const el = document.getElementById('arena-deck-switcher');
@@ -1465,15 +1514,10 @@ function _renderArenaDecks(isMyTurn, queueFull) {
   el.innerHTML = '';
   for(let i = 0; i < DECK_SLOT_COUNT; i++) {
     const book = player.spellbooks && player.spellbooks[i];
-    const isActive = book && i === player.activeBookIdx;
+    if(!book) continue;
+    const isActive = i === player.activeBookIdx;
     const slot = document.createElement('button');
-    if(!book) {
-      slot.className = 'arena-deck-slot empty';
-      slot.disabled = true;
-      slot.innerHTML =
-        `<div class="ads-art"><svg viewBox="0 0 24 24" width="36" height="36" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="#2a2018" stroke-width="1.5" stroke-dasharray="3 2"/></svg></div>` +
-        `<div class="ads-name">Empty</div>`;
-    } else {
+    {
       const _desc = book.catalogueId && typeof SPELLBOOK_CATALOGUE !== 'undefined'
         ? (SPELLBOOK_CATALOGUE[book.catalogueId]||{}).desc || '' : '';
       slot.className = 'arena-deck-slot' + (isActive ? ' active' : '');
@@ -1511,10 +1555,14 @@ function _renderArenaEndTurn(isMyTurn) {
   if(btn) {
     btn.disabled = !combat.playerTurn || combat.over || !hasActions;
     btn.className = 'arena-endturn-btn' + (hasActions ? ' ready' : '');
-    btn.textContent = hasActions ? `⚔ End Turn (${combat.actionQueue.length})` : '⚔ End Turn';
+    btn.textContent = combat.playerTurn ? 'End Turn' : 'Resolving';
   }
   if(label) {
-    label.textContent = `${queued} / ${total} actions`;
+    let pips = '';
+    for(let i = 0; i < total; i++) pips += `<span class="act-pip${i < total - queued ? ' full' : ''}"></span>`;
+    const left = Math.max(0, total - queued);
+    label.innerHTML = `<div class="act-pips">${pips}</div><div>${left} action${left === 1 ? '' : 's'} left</div>`;
+    label.style.visibility = combat.playerTurn ? 'visible' : 'hidden';
   }
   // Items / Deck toggle button
   let itemToggleBtn = document.getElementById('arena-item-toggle-btn');
@@ -1528,12 +1576,6 @@ function _renderArenaEndTurn(isMyTurn) {
   itemToggleBtn.textContent = _showingItemHand ? '← Deck' : `Items (${itemCount})`;
   itemToggleBtn.style.display = itemCount > 0 || _showingItemHand ? '' : 'none';
   itemToggleBtn.onclick = () => { _showingItemHand = !_showingItemHand; renderSpellButtons(); };
-  // Mirror actions count into the deck stats panel
-  const dspActions = document.getElementById('dsp-actions');
-  if(dspActions) {
-    dspActions.textContent = `${queued} / ${total}`;
-    dspActions.style.color = queued >= total && total > 0 ? '#f0c060' : '#8a6a40';
-  }
 }
 
 // Below player HUD: passive pips
@@ -1545,7 +1587,12 @@ function _renderArenaPassives() {
   el.style.display = 'flex';
   el.style.cursor = 'pointer';
   el.onclick = _showPassivePanel;
-  el.innerHTML = `<span class="arena-passives-label">Passives ▶</span>`;
+  el.title = 'Your passives';
+  el.innerHTML = passiveIds.map(pid => {
+    let pdef = null;
+    Object.values(PASSIVE_CHOICES||{}).forEach(arr => { (arr||[]).forEach(p => { if(p.id === pid) pdef = p; }); });
+    return `<span class="hud-passive">${pdef ? passiveIconSVG(pdef, 18) : '✦'}</span>`;
+  }).join('');
 }
 
 function _showPassivePanel() {
@@ -1583,7 +1630,7 @@ function _showPassivePanel() {
       nameRow.appendChild(nameEl);
       if(pdef && pdef.legendary){
         const badge = document.createElement('span');
-        badge.style.cssText = 'font-size:.55rem;color:#e8a020;border:1px solid #8a5010;border-radius:3px;padding:.1rem .3rem;margin-left:auto;letter-spacing:.05em;';
+        badge.style.cssText = 'font-size:.65rem;color:#e8a020;border:1px solid #8a5010;border-radius:3px;padding:.1rem .3rem;margin-left:auto;letter-spacing:.05em;';
         badge.textContent = 'LEGENDARY';
         nameRow.appendChild(badge);
       }
@@ -1596,7 +1643,7 @@ function _showPassivePanel() {
       }
       if(pdef && pdef.detail){
         const detEl = document.createElement('div');
-        detEl.style.cssText = 'font-size:.63rem;color:#5a6a5a;margin-top:.3rem;line-height:1.35;border-top:1px solid #1a1a12;padding-top:.3rem;';
+        detEl.style.cssText = 'font-size:.67rem;color:#778c77;margin-top:.3rem;line-height:1.35;border-top:1px solid #1a1a12;padding-top:.3rem;';
         detEl.textContent = pdef.detail;
         card.appendChild(detEl);
       }

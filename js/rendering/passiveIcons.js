@@ -1,5 +1,5 @@
-// ── Passive / Artifact Icon System ────────────────────────────────────────────
-// Unique pixel-art SVG icons for all passives, buffs, and artifacts.
+// ── Passive / Staff Part Icon System ────────────────────────────────────────────
+// Unique pixel-art SVG icons for all passives, buffs, and staff parts.
 // Uses the same 16×16 grid and element-color system as spellIcons.js.
 
 const PASSIVE_ICON_DATA = {
@@ -630,7 +630,7 @@ const PASSIVE_ICON_DATA = {
      <circle cx="12" cy="3" r="2" fill="currentColor" opacity=".8"/>
      <rect x="11.5" y="2.5" width="1" height="1" fill="#fff" opacity=".5"/>`,
 
-  // ── ARTIFACTS ──────────────────────────────────────────────────────────────
+  // ── STAFF PARTS ──────────────────────────────────────────────────────────────
   iron_will:
     `<rect x="5" y="7" width="6" height="7" fill="currentColor" opacity=".55" rx="1"/>
      <rect x="5" y="7" width="6" height="7" fill="none" stroke="currentColor" stroke-width="1" rx="1"/>
@@ -689,7 +689,7 @@ const PASSIVE_ICON_DATA = {
      <path d="M8 13 Q3 9 3 7 Q3 4 5.5 4 Q6.5 4 7.5 5.5 Q7.5 4 8 4 Q8.5 4 9 5.5 Q10 4 10.5 4 Q13 4 13 7 Q13 9 8 13Z" fill="none" stroke="currentColor" stroke-width="1"/>
      <polygon points="8,5 7,8 9,8 7,12" fill="currentColor" opacity=".9"/>`,
 
-  storm_core_artifact:
+  storm_core_part:
     `<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
      <circle cx="8" cy="8" r="3" fill="currentColor" opacity=".3"/>
      <path d="M8 2 Q14 6 12 12 Q8 15 4 12 Q1 8 4 3 Q6 1 8 2" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>
@@ -706,6 +706,37 @@ const PASSIVE_ICON_DATA = {
     `<line x1="4" y1="1" x2="4" y2="15" stroke="currentColor" stroke-width="2"/>
      <polygon points="4,2 14,5 4,9" fill="currentColor" opacity=".75"/>
      <line x1="2" y1="14" x2="8" y2="14" stroke="currentColor" stroke-width="2"/>`,
+
+  bulwark:
+    `<rect x="2" y="5" width="3" height="9" fill="currentColor" opacity=".8"/>
+     <rect x="11" y="5" width="3" height="9" fill="currentColor" opacity=".8"/>
+     <rect x="5" y="7" width="6" height="7" fill="currentColor" opacity=".4"/>
+     <rect x="2" y="2" width="1" height="3" fill="currentColor"/>
+     <rect x="4" y="2" width="1" height="3" fill="currentColor"/>
+     <rect x="11" y="2" width="1" height="3" fill="currentColor"/>
+     <rect x="13" y="2" width="1" height="3" fill="currentColor"/>
+     <rect x="7" y="10" width="2" height="4" fill="#000" opacity=".5"/>`,
+
+  loaded_dice:
+    `<rect x="3" y="3" width="10" height="10" fill="currentColor" opacity=".35"/>
+     <rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/>
+     <rect x="5" y="5" width="2" height="2" fill="currentColor"/>
+     <rect x="9" y="5" width="2" height="2" fill="currentColor"/>
+     <rect x="7" y="7" width="2" height="2" fill="currentColor"/>
+     <rect x="5" y="9" width="2" height="2" fill="currentColor"/>
+     <rect x="9" y="9" width="2" height="2" fill="currentColor"/>`,
+
+  scavenger:
+    `<polygon points="5,6 11,6 14,13 2,13" fill="currentColor" opacity=".55"/>
+     <polygon points="5,6 11,6 14,13 2,13" fill="none" stroke="currentColor" stroke-width="1"/>
+     <rect x="5" y="4" width="6" height="2" fill="currentColor"/>
+     <polygon points="6,4 10,4 12,1 4,1" fill="currentColor" opacity=".7"/>`,
+
+  keen_eye:
+    `<polygon points="1,8 5,4 11,4 15,8 11,12 5,12" fill="currentColor" opacity=".3"/>
+     <polygon points="1,8 5,4 11,4 15,8 11,12 5,12" fill="none" stroke="currentColor" stroke-width="1.5"/>
+     <circle cx="8" cy="8" r="3" fill="currentColor"/>
+     <rect x="7" y="7" width="1" height="1" fill="#fff"/>`,
 };
 
 // ── Public render function ─────────────────────────────────────────────────
@@ -714,8 +745,12 @@ function passiveIconSVG(passive, size) {
   // Determine color: element passives use element color, else gold
   const elemColor = _ELEM_COLOR && _ELEM_COLOR[passive.element];
   const color = elemColor || '#c8a060';
-  // Key lookup: artifacts use their own id, passives use id
-  const key = passive.id === 'storm_core' ? 'storm_core_artifact' : passive.id;
-  const inner = PASSIVE_ICON_DATA[key] || `<circle cx="8" cy="8" r="5" fill="currentColor" opacity=".6"/>`;
+  const inner = PASSIVE_ICON_DATA[passive.id] || `<circle cx="8" cy="8" r="5" fill="currentColor" opacity=".6"/>`;
   return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" style="color:${color};display:block" shape-rendering="crispEdges" fill="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+}
+
+// Icon of a staff part, in its color. The Storm Core part shares its id with a passive.
+function partIconSVG(id, size) {
+  const inner = PASSIVE_ICON_DATA[id === 'storm_core' ? 'storm_core_part' : id] || '';
+  return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" style="color:${STAFF_COLORS[STAFF_PARTS[id].color].hex};display:inline-block;vertical-align:middle" shape-rendering="crispEdges" fill="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
 }

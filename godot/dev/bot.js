@@ -86,6 +86,15 @@ function _botAct() {
     return;
   }
 
+  // On the map: open the card of the first stop, then go there
+  const stop = id === 'map-screen' && scope === scr ? document.querySelector('.zn-available') : null;
+  if (stop) {
+    if (_znTravelling) return;
+    if (_znPicked < 0) { _botRecord('STOP ' + stop.className); stop.click(); }
+    else goToPickedNode();
+    return;
+  }
+
   const cands = [...scope.querySelectorAll('*')].filter(el => (!!el.onclick || el.tagName === 'BUTTON') && _botVisible(el) && !_botAvoided(el));
   if (!cands.length) return;
   // walk through the clickable elements in turn until the screen changes

@@ -26,8 +26,8 @@ func makeEnemyObj(enc = null):
 	var statDef = _vary.call()
 	# Zone scale applies to all enemies except dummies and gauntlet bosses (gauntlet has fixed HP)
 	var zoneScaled = ({} if (JS.t(enc.get("isTargetDummy")) or JS.t(enc.get("isGauntletBoss"))) else EnemyAbilities.scaleEnemyForZone(enc, State.currentGymIdx))
-	var mistHPMult = JS.or_(State.player.get("_mistEnemyHPMult"), 1.0)
-	var mistDmgMult = JS.or_(State.player.get("_mistEnemyDmgMult"), 1.0)
+	var mistHPMult = (JS.or_(State.player.get("_mistEnemyHPMult"), 1.0)) * Staffs.enemyHPMult(enc)
+	var mistDmgMult = (JS.or_(State.player.get("_mistEnemyDmgMult"), 1.0)) * Staffs.enemyDmgMult(enc)
 	# Per-battle HP ramp: quadratic curve applies to regular enemies AND gym bosses.
 	# Gauntlet bosses have fixed HP, target dummies unchanged.
 	var _bnRaw = (State.battleNumber - 6 if ((not JS.t(enc.get("isTargetDummy")) and not JS.t(enc.get("isGauntletBoss"))) and State.battleNumber > 6) else 0)
@@ -49,7 +49,7 @@ func makeEnemyObj(enc = null):
 				incantLvl += 1
 	# Build ability list based on element + zone depth + bonus actions + incantation level
 	var _difficulty = (enc.get("difficulty") if JS.t(enc.get("difficulty")) else ("hard" if enc.get("enemyMaxHP") > 120 else ("medium" if enc.get("enemyMaxHP") > 100 else "easy")))
-	var abilities = ([] if (JS.t(enc.get("isGym")) or JS.t(enc.get("isTargetDummy"))) else EnemyAbilities.buildEnemyAbilities(el, State.currentGymIdx, _difficulty, bonusActions, incantLvl))
+	var abilities = ([] if (JS.t(enc.get("isGym")) or JS.t(enc.get("isTargetDummy"))) else EnemyAbilities.buildEnemyAbilities(el, State.currentGymIdx, _difficulty, bonusActions, incantLvl, enc.get("isRival")))
 	# Mist: extra passives for non-dummy enemies
 	var extraPassives = []
 	if (not JS.t(enc.get("isTargetDummy")) and (JS.or_(State.player.get("_mistExtraPassives"), 0)) > 0):
@@ -100,6 +100,9 @@ func loadBattle(enc = null):
 	State.combat.hitFlashes = []
 	State.combat.turnInBattle = 0
 	State.combat._chosenRewardType = JS.or_(enc.get("_rewardType"), null)
+	State.combat._staffPart = JS.or_(enc.get("_staffPart"), null)
+	# the part this wizard carries
+	Staffs.staffBattleStart()
 	State.combat.activeZoneElement = (null if JS.eq(State.battleNumber, 1) else ((JS.or_(Encounters.currentGymDef(), {})).get("element") if (Encounters.inGymZone() and not JS.t(enc.get("isGym"))) else null))
 	State.combat._echoReady = false
 	# will be set true in startRound
@@ -134,6 +137,7 @@ func loadBattle(enc = null):
 	var _gymDef = Encounters.currentGymDef()
 	State._setZoneElement((_gymDef.get("element") if (JS.t(_gymDef) and JS.t(_gymDef.get("element"))) else State.playerElement))
 	Helpers.resetStatusForBattle()
+	BattleFx.battleFxReset()
 	# Initialize all books' spells (CDs reset, PP calculated) so non-active books are ready too
 	for book in JS.iter(JS.or_(State.player.get("spellbooks"), [])):
 		for s in JS.iter(book.get("spells")):
@@ -199,7 +203,9 @@ func loadBattle(enc = null):
 			if JS.t(e.get("alive")):
 				e.get("status").foamStacks = (JS.or_(e.get("status").get("foamStacks"), 0)) + State.player.get("_talentFoamStart")
 	var label = ("⚔ Gym " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(enc.get("name")) + " ⚔" if JS.t(enc.get("isGym")) else ("⚔ Pack Encounter ⚔" if JS.t(enc.get("isPack")) else "⚔ Battle " + JS.s(State.battleNumber) + " ⚔"))
-	document.getElementById("combat-round-label").textContent = label
+	document.getElementById("combat-round-label").textContent = JS.replace(label, JS.re("⚔", "g"), "").strip_edges()
+	State.combat._title = JS.replace(label, JS.re("⚔", "g"), "").strip_edges()
+	BattleHud.drawHudPortrait()
 	# player-hud-name is set by updateHPBars; set element badge
 	var badge = document.getElementById("combat-element-badge")
 	var gym = Encounters.currentGymDef()
@@ -234,12 +240,12 @@ func loadBattle(enc = null):
 	if JS.t(combatZoneBar):
 		if JS.t(Constants.sandboxMode):
 			combatZoneBar.style.display = "flex"
-			combatZoneBar.innerHTML = "<span style=\"color:#888;font-size:.6rem;align-self:center;margin-right:4px;\">ZONE:</span>"
+			combatZoneBar.innerHTML = "<span style=\"color:#888;font-size:.66rem;align-self:center;margin-right:4px;\">ZONE:</span>"
 			for gym_2 in JS.iter(JS.or_(Encounters.GYM_ROSTER, [])):
 				var btn = document.createElement("button")
 				btn.textContent = JS.s(gym_2.get("emoji")) + " " + JS.s(gym_2.get("element"))
 				var isActive = JS.eq(State.combat.get("activeZoneElement"), gym_2.get("element"))
-				btn.style.cssText = "background:" + (JS.s(gym_2.get("color")) + "33" if isActive else "#111") + ";border:1px solid " + JS.s((gym_2.get("color") if isActive else "#333")) + ";color:" + JS.s((gym_2.get("color") if isActive else "#888")) + ";border-radius:4px;padding:2px 7px;font-size:.58rem;font-family:'Cinzel',serif;cursor:pointer;"
+				btn.style.cssText = "background:" + (JS.s(gym_2.get("color")) + "33" if isActive else "#111") + ";border:1px solid " + JS.s((gym_2.get("color") if isActive else "#7d7d7d")) + ";color:" + JS.s((gym_2.get("color") if isActive else "#888")) + ";border-radius:4px;padding:2px 7px;font-size:.66rem;font-family:'Cinzel',serif;cursor:pointer;"
 				btn.onclick = func(): return Sandbox.sandboxSetCombatZone(gym_2.get("element"))
 				combatZoneBar.appendChild(btn)
 		else:
@@ -265,6 +271,9 @@ func loadBattle(enc = null):
 		UI.log_("⚔ " + JS.s(enc.get("packName")) + " attacks! (" + JS.s(len(enc.get("members"))) + " enemies)", "system")
 	else:
 		UI.log_(JS.s(enc.get("name")) + " appears!", "system")
+		if (JS.t(enc.get("_staffPart")) and not Staffs.staffRewardTaken("zone" + JS.s(State.currentGymIdx))):
+			UI.log_("🪄 Their staff holds " + JS.s(JS.idx(Staffs.STAFF_PARTS, enc.get("_staffPart")).get("name")) + ". Win to take it.", "item")
+			PartDiscovery.showPartMeeting(enc.get("_staffPart"))
 	if JS.t(State.combat.get("activeZoneElement")):
 		var zd = JS.idx(Encounters.ZONE_EFFECTS, State.combat.get("activeZoneElement"))
 		if JS.t(zd):
@@ -278,7 +287,7 @@ func _loadGauntletBoss():
 	if Encounters._gauntletBossIdx >= len(Encounters.GAUNTLET_ROSTER):
 		return
 	var enc = JS.idx(Encounters.GAUNTLET_ROSTER, Encounters._gauntletBossIdx)
-	if enc.get("name") == "The Dark One":
+	if enc.get("name") == "The Game Master":
 		DarkOneIntro.playDarkOneIntro(func(): return loadBattle(JS.merge([enc, {"_rewardType": "gym"}])))
 	else:
 		loadBattle(JS.merge([enc, {"_rewardType": "gym"}]))
