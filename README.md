@@ -38,4 +38,17 @@ Every run is different. Every death teaches you something new.
 4. Fight your way through the map — pick your battles, rest when you need to, and shop wisely
 5. Defeat all 8 gym bosses to become the champion
 
-No installs. No downloads. Runs entirely in your browser.
+Runs entirely in your browser. No download needed.
+
+---
+
+## Install it on your phone
+
+The game is a web app (PWA), so it can be added to the home screen, opens full screen and works offline.
+
+- **iPhone / iPad:** open the link in Safari, tap **Share** (under **•••** on newer versions), then **Add to Home Screen**. The installed game keeps its own saves, separate from Safari's.
+- **Android:** open the link in Chrome and tap **Install app** on the title screen.
+
+Updates arrive by themselves the next time the game is opened online. Each music track is available offline once it has been played.
+
+For development: `sw.js` stores the game for offline use, `js/pwa.js` handles installing, rotation and background music, and `css/mobile.css` holds the phone layout. Offline storage is off on localhost unless you add `?sw` to the address.

@@ -527,11 +527,10 @@ func _offerRunBookThenBattle():
 			if JS.t(cat):
 				var newBook = State.makeBookInstance(chosenId)
 				if JS.t(newBook):
-					# Transfer spells/passives from default book
+					# Transfer spells from default book (passives are global, on player.passives)
 					var oldBook = JS.idx(State.player.get("spellbooks"), 0)
 					if JS.t(oldBook):
 						newBook.spells = JS.arr(oldBook.get("spells"))
-						newBook.passives = JS.arr(oldBook.get("passives"))
 					State.player.get("spellbooks")[0] = newBook
 					State.player.activeBookIdx = 0
 					State.syncActiveBook()

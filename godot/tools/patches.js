@@ -41,9 +41,6 @@ module.exports = {
     if (window._metaBySlot) delete window._metaBySlot[slot];
     showSaveSelect();
   });`],
-    // BUG FIX: `isDeck` was never defined, so the sandbox deck picker threw a ReferenceError.
-    [`(isDeck ? '⚡ Generic Deck' : '⚡ Generic')`, `'⚡ Generic Deck'`],
-    [`(cat.element || '') + (isDeck ? ' Deck' : ' Book')`, `(cat.element || '') + ' Deck'`],
   ],
   'js/rendering/sprites.js': [
     // per-pixel sprite loop → cached texture (same pixels, far fewer script calls per frame)
