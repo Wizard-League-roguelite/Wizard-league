@@ -73,6 +73,9 @@ func _boot():
 		"_extraStartSpell": false,
 		"_healBonus": 0,
 		"basicDmgFlat": 0,
+		"moves": [],
+		"equippedMoves": [],
+		"moveSlots": 2,
 		"_staff": null,
 		"spellbooks": [],
 		"activeBookIdx": 0,
@@ -262,6 +265,7 @@ func initSpellbooksForRun():
 	book.get("spells").append_array([{"id": "_basic", "emoji": "⚔", "name": "Basic Attack", "baseCooldown": 1, "currentCD": 0, "isBuiltin": true}, {"id": "_armor", "emoji": "🛡", "name": "Armor", "baseCooldown": 0, "currentCD": 0, "isBuiltin": true}])
 	player.spellbooks = [book]
 	player.activeBookIdx = 0
+	BattleMoves.resetRunMoves()
 	player.passiveSlots = 6
 	# global cap, expandable via rewards
 	# Plasma players always start with a dedicated Plasma Abilities book

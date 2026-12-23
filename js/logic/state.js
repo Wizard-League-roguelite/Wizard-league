@@ -23,6 +23,7 @@ const player = {
   _extraStartSpell: false,
   _healBonus: 0,
   basicDmgFlat: 0,
+  moves: [], equippedMoves: [], moveSlots: 2,   // battle moves won this run (see battleMoves.js)
   _staff: null,       // the staff in use this run (see staffs.js)
   // ── Spellbook system ──
   spellbooks: [],       // array of spellbook objects
@@ -141,6 +142,7 @@ function initSpellbooksForRun() {
   );
   player.spellbooks  = [book];
   player.activeBookIdx = 0;
+  resetRunMoves();
   player.passiveSlots = 6; // global cap, expandable via rewards
   // Plasma players always start with a dedicated Plasma Abilities book
   if (playerElement === 'Plasma') {

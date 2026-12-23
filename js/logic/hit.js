@@ -516,6 +516,7 @@ function applyDirectDamage(attackerSide, defenderSide, dmg, label, opts){
     const e = combat.enemies[combat.activeEnemyIdx];
     if(!e || !e.alive) return;
     if(attackerSide === 'player' && !(opts && opts.noSurge) && barrierStops('enemy')) return;
+    if(attackerSide === 'player' && !(opts && opts.noSurge)) dmg = counterTakes('enemy', dmg, opts);
     e.hp = Math.max(0, e.hp - dmg);
     if(attackerSide === 'player') _runDmgDealt += dmg;
     log(`${label} deals ${dmg} to ${e.name}. (${e.hp}/${e.enemyMaxHP})`, attackerSide==='player'?'player':'enemy');
@@ -557,6 +558,7 @@ function applyDirectDamage(attackerSide, defenderSide, dmg, label, opts){
       const _sLvl = player._ktStrengthLevel || 1;
       dmg = Math.round(dmg * [0.75, 0.65, 0.60][_sLvl - 1]);
     }
+    if(_isAttack) dmg = counterTakes('player', dmg, opts);
     // For Plasma: allow HP to go negative so heals must actually cover the full deficit
     if(playerElement === 'Plasma'){
       player.hp = player.hp - dmg; // no floor — can go negative

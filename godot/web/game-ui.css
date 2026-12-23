@@ -312,3 +312,7 @@
   #title-screen p.title-sub { margin:.4rem 0 1rem; }
   #title-screen.active { padding-top:1rem; padding-bottom:1rem; }
 }
+
+/* ── Battle moves on the reward screen ── */
+.move-choice { display:flex; align-items:center; gap:12px; margin-top:4px; }
+.move-choice svg { flex:0 0 auto; color:#7fd0a8; }

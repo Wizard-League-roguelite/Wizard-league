@@ -331,6 +331,17 @@ func _boot():
 			"name": "Hex",
 			"text": "Attack damage is damage from hits and spells that gets past Armor. Burn, Frost and zone effects do not count.",
 		},
+		"counter": {
+			"icon": "↩️",
+			"name": "Counter",
+			"text": "You still take half, so the attack breaks your Hex. Armor and Barrier work first, and a hit they stop does not use up the Counter. The returned half ignores Armor.",
+		},
+		"bloodcast": {
+			"icon": "🩸",
+			"name": "Blood Cast",
+			"text": "Everything the spell does happens twice. It uses the spell and its cooldown only once.",
+		},
+		"steal": {"icon": "🫳", "name": "Steal", "text": "All of it moves from one wizard to the other."},
 		"barrier": {
 			"icon": "🔷",
 			"name": "Barrier",

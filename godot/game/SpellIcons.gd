@@ -145,6 +145,9 @@ func _boot():
 		"war_cry": "<polygon points=\"2,5 7,5 11,2 11,14 7,11 2,11\" fill=\"currentColor\" opacity=\".5\"/>\n     <polygon points=\"2,5 7,5 11,2 11,14 7,11 2,11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/>\n     <line x1=\"11\" y1=\"8\" x2=\"14\" y2=\"6\" stroke=\"currentColor\" stroke-width=\"1.5\"/>\n     <line x1=\"11\" y1=\"8\" x2=\"14\" y2=\"10\" stroke=\"currentColor\" stroke-width=\"1.5\"/>\n     <line x1=\"11\" y1=\"8\" x2=\"15\" y2=\"8\" stroke=\"currentColor\" stroke-width=\"1.5\"/>",
 		"_hex": "<path d=\"M8 1 L15 8 L8 15 L1 8 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"/>\n     <path d=\"M8 4.5 L11.5 8 L8 11.5 L4.5 8 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"/>\n     <line x1=\"8\" y1=\"1\" x2=\"8\" y2=\"15\" stroke=\"currentColor\" stroke-width=\"1\"/>\n     <line x1=\"1\" y1=\"8\" x2=\"15\" y2=\"8\" stroke=\"currentColor\" stroke-width=\"1\"/>\n     <circle cx=\"8\" cy=\"8\" r=\"1.8\" fill=\"currentColor\"/>",
 		"_barrier": "<polygon points=\"8,1 14,4.5 14,11.5 8,15 2,11.5 2,4.5\" fill=\"currentColor\" opacity=\".35\"/>\n     <polygon points=\"8,1 14,4.5 14,11.5 8,15 2,11.5 2,4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/>\n     <polygon points=\"8,4.5 11,6.2 11,9.8 8,11.5 5,9.8 5,6.2\" fill=\"currentColor\" opacity=\".7\"/>",
+		"_counter": "<path d=\"M3 6 H10 Q13.5 6 13.5 9.5 Q13.5 13 10 13 H5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>\n     <polygon points=\"6,2 1,6 6,10\" fill=\"currentColor\"/>",
+		"_blood_cast": "<path d=\"M6 1 Q11 7 11 10 Q11 14 6.5 14 Q2 14 2 10 Q2 7 6 1\" fill=\"currentColor\" opacity=\".45\"/>\n     <path d=\"M6 1 Q11 7 11 10 Q11 14 6.5 14 Q2 14 2 10 Q2 7 6 1\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/>\n     <line x1=\"13\" y1=\"2\" x2=\"13\" y2=\"7\" stroke=\"currentColor\" stroke-width=\"1.6\"/>\n     <line x1=\"10.5\" y1=\"4.5\" x2=\"15.5\" y2=\"4.5\" stroke=\"currentColor\" stroke-width=\"1.6\"/>",
+		"_steal": "<polygon points=\"8,1 12,3.2 12,7.2 8,9.4 4,7.2 4,3.2\" fill=\"currentColor\" opacity=\".55\"/>\n     <polygon points=\"8,1 12,3.2 12,7.2 8,9.4 4,7.2 4,3.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"/>\n     <path d=\"M1.5 6 Q1.5 14.5 8 14.5 Q14.5 14.5 14.5 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/>",
 		"plasma_arc": "<path d=\"M2 12 Q2 4 8 4 Q14 4 14 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"/>\n     <polygon points=\"12,9 15,13 10,12\" fill=\"currentColor\"/>\n     <circle cx=\"2\" cy=\"12\" r=\"2\" fill=\"currentColor\" opacity=\".5\"/>",
 		"superheated": "<rect x=\"5\" y=\"2\" width=\"4\" height=\"9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" rx=\"2\"/>\n     <rect x=\"6.5\" y=\"6\" width=\"1.5\" height=\"4.5\" fill=\"currentColor\"/>\n     <circle cx=\"7\" cy=\"13\" r=\"2.5\" fill=\"currentColor\" opacity=\".6\"/>\n     <polygon points=\"12,1 10,6 12,6 10,12 15,5 13,5\" fill=\"currentColor\" opacity=\".85\"/>",
 		"thunderroot": "<polygon points=\"10,1 7,6 9,6 6,12\" fill=\"currentColor\" opacity=\".85\"/>\n     <line x1=\"6\" y1=\"12\" x2=\"3\" y2=\"15\" stroke=\"currentColor\" stroke-width=\"2\"/>\n     <line x1=\"6\" y1=\"12\" x2=\"9\" y2=\"15\" stroke=\"currentColor\" stroke-width=\"2\"/>\n     <line x1=\"6\" y1=\"13\" x2=\"5\" y2=\"15\" stroke=\"currentColor\" stroke-width=\"1\"/>\n     <line x1=\"6\" y1=\"13\" x2=\"7\" y2=\"15\" stroke=\"currentColor\" stroke-width=\"1\"/>",
@@ -155,6 +158,9 @@ func _boot():
 	# The enemy's versions
 	SPELL_ICON_DATA.hex = SPELL_ICON_DATA.get("_hex")
 	SPELL_ICON_DATA.barrier = SPELL_ICON_DATA.get("_barrier")
+	SPELL_ICON_DATA.counter = SPELL_ICON_DATA.get("_counter")
+	SPELL_ICON_DATA.blood_cast = SPELL_ICON_DATA.get("_blood_cast")
+	SPELL_ICON_DATA.steal = SPELL_ICON_DATA.get("_steal")
 
 # ── Public render function ─────────────────────────────────────────────────
 func spellIconSVG(spell = null, size = null):

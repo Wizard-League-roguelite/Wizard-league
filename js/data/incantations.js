@@ -326,6 +326,9 @@ const SPELL_EFFECT_GLOSSARY = {
   actions:  { icon:'➕', name:'Actions',     text:'' },
   cooldown: { icon:'⏳', name:'Cooldown',    text:'' },
   hex:      { icon:'🕸️', name:'Hex',        text:'Attack damage is damage from hits and spells that gets past Armor. Burn, Frost and zone effects do not count.' },
+  counter:  { icon:'↩️', name:'Counter',    text:'You still take half, so the attack breaks your Hex. Armor and Barrier work first, and a hit they stop does not use up the Counter. The returned half ignores Armor.' },
+  bloodcast:{ icon:'🩸', name:'Blood Cast', text:'Everything the spell does happens twice. It uses the spell and its cooldown only once.' },
+  steal:    { icon:'🫳', name:'Steal',      text:'All of it moves from one wizard to the other.' },
   barrier:  { icon:'🔷', name:'Barrier',    text:'Stops one hit completely, with any Burn or Stun it carries. Each strike of a spell with several hits counts as one hit. It stays until something hits it. Burn and Frost already on you go through it.' },
   special:  { icon:'✦',  name:'Special',     text:'' },
 };

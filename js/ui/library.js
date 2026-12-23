@@ -593,6 +593,18 @@ function _libRenderMechanics(cont) {
     'Stops <b>one hit</b> completely, however big. It stays until something hits it, and you can hold one at a time. Spells with several hits break it with the first one. Cooldown ' + BARRIER_COOLDOWN + '.<br>'
     + 'From the second zone on, enemies raise them too. Break one with a small hit before you use a big one.',
     '#70b0e0');
+  _guideEntry(cont, '🤺 Moves you win',
+    'Counter, Blood Cast and Steal are won at <b>New Move</b> stops on the map and in shops. You can equip ' + MOVE_SLOTS + ' at a time, and swap them on the map in the deck editor. From the second zone on, enemies use them too.',
+    '#7fd0a8');
+  _guideEntry(cont, '↩️ Counter',
+    'Pick the enemy you think will hit you, before it does. You take <b>half</b> of its next attack that gets past your Armor, and it takes the rest. It is wasted if no attack hurts you. The half you take still breaks your Hex. Cooldown ' + COUNTER_COOLDOWN + '.',
+    '#e0b060');
+  _guideEntry(cont, '🩸 Blood Cast',
+    'Pay ' + Math.round(BLOOD_CAST_COST * 100) + '% of your max HP to cast your next spell <b>twice</b>. It takes no action, and paying does not break your Hex. Cooldown ' + BLOOD_CAST_COOLDOWN + '.',
+    '#d06060');
+  _guideEntry(cont, '🫳 Steal',
+    'Takes the target\'s <b>Barrier</b>. If it has none, it takes extra Power, Stone or Armor instead. It is wasted if there is nothing to take. Cooldown ' + STEAL_COOLDOWN + '.',
+    '#80c090');
 
   _guideSection(cont, 'Status Effects', '💥');
   _guideEntry(cont, '🔥 Burn',

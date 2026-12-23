@@ -24,7 +24,8 @@ function turnCard(isPlayer, action, enemy, order, revealed) {
 
   card.className = 'played-card ' + (isPlayer ? 'mine' : 'theirs');
   card.innerHTML = `<div class="pc-order">${order}</div><div class="pc-emoji">${icon}</div><div class="pc-name">${name}</div>` +
-    (dmg && Number(dmg[1]) > 0 ? `<div class="pc-dmg">${dmg[1]}</div>` : '') +
+    (dmg && Number(dmg[1]) > 0 ? `<div class="pc-dmg">${dmg[1]}${action.castTwice ? '×2' : ''}</div>`
+      : action.castTwice && !hidden ? '<div class="pc-dmg">×2</div>' : '') +
     (pri !== 0 ? `<div class="pc-priority">${pri > 0 ? '↑' : '↓'}${Math.abs(pri)}</div>` : '');
   if (!isPlayer && intent && !hidden) card.onclick = () => showEnemyMoveInfo(enemy, intent, name, hint);
   card.title = isPlayer ? 'Tap to take this back. Drag to reorder.'

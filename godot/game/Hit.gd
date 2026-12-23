@@ -440,6 +440,8 @@ func applyDirectDamage(attackerSide = null, defenderSide = null, dmg = null, lab
 			return
 		if ((JS.eq(attackerSide, "player") and not (JS.t(opts) and JS.t(opts.get("noSurge")))) and BattleChoices.barrierStops("enemy")):
 			return
+		if (JS.eq(attackerSide, "player") and not (JS.t(opts) and JS.t(opts.get("noSurge")))):
+			dmg = BattleMoves.counterTakes("enemy", dmg, opts)
 		e.hp = max(0, e.get("hp") - dmg)
 		if JS.eq(attackerSide, "player"):
 			State._runDmgDealt += dmg
@@ -486,6 +488,8 @@ func applyDirectDamage(attackerSide = null, defenderSide = null, dmg = null, lab
 		if ((JS.t(State.player.get("_ktStrengthPassive")) and State.player.get("revives") <= 0) and dmg > 0):
 			var _sLvl = JS.or_(State.player.get("_ktStrengthLevel"), 1)
 			dmg = JS.round(dmg * JS.un(JS.idx([0.75, 0.65, 0.6], _sLvl - 1)))
+		if _isAttack:
+			dmg = BattleMoves.counterTakes("player", dmg, opts)
 		# For Plasma: allow HP to go negative so heals must actually cover the full deficit
 		if JS.eq(State.playerElement, "Plasma"):
 			State.player.hp = State.player.get("hp") - dmg

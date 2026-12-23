@@ -108,6 +108,7 @@ function renderEnemyCards(){
     const s = e.status;
     if(s.burnStacks>0)       { const v=Math.round(s.burnStacks); row.appendChild(tag(`🔥${v}`,'tag-burn',`Burn ×${v} — deals ${v} dmg/turn`)); }
     if(s.barrier)            row.appendChild(tag('🔷','tag-block','Barrier — the next hit does nothing'));
+    if(e._counterOn)         row.appendChild(tag('↩️','tag-phase','Counter — half of your next attack on it comes back to you'));
     if(e._hexed || e._hexedNow) row.appendChild(tag('🕸️','tag-phase','Hexed — loses this turn'));
     if(s.stunned>0)          row.appendChild(tag(`❄${s.stunned}t`,'tag-stun',`Stunned — skips ${s.stunned} turn(s)`));
     const silencedTurns = (e._silenced||0) + (e._silencedNow ? 1 : 0); // counts the turn in progress
@@ -190,6 +191,7 @@ function renderStatusTags(){
     if(s.foamStacks>0)       { const v=Math.floor(s.foamStacks); pr.appendChild(tag(`🫧${v}`,'tag-block',`Foam ×${v} — -${Math.floor(v*1.5)} Defense (less Armor gained; at negative Defense, enemy hits deal bonus damage)`)); }
     if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); pr.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces your outgoing damage by ${Math.round(shockReductionFor('player', s.shockStacks)*100)}%`)); }
     if(s.barrier)            pr.appendChild(tag('🔷','tag-block','Barrier — the next hit on you does nothing'));
+    if(combat.counterOn >= 0) pr.appendChild(tag('↩️','tag-phase','Counter — you take half of the next attack from the enemy you picked, and it takes the rest'));
     if(s.block>0)            { const v=Math.round(s.block); pr.appendChild(tag(`🛡${v}`,'tag-block',`Armor ${v} — absorbs ${v} incoming damage`)); }
     if(s.phaseTurns>0)       pr.appendChild(tag('🔮','tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); pr.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/EFX/Armor; at 10 stacks: Frozen (stunned)`)); }
@@ -1316,6 +1318,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
         ));
       }
       const hexQueued = (combat.actionQueue||[]).some(a => a.label === '🕸️ Hex');
+      deckCount += addMoveCards(handEl, isMyTurn, queueFull);
       if((combat.hexCD||0) > 0 || hexQueued) { deckCount++; return; }
       const _hexCard = {id:'_hex', emoji:'🕸️', name:'Hex', element:'Neutral', baseCooldown: HEX_COOLDOWN,
         desc: 'Take no attack damage this turn, and the target loses its next turn',
@@ -1415,6 +1418,10 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
             setActiveEnemy(snapTgt);
             const ctx2 = makeSpellCtx('player','enemy', spellIdx);
             spellRef.execute(ctx2);
+          }
+          if(!combat.over && payBloodCast()){
+            setActiveEnemy(combat.enemies[snapTgt].alive ? snapTgt : combat.targetIdx);
+            spellRef.execute(makeSpellCtx('player','enemy', spellIdx));
           }
           updateHPBars(); renderStatusTags(); updateStatsUI();
         }, opts);

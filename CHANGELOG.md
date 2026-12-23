@@ -5,7 +5,11 @@
 ### Real decisions in battle
 - Hex: every wizard can cast it. Take no attack damage that turn and the target loses its next turn
 - Barrier: every wizard can raise one. It stops the next hit completely, so it also keeps a Hex safe
-- From the second zone on, enemies use Hex and Barrier too
+- Three moves to win during a run, at New Move stops on the map and in shops. Two can be equipped at a time, and swapped in the deck editor
+- Counter: pick who you think will attack you. You take half of it and they take the rest
+- Blood Cast: pay 10% of your max HP to cast your next spell twice
+- Steal: take an enemy's Barrier, or its extra Power, Stone or Armor
+- From the second zone on, enemies use all of these too
 - A line under the turn order says what is at stake, and tapping an enemy's card explains what it does
 
 ### Feels like a phone app

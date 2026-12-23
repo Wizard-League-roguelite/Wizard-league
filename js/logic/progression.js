@@ -143,6 +143,7 @@ function buildMapNodes(encounters, specials, canvasW, canvasH) {
       primary_spell: { label:'Starting Spell', color:'#c080ff', icon:'✦'  },
       spell:         { label:'Spell Reward',   color:'#a080ff', icon:'📜' },
       incantation:   { label:'Incantation',    color:'#e08030', icon:'📜' },
+      move:          { label:'New Move',       color:'#7fd0a8', icon:'🤺' },
       minor:         { label:'Pick Up',        color:'#c8a060', icon:'💰' },
       major:         { label:'Power Up',       color:'#e8d060', icon:'⚡' },
     }[slotReward] || { label:'Battle', color:'#888888', icon:'⚔' };

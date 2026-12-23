@@ -807,6 +807,21 @@ const SPELL_ICON_DATA = {
      <polygon points="8,1 14,4.5 14,11.5 8,15 2,11.5 2,4.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
      <polygon points="8,4.5 11,6.2 11,9.8 8,11.5 5,9.8 5,6.2" fill="currentColor" opacity=".7"/>`,
 
+  _counter:
+    `<path d="M3 6 H10 Q13.5 6 13.5 9.5 Q13.5 13 10 13 H5" fill="none" stroke="currentColor" stroke-width="2"/>
+     <polygon points="6,2 1,6 6,10" fill="currentColor"/>`,
+
+  _blood_cast:
+    `<path d="M6 1 Q11 7 11 10 Q11 14 6.5 14 Q2 14 2 10 Q2 7 6 1" fill="currentColor" opacity=".45"/>
+     <path d="M6 1 Q11 7 11 10 Q11 14 6.5 14 Q2 14 2 10 Q2 7 6 1" fill="none" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="13" y1="2" x2="13" y2="7" stroke="currentColor" stroke-width="1.6"/>
+     <line x1="10.5" y1="4.5" x2="15.5" y2="4.5" stroke="currentColor" stroke-width="1.6"/>`,
+
+  _steal:
+    `<polygon points="8,1 12,3.2 12,7.2 8,9.4 4,7.2 4,3.2" fill="currentColor" opacity=".55"/>
+     <polygon points="8,1 12,3.2 12,7.2 8,9.4 4,7.2 4,3.2" fill="none" stroke="currentColor" stroke-width="1.2"/>
+     <path d="M1.5 6 Q1.5 14.5 8 14.5 Q14.5 14.5 14.5 6" fill="none" stroke="currentColor" stroke-width="2"/>`,
+
   // ── MERGED ────────────────────────────────────────────────────────────────
   plasma_arc:
     `<path d="M2 12 Q2 4 8 4 Q14 4 14 12" fill="none" stroke="currentColor" stroke-width="2.5"/>
@@ -853,6 +868,9 @@ const SPELL_ICON_DATA = {
 // The enemy's versions
 SPELL_ICON_DATA.hex     = SPELL_ICON_DATA._hex;
 SPELL_ICON_DATA.barrier = SPELL_ICON_DATA._barrier;
+SPELL_ICON_DATA.counter    = SPELL_ICON_DATA._counter;
+SPELL_ICON_DATA.blood_cast = SPELL_ICON_DATA._blood_cast;
+SPELL_ICON_DATA.steal      = SPELL_ICON_DATA._steal;
 
 // ── Public render function ─────────────────────────────────────────────────
 function spellIconSVG(spell, size) {

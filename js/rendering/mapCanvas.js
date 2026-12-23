@@ -409,6 +409,7 @@ const _MAP_REWARD_CFG = {
   primary_spell: { iconType:'arcane', label:'Starting Spell', color:'#c080ff', sub:'#7050b0', anim:'mapSpellGlow 2.2s ease-in-out infinite' },
   spell:         { iconType:'tome',   label:'Spell Reward',   color:'#a080ff', sub:'#6040a0', anim:'mapSpellGlow 2.8s ease-in-out infinite' },
   incantation:   { iconType:'scroll', label:'Incantation',    color:'#e08030', sub:'#905020', anim:'mapScrollFloat 2.6s ease-in-out infinite' },
+  move:          { iconType:'crossed',label:'New Move',       color:'#7fd0a8', sub:'#407860', anim:'mapPowerPulse 2.2s ease-in-out infinite' },
   minor:         { iconType:'gem',    label:'Pick Up',        color:'#c8a060', sub:'#887040', anim:'mapPickupFloat 2.6s ease-in-out infinite' },
   major:         { iconType:'star',   label:'Power Up',       color:'#e8d060', sub:'#a08040', anim:'mapPowerPulse 2.2s ease-in-out infinite' },
 };

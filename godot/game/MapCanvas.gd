@@ -50,6 +50,13 @@ func _boot():
 			"sub": "#905020",
 			"anim": "mapScrollFloat 2.6s ease-in-out infinite",
 		},
+		"move": {
+			"iconType": "crossed",
+			"label": "New Move",
+			"color": "#7fd0a8",
+			"sub": "#407860",
+			"anim": "mapPowerPulse 2.2s ease-in-out infinite",
+		},
 		"minor": {
 			"iconType": "gem",
 			"label": "Pick Up",

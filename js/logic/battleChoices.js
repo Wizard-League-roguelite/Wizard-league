@@ -13,15 +13,16 @@ const HEX_COOLDOWN          = 3;     // turns from one Hex to the next, for the 
 const BARRIER_COOLDOWN      = 3;
 
 const ENEMY_CHOICE_FROM_TURN = 2;    // never on the first turn of a battle
-const ENEMY_CHOICE_REST      = 3;    // turns an enemy waits after a Hex
+const ENEMY_CHOICE_REST      = 3;    // turns an enemy waits after any move but Barrier
 const ENEMY_BARRIER_REST     = 1;    // shorter, so a Hex can follow behind the Barrier
-const ENEMY_HEX_CHANCE       = 0.15;
-const ENEMY_BARRIER_CHANCE   = 0.15;
-const ENEMY_MAGIC_FROM_ZONE  = 1;    // Hex and Barrier. Index: 1 is the second zone
+const ENEMY_CHOICE_CHANCE    = 0.35; // of using any move, then one of the moves that fit is picked
+const ENEMY_STEAL_MIN_ARMOR  = 15;
+const ENEMY_MAGIC_FROM_ZONE  = 1;    // Hex, Barrier and the moves in battleMoves.js. Index: 1 is the second zone
 
 function resetBattleChoices(){
   combat.hexCD = 0;
   combat.barrierCD = 0;
+  combat.moveCD = { _counter:0, _blood_cast:0, _steal:0 };
   resetTurnChoices();
 }
 
@@ -30,9 +31,12 @@ function resetTurnChoices(){
   combat.hexTarget = -1;          // enemy the player hexed this turn
   combat.attackDmgTaken = 0;      // by the player, this turn
   combat._enemyChoiceMade = false;
+  combat._castTwice = false;
+  resetCounters();
   (combat.enemies||[]).forEach(e => {
     e._attackDmgTaken = 0;
     e._hexing = false;
+    e._bloodPaid = false;
     e._choicePlanned = '';
     if((e._choiceRest||0) > 0) e._choiceRest--;
   });
@@ -93,46 +97,92 @@ function barrierStops(side){
 }
 
 // ── The enemy's side ─────────────────────────────────────────────────────────
-// Returns 'hex', 'barrier' or '' for an enemy that is about to plan its turn
+// Returns the move for an enemy that is about to plan its turn, or ''
 function pickEnemyChoice(e, actions){
   if(actions < 1 || e.isTreant || e._silenced > 0) return '';
   if(combat._enemyChoiceMade || combat.turnInBattle < ENEMY_CHOICE_FROM_TURN || e._choiceRest > 0) return '';
   if(currentGymIdx < ENEMY_MAGIC_FROM_ZONE) return '';
-  const roll = Math.random();
-  let choice = '';
-  if(roll < ENEMY_HEX_CHANCE) choice = 'hex';
-  else if(roll < ENEMY_HEX_CHANCE + ENEMY_BARRIER_CHANCE) choice = e.status.barrier ? '' : 'barrier';
-  if(!choice) return '';
+  if(Math.random() >= ENEMY_CHOICE_CHANCE) return '';
+  const options = ['hex'];
+  if(!e.status.barrier) options.push('barrier');
+  if(actions > 1) options.push('counter');
+  if(actions > 1 && e.hp > e.enemyMaxHP * 0.3 && (e.abilities||[]).some(a => a.cd <= 0 && _isDamageAbility(a.id))) options.push('blood_cast');
+  if(status.player.barrier || (status.player.stoneStacks||0) >= 1 || (status.player.block||0) >= ENEMY_STEAL_MIN_ARMOR) options.push('steal');
+  const choice = options[Math.floor(Math.random() * options.length)];
   combat._enemyChoiceMade = true;   // one enemy at a time
   e._choiceRest = choice === 'barrier' ? ENEMY_BARRIER_REST : ENEMY_CHOICE_REST;
   return choice;
 }
 
-// Adds the Hex or Barrier as the last action of the enemy's turn
+function _isDamageAbility(id){
+  const v = ENEMY_SPELL_VALUES[id];
+  return !!v && v.baseDmg > 0;
+}
+
+// Adds the move to the enemy's turn. Hex and Barrier come last, the others only work if they come first.
 function queueEnemyChoice(idx, choice, queue){
   const e = combat.enemies[idx];
-  e._choicePlanned = choice;
-  let intent;
-  if(choice === 'barrier'){
-    intent = { label:'🔷 Barrier', id:'barrier', hidden:false, hint:'',
-      lines:[['barrier', `The next hit on ${e.name} after this will do nothing. Open with something small.`]] };
-  } else {
-    intent = { label:'🕸️ Hex', id:'hex', hidden:false, hint:'',
-      lines:[['hex', `If ${e.name} takes no attack damage this turn, you lose your next turn. Get a hit past its Armor to break it.`]] };
+  if(choice === 'blood_cast'){
+    // The enemy planned its spells without knowing about this. Without one to double, it raises a Barrier.
+    const spell = queue.find(a => a._intentEntry && _isDamageAbility(a._intentEntry.id || ''));
+    if(spell) _doubleEnemySpell(idx, spell);
+    else if(e.status.barrier) return;
+    else choice = 'barrier';
   }
-  e.intentQueue.push(intent);
-  queue.push({ label:intent.label, intentIdx:e.intentQueue.length-1, _intentEntry:intent, fn:() => {
-    const me = combat.enemies[idx];
-    if(combat.over || !me.alive) return;
-    if(choice === 'barrier'){
-      me.status.barrier = true;
-      log(`🔷 ${me.name} raises a Barrier!`, 'enemy');
-      renderStatusTags();
-    } else {
-      me._hexing = true;
-      log(me._attackDmgTaken ? `🕸️ ${me.name}'s Hex on you fails.` : `🕸️ ${me.name} casts Hex on you!`, 'enemy');
-    }
-  }});
+  e._choicePlanned = choice;
+  const text = {
+    hex:        ['🕸️ Hex', 'hex', `If ${e.name} takes no attack damage this turn, you lose your next turn. Get a hit past its Armor to break it.`],
+    barrier:    ['🔷 Barrier', 'barrier', `The next hit on ${e.name} after this will do nothing. Open with something small.`],
+    counter:    ['↩️ Counter', 'counter', `After this, half the damage of your next attack on ${e.name} this turn comes back to you.`],
+    blood_cast: ['🩸 Blood Cast', 'bloodcast', `${e.name} pays health to cast ${e._bloodSpell} twice this turn.`],
+    steal:      ['🫳 Steal', 'steal', `${e.name} takes your Barrier. If you have none, it takes your Stone or Armor.`],
+  }[choice];
+  const intent = { label:text[0], id:choice, hidden:false, hint:'', lines:[[text[1], text[2]]] };
+  const action = { label:intent.label, intentIdx:0, _intentEntry:intent, fn:() => _enemyChoiceAct(idx, choice) };
+  if(choice === 'hex' || choice === 'barrier'){
+    e.intentQueue.push(intent);
+    queue.push(action);
+  } else {
+    e.intentQueue.unshift(intent);
+    queue.unshift(action);
+  }
+}
+
+function _doubleEnemySpell(idx, action){
+  const e = combat.enemies[idx];
+  const once = action.fn;
+  e._bloodSpell = action.label.replace(/^[^\sA-Za-z]+\s*/, '');
+  action.castTwice = true;
+  action.fn = () => {
+    once();
+    if(!e._bloodPaid || !e.alive || combat.over) return;
+    log(`🩸 ${e.name} casts it again!`, 'enemy');
+    once();
+  };
+}
+
+function _enemyChoiceAct(idx, choice){
+  const e = combat.enemies[idx];
+  if(combat.over || !e.alive) return;
+  if(choice === 'barrier'){
+    e.status.barrier = true;
+    log(`🔷 ${e.name} raises a Barrier!`, 'enemy');
+  } else if(choice === 'hex'){
+    e._hexing = true;
+    log(e._attackDmgTaken ? `🕸️ ${e.name}'s Hex on you fails.` : `🕸️ ${e.name} casts Hex on you!`, 'enemy');
+  } else if(choice === 'counter'){
+    e._counterOn = true;
+    log(`↩️ ${e.name} gets ready to counter you.`, 'enemy');
+  } else if(choice === 'steal'){
+    enemySteal(e, idx);
+  } else {
+    const cost = bloodCastCost(e.enemyMaxHP);
+    if(e.hp <= cost){ log(`🩸 ${e.name} is too weak for its Blood Cast.`, 'enemy'); return; }
+    e.hp -= cost;
+    e._bloodPaid = true;
+    log(`🩸 ${e.name} pays ${cost} HP. Its spell will be cast twice!`, 'enemy');
+  }
+  renderStatusTags();
 }
 
 // ── End of the turn: what held and what was broken ───────────────────────────
@@ -155,6 +205,9 @@ function settleTurnChoices(){
     e._choicePlanned = '';
   });
   combat.hexTarget = -1;
+  if(combat.counterOn >= 0) log('↩️ Nothing to counter. Your Counter is wasted.', 'status');
+  resetCounters();
+  renderStatusTags();
   renderBattleTip();
 }
 
@@ -179,7 +232,16 @@ function battleTipLines(){
       lines.push(taken > 0 ? { good:true, text:`${e.name}'s Hex is broken.` }
         : { good:false, text:`${e.name} is casting Hex. Get a hit past its ${e.status.barrier ? 'Barrier and Armor' : 'Armor'}, or you lose your next turn.` });
     }
+    if(e._choicePlanned === 'counter') lines.push({ good:false, text:`${e.name} will counter: half of your next attack on it comes back. Lead with something small.` });
+    if(e._choicePlanned === 'blood_cast') lines.push({ good:false, text:`${e.name} will cast ${e._bloodSpell} twice.` });
+    if(e._choicePlanned === 'steal') lines.push({ good:false, text:`${e.name} is about to steal your Barrier, Stone or Armor.` });
   });
+  const queued = combat.actionQueue || [];
+  if(queued.some(a => a.isBloodCast)){
+    const twice = bindBloodCast(queued);
+    lines.push(twice ? { good:true, text:`${twice.spellObj.name} will be cast twice, for ${bloodCastCost(maxHPFor('player'))} HP.` }
+      : { good:false, text:'Blood Cast needs a spell this turn.' });
+  }
   const hexPlanned = combat.hexTarget >= 0 || (combat.actionQueue||[]).some(a => a.spellObj && a.spellObj.id === '_hex');
   if(hexPlanned){
     lines.push(combat.attackDmgTaken > 0 ? { good:false, text:'An attack broke your Hex.' }

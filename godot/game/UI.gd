@@ -149,6 +149,8 @@ func renderEnemyCards():
 			row.appendChild(tag("🔥" + JS.s(v), "tag-burn", "Burn ×" + JS.s(v) + " — deals " + JS.s(v) + " dmg/turn"))
 		if JS.t(s.get("barrier")):
 			row.appendChild(tag("🔷", "tag-block", "Barrier — the next hit does nothing"))
+		if JS.t(e.get("_counterOn")):
+			row.appendChild(tag("↩️", "tag-phase", "Counter — half of your next attack on it comes back to you"))
 		if (JS.t(e.get("_hexed")) or JS.t(e.get("_hexedNow"))):
 			row.appendChild(tag("🕸️", "tag-phase", "Hexed — loses this turn"))
 		if s.get("stunned") > 0:
@@ -276,6 +278,8 @@ func renderStatusTags():
 			pr.appendChild(tag("⚡" + JS.s(v), "tag-stun", "Shock ×" + JS.s(v) + " — reduces your outgoing damage by " + JS.s(JS.round(Helpers.shockReductionFor("player", s.get("shockStacks")) * 100)) + "%"))
 		if JS.t(s.get("barrier")):
 			pr.appendChild(tag("🔷", "tag-block", "Barrier — the next hit on you does nothing"))
+		if JS.un(State.combat.get("counterOn")) >= 0:
+			pr.appendChild(tag("↩️", "tag-phase", "Counter — you take half of the next attack from the enemy you picked, and it takes the rest"))
 		if s.get("block") > 0:
 			var v = JS.round(s.get("block"))
 			pr.appendChild(tag("🛡" + JS.s(v), "tag-block", "Armor " + JS.s(v) + " — absorbs " + JS.s(v) + " incoming damage"))
@@ -1600,6 +1604,7 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 					Combat.queueAction("🔷 Barrier", func(): return BattleChoices.castBarrier(), {"spellObj": _barrierCard})
 				handEl.appendChild(_makeSpellCard(_barrierCard, _fn42, false, false, "Stops one hit"))
 			var hexQueued = JS.some(JS.or_(State.combat.get("actionQueue"), []), func(a = null): return a.get("label") == "🕸️ Hex")
+			deckCount[0] += BattleMoves.addMoveCards(handEl, isMyTurn, queueFull)
 			if ((JS.or_(State.combat.get("hexCD"), 0)) > 0 or hexQueued):
 				deckCount[0] += 1
 				continue
@@ -1691,6 +1696,9 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 						State.setActiveEnemy(snapTgt[0])
 						var ctx2 = Hit.makeSpellCtx("player", "enemy", spellIdx[0])
 						JS.callm(spellRef[0], "execute", [ctx2])
+					if (not JS.t(State.combat.get("over")) and BattleMoves.payBloodCast()):
+						State.setActiveEnemy((snapTgt[0] if JS.t(JS.idx(State.combat.get("enemies"), snapTgt[0]).get("alive")) else State.combat.get("targetIdx")))
+						JS.callm(spellRef[0], "execute", [Hit.makeSpellCtx("player", "enemy", spellIdx[0])])
 					updateHPBars()
 					renderStatusTags()
 					updateStatsUI()

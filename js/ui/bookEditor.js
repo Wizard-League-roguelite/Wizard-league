@@ -142,8 +142,9 @@ function _beRenderBrowse() {
     });
   }
 
-  // Passives — global (not per-book)
+  // Passives and moves — global (not per-book)
   if (_beTab === 0) {
+    renderMovesEditor(cont);
     const globalPassives = player.passives || [];
     const passiveCap     = player.passiveSlots || 6;
     cont.appendChild(_beSectionHdr(`✦ Passives (Global) — ${globalPassives.length} / ${passiveCap}`));
