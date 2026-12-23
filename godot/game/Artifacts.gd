@@ -94,4 +94,6 @@ func saveRunStats():
 		meta.get("runHistory").pop_back()
 	Staffs.noteRunEnded()
 	saveMeta()
+	if not JS.t(Constants.sandboxMode):
+		RunSave.clearRunSave(Constants.activeSaveSlot)
 	return phosEarned

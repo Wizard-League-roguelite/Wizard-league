@@ -22,6 +22,9 @@ func showBetweenRuns():
 	JS.setTimeout(LobbyMap.showBetweenRuns_map, 50)
 
 func lobbyStartRun():
+	if (not JS.t(Constants.sandboxMode) and JS.t(RunSave.loadRunSave(Constants.activeSaveSlot))):
+		RunSave.showSavedRunPrompt(lobbyStartRun)
+		return
 	LobbyMap.stopLobbyMap()
 	if Staffs.isNewGamePlus():
 		StaffWorkshop.showStaffChoice(_lobbyToElementSelect)

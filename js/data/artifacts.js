@@ -99,5 +99,6 @@ function saveRunStats() {
   if(meta.runHistory.length > 15) meta.runHistory.pop();
   noteRunEnded();
   saveMeta();
+  if(!sandboxMode) clearRunSave(activeSaveSlot);
   return phosEarned;
 }

@@ -71,6 +71,7 @@ func _boot():
 func showMap():
 	# If all gyms beaten and gauntlet hasn't loaded yet, redirect into gauntlet
 	if (JS.t(State.gymDefeated) and Encounters._gauntletBossIdx < len(Encounters.GAUNTLET_ROSTER)):
+		RunSave.saveRun()
 		JS.setTimeout(BattleLoad._loadGauntletBoss, 400)
 		return
 	var _gymDef = Encounters.currentGymDef()
@@ -175,6 +176,7 @@ func showMap():
 			State._pendingNodeId = -1
 			State._zoneIntroPlayed = false
 			generateZoneGraph()
+	RunSave.saveRun()
 	# ── Background sky/terrain canvas (no interactive nodes) ──
 	_buildAndShowCanvas([], [])
 	# ── Zone map overlay — debounced so rapid showMap() calls only fire once ──

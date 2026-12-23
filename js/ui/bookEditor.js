@@ -90,6 +90,7 @@ function showBookEditor() {
 function closeBookEditor() {
   document.getElementById('book-editor-overlay').style.display = 'none';
   _beMoveItem = null;
+  saveRun(); // the editor is only opened from the map
 }
 
 // ── Render dispatcher ────────────────────────────────────────────────────────

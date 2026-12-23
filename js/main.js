@@ -20,6 +20,7 @@ function saveSlot(slot, data) {
 
 function deleteSlot(slot) {
   try { localStorage.removeItem(_slotKey(slot)); } catch(e) {}
+  clearRunSave(slot);
 }
 
 function getActiveSlotData() { return loadSlot(activeSaveSlot) || {}; }
@@ -32,9 +33,10 @@ function patchActiveSlot(patch) {
 
 // ── SAVE SELECT SCREEN ────────────────────────────────────────────────────────
 // A save file with something in it. play and sandbox are the calls their buttons make.
-function _slotHTML(name, stats, play, sandbox, corner) {
+// run is the line about a run in progress, if there is one.
+function _slotHTML(name, stats, play, sandbox, corner, run) {
   return `<div class="save-slot-head"><div class="save-slot-name">${name}</div>${corner}</div>
-    <div class="save-slot-stats">${stats}</div>
+    <div class="save-slot-stats">${stats}</div>${run}
     <div class="save-slot-btns">
       <button class="hud-btn" onclick="event.stopPropagation();${play}">⚔ Play</button>
       <button class="hud-btn sandbox" onclick="event.stopPropagation();${sandbox}">🔬 Sandbox</button>
@@ -57,6 +59,7 @@ function showSaveSelect() {
 
     const card = document.createElement('div');
     const hasData = !!(data && data.playerName);
+    const savedRun = hasData ? loadRunSave(i) : null;
     card.className = 'save-slot-card ' + (hasData ? 'has-data' : 'empty');
 
     if (hasData) {
@@ -64,7 +67,8 @@ function showSaveSelect() {
       const best   = meta ? (meta.bestLevel  || 0) : 0;
       const gyms   = meta ? (meta.gymsBeaten || 0) : 0;
       card.innerHTML = _slotHTML(data.playerName, `${runs} ${runs === 1 ? 'run' : 'runs'}, best level ${best}, ${gyms} ${gyms === 1 ? 'gym' : 'gyms'} beaten`, `selectSaveSlot(${i})`, `selectSaveSlotSandbox(${i})`,
-        `<div class="save-slot-delete" onclick="event.stopPropagation();confirmDeleteSlot(${i})" title="Delete this save">✕</div>`);
+        `<div class="save-slot-delete" onclick="event.stopPropagation();confirmDeleteSlot(${i})" title="Delete this save">✕</div>`,
+        savedRun ? `<div class="save-slot-run">▶ ${savedRunSummary(savedRun)}</div>` : '');
     } else {
       card.innerHTML = `<div class="save-slot-name">New game</div><div class="save-slot-stats">Save file ${i+1} is empty</div>`;
     }
@@ -76,7 +80,7 @@ function showSaveSelect() {
   // Slot 3: always-unlocked full master save
   const masterCard = document.createElement('div');
   masterCard.className = 'save-slot-card has-data master';
-  masterCard.innerHTML = _slotHTML('Full Unlock', 'Every spell, deck, talent and staff', 'selectFullUnlockSlot(false)', 'selectFullUnlockSlot(true)', '');
+  masterCard.innerHTML = _slotHTML('Full Unlock', 'Every spell, deck, talent and staff', 'selectFullUnlockSlot(false)', 'selectFullUnlockSlot(true)', '', '');
   masterCard.onclick = () => selectFullUnlockSlot(false);
   container.appendChild(masterCard);
 
@@ -102,6 +106,7 @@ function selectSaveSlot(slot) {
     sandboxMode = false;
     noteLastSlot(slot);
     showBetweenRuns();
+    showSavedRunPrompt();
   } else {
     // New slot — need name entry
     showHub();
@@ -194,6 +199,7 @@ function selectFullUnlockSlot(sandbox) {
   playerName  = 'Full Unlock';
   sandboxMode = !!sandbox;
   showBetweenRuns();
+  if (!sandboxMode) showSavedRunPrompt();
 }
 
 // ── HUB SCREEN ───────────────────────────────────────────────────────────────

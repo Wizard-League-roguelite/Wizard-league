@@ -13,6 +13,10 @@ function showBetweenRuns() {
 }
 
 function lobbyStartRun() {
+  if (!sandboxMode && loadRunSave(activeSaveSlot)) {
+    showSavedRunPrompt(lobbyStartRun);
+    return;
+  }
   stopLobbyMap();
   if (isNewGamePlus()) showStaffChoice(_lobbyToElementSelect);
   else _lobbyToElementSelect();
