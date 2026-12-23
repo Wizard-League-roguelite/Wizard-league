@@ -1238,7 +1238,9 @@ function endBattle(won){
       staffLoot.won = takeStaffReward('zone'+currentGymIdx, combat._staffPart);
       if(staffLoot.won) log(`🪄 Staff part won: ${STAFF_PARTS[combat._staffPart].name}!`, 'item');
     }
-    setTimeout(()=>{ showPostBattleLoot(isGym, combat._isSpellBattle||false, isRival, gold, _lootItemId, staffLoot); }, 900);
+    const showLoot=()=>{ showPostBattleLoot(isGym, combat._isSpellBattle||false, isRival, gold, _lootItemId, staffLoot); };
+    const beatenEl=isGym ? combat.enemies.find(e=>e.isGym).element : null;
+    setTimeout(()=>{ if(beatenEl) playLeaderMoment(beatenEl, showLoot); else showLoot(); }, 900);
   } else {
     if(player.revives > 0){
       player.revives--;

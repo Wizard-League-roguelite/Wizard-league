@@ -193,7 +193,7 @@ def speak(x, clip):
         v = v + filt(v, 70, 190) * (.35 if who == 'n' else .15)      # a little more chest
         w = SR // 20; p = np.sqrt(np.mean(v[:len(v) // w * w].reshape(-1, w) ** 2, axis=1))
         v = np.tanh(v * VOICE / np.sqrt(np.mean(p[p > p.max() * .2] ** 2)) * 1.1) * .95
-        room, wet = (.7, .10) if who == 'n' else (2.6, .26)          # the narrator is close, the Game Master fills the hall
+        room, wet = {'n': (.7, .10), 'g': (2.6, .26)}.get(who, (1.1, .16))   # the narrator is close, the Game Master fills the hall
         t = T(room); s = int(at * SR)
         for c in range(2):
             ir = filt(rng.standard_normal(len(t)), 200, 4200) * np.exp(-t * 6.9 / room); ir /= np.sqrt((ir ** 2).sum())
@@ -457,11 +457,90 @@ def ending5():       # the last one, taken at 8.2 s
     for k in range(8): c.add(8 + rng.random() * 7, whistle(.12, 2600 + 900 * rng.random(), 3600 + 600 * rng.random()), .15, rng.random() * 1.6 - .8, .6)
     return c.render(.15)
 
+# ── After each leader: 1 = first win, 2 = the next, 3 = once the loop is broken ──
+def chalk(d=.4):
+    t = T(d); return (filt(noise(d), 1600, 6500) * .7 + .25 * np.sin(2 * np.pi * 2150 * t + 3 * np.sin(2 * np.pi * 31 * t))) * env(d, .03, .06) * (.6 + .4 * rng.random(len(t)))
+def rise(c, kind):       # the leader gets up
+    return c.add(.1, thud(), .5).add(.4, step(kind), .4, .3).add(.75, step(kind), .4, .4)
+def birds(c, a, b, n):
+    for _ in range(n): c.add(a + rng.random() * (b - a), whistle(.12, 2600 + 900 * rng.random(), 3600 + 600 * rng.random()), .15, rng.random() * 1.6 - .8, .6)
+    return c
+def fire1():             # cut to the wall at 3.7 s
+    c = rise(Clip(12.8, 4), 'stone').add(0, crackle(13.6, 12), .3, -.6).add(0, crackle(13.6, 12), .3, .6)
+    c.chord(0, 3.9, 'D2 A2 F3', .18, a=.8).chord(3.7, 5.6, 'Bb1 F2 D3', .2, a=.8).chord(9.1, 4.4, 'G1 D2 Bb2 C#3', .2, a=1)
+    for i in range(20): c.add(3.8 + i * .26, tick(i % 2 == 0), .1, .4 if i % 2 else -.4, .9)
+    c.tune([(4, 'D5'), (5, 'F5'), (6, 'A4'), (7.2, 'D5'), (9.3, 'C#5'), (10.4, 'A4')], .24, bell, d=3, bright=.4)
+    return c.render(.12)
+def fire2():             # cut at 4.75 s, the mark is drawn at 8.7 s
+    c = rise(Clip(10, 4), 'stone').add(0, crackle(10.8, 12), .3, -.6).add(0, crackle(10.8, 12), .3, .6)
+    c.chord(0, 2.6, 'D2 A2 F3', .18, a=.8, r=.2).chord(2.6, 2.3, 'D2 G#2', .18, a=.8).chord(4.75, 6, 'Bb1 F2 C#3', .2, a=.8)
+    c.tune([(1.8, 'A4'), (2.2, 'G#4'), (4.8, 'D5'), (6, 'C#5'), (7.2, 'A4'), (9.1, 'G#4')], .26, bell, d=3, bright=.4).add(8.7, chalk(.42), .9, -.1, .3)
+    return c.render(.12)
+def fire3():             # cut at 3.7 s, the mark is drawn at 6.4 s
+    c = rise(Clip(12.4, 3), 'stone').add(0, crackle(13.2, 12), .26, -.6).add(0, crackle(13.2, 12), .26, .6)
+    c.chord(0, 3.9, 'D2 A2 F#3', .18, a=.6).chord(3.7, 3.4, 'G2 D3 B3', .18, a=.6).chord(7, 6, 'D2 A2 D3 F#3 A3', .22, a=.4, bright=2300)
+    c.add(6.4, chalk(.7), .9, 0, .3).chord(7.1, 1.3, 'D3 F#3 A3', .16, brass, .6).chord(8.4, 2.4, 'G3 B3 D4', .16, brass, .6)
+    c.tune([(4, 'D5'), (4.6, 'F#5'), (5.2, 'A5'), (7.2, 'D5'), (7.6, 'F#5'), (8, 'A5'), (8.5, 'B5'), (9.4, 'A5'), (10.6, 'D6')], .3, celesta)
+    return c.render(.13)
+def lightning1():        # cut to the bell at 5.8 s
+    c = rise(Clip(10.4, 5), 'stone').add(0, wind(11.2, 200, 900), .24).add(2.75, zap(.4), .14, .5, .8).add(5.45, zap(.3), .1, -.6, .8)
+    c.chord(0, 5.9, 'E2 B2 G3', .18, a=1).chord(5.8, 5.4, 'C2 G2 E3', .2, a=.7).chord(5.8, 5.4, 'E4 B4', .08, choir, 1)
+    for i, at in enumerate((6.3, 7.4, 8.4, 9.5)): c.add(at, bell(hz('E4'), 4, .9), .34 - .03 * i, .2 if i % 2 else -.2, 1)
+    c.tune([(1.2, 'B4'), (2.4, 'E5'), (3.6, 'G5'), (4.6, 'F#5')], .22, celesta)
+    return c.render(.12)
+def lightning2():        # cut at 6.1 s, the bolt lands at 6.9 s
+    c = rise(Clip(9.6, 4), 'stone').add(0, wind(10.4, 200, 900), .24)
+    c.chord(0, 6.2, 'E2 B2 G3', .18, a=1, r=.2).chord(6.9, 3.4, 'C2 G2 D#3', .2, a=.1).add(5.7, riser(1.2, 130, 420), .16)
+    for i in range(12): c.add(.6 + i * .5, tick(i % 2 == 0), .12, .4 if i % 2 else -.4, .9)
+    c.add(6.5, step('stone'), .6).add(6.72, step('stone'), .6, -.3).add(6.9, zap(.8), .8, .2, .6).add(6.9, boom(2.6, 140, 38, 1), 1, .1, .6).add(7, crackle(1.8, 22), .3, .2)
+    c.tune([(1.2, 'B4'), (2.4, 'E5'), (3.6, 'G5'), (4.8, 'F#5'), (8.2, 'D#5')], .22, celesta)
+    return c.render(.12)
+def lightning3():        # cut at 3.5 s
+    c = birds(rise(Clip(8, 3), 'stone').add(0, wind(8.8, 260, 900), .12), .5, 7.5, 14)
+    c.chord(0, 3.7, 'G2 D3 B3', .18, a=.5).chord(3.5, 5.2, 'C2 G2 E3 G3 B3', .2, a=.6, bright=2200)
+    c.tune([(.8, 'D5'), (1.6, 'G5'), (2.6, 'B5'), (3.6, 'E5'), (4.4, 'G5'), (5.2, 'B5'), (6.4, 'D6')], .28, celesta).add(6.9, creak(.5), .14, .2)
+    return c.render(.12)
+def nature1():           # cut to the pot at 4.45 s
+    c = rise(Clip(10, 4), 'grass').add(0, crickets(10.8), .2).add(0, wind(10.8, 220, 700), .12)
+    c.chord(0, 4.6, 'A2 E3 C4', .16, a=.9).chord(4.45, 3, 'F2 C3 A3', .17, a=.8).chord(7.2, 3.6, 'D2 A2 F3', .18, a=.8)
+    for i, n in enumerate('A3 E4 A4 C5 B4 A4 E4 C4 F3 C4 F4 A4 G4 F4 D3 A3 D4 F4 E4 D4'.split()): c.add(.8 + i * .44, harp(hz(n), 2.4), .3, np.sin(i) * .5, .6)
+    return c.render(.11)
+def nature2():           # cut at 4.15 s, the seedling leans until 6.8 s
+    c = rise(Clip(8.8, 4), 'grass').add(0, crickets(9.6), .2).add(0, wind(9.6, 220, 700), .12)
+    c.chord(0, 4.3, 'A2 E3 C4', .16, a=.9).chord(4.15, 5.4, 'F2 C3 A3 E4', .17, a=.8).chord(4.6, 5, 'A4 E5', .08, choir, 1, a=1)
+    for i, n in enumerate('A3 E4 A4 C5 B4 A4 E4 C4'.split()): c.add(.8 + i * .42, harp(hz(n), 2.4), .3, np.sin(i) * .5, .6)
+    c.add(4.6, creak(1.6), .14, 0, .6).tune([(4.8, 'E5'), (5.4, 'A5'), (6, 'B5'), (6.8, 'E6')], .24, bell, d=3, bright=.5)
+    return c.render(.11)
+def nature3():           # cut at 2.9 s
+    c = birds(rise(Clip(8.8, 3), 'grass').add(0, wind(9.6, 260, 900), .08), .3, 8.4, 18)
+    c.chord(0, 3.1, 'D2 A2 F#3', .16, a=.5).chord(2.9, 2.9, 'G2 D3 B3', .18, a=.4).chord(5.6, 4, 'D2 A2 D3 F#3 A3', .2, a=.6, bright=2300)
+    for i, n in enumerate('D4 F#4 A4 D5 F#5 G4 B4 D5 G5 B5 A5 D4 A4 D5 F#5 A5 D6'.split()): c.add(.8 + i * .4, harp(hz(n), 2.4), .32, np.sin(i) * .5, .6)
+    c.add(2.95, bell(hz('D6'), 2.6, .7), .3, 0, .8).add(3.05, bell(hz('A6'), 2.6, .7), .2, .1, .8)
+    return c.render(.12)
+def air1():              # cut to the signpost at 7.6 s
+    c = rise(Clip(11.4, 4), 'stone').add(0, wind(12.2, 240, 1200), .42)
+    c.chord(0, 5, 'E2 B2 F#3', .16, a=1).chord(4.9, 2.9, 'C2 G2 E3', .17, a=.8, r=.3).chord(7.6, 4.4, 'A1 E2 C3', .16, a=.8)
+    c.tune([(1, 'B4'), (1.8, 'E5'), (2.6, 'F#5'), (3.4, 'B5'), (4.6, 'E6'), (5.5, 'B5'), (6, 'F#5'), (6.5, 'E5'), (7, 'B4')], .26, celesta).add(7.65, creak(.7), .3, .1).add(8.4, plucked(hz('A3')), .4).add(9.6, creak(.6), .2, .2)
+    return c.render(.12)
+def air2():              # cut to the castle at 4.55 s, the shutters close at 6.7 s
+    c = rise(Clip(9.4, 5), 'stone').add(0, wind(10.2, 240, 1200), .4).add(1, sweep(3, [(0, 700, 0), (1.5, 1800, .8), (3, 600, 0)], .25), .2, -.5, .8)
+    c.chord(0, 4.7, 'E2 B2 G3', .16, a=1, r=.2).chord(4.55, 2.2, 'C2 G2 D#3', .2, a=.3, r=.05).chord(4.55, 2.2, 'G4 D#5', .1, choir, 1, a=.4, r=.1).chord(7.2, 3, 'C1 C2', .2, a=1)
+    c.add(6.55, creak(.3), .3).add(6.92, wood(170, .4), 1, 0, 1).add(6.94, boom(1.8, 90, 40, .5), .7, 0, 1)
+    return c.render(.12)
+def air3():              # gone at 7.2 s
+    c = birds(rise(Clip(11.4, 3), 'stone').add(0, wind(12.2, 300, 1300), .28), .5, 10.5, 10)
+    c.chord(0, 4.9, 'D2 A2 F#3', .17, a=.6).chord(4.7, 2.6, 'G2 D3 B3', .17, a=.6).chord(7.1, 5, 'D2 A2 D3 F#3 A3', .22, a=.3, bright=2500).chord(7.1, 5, 'D4 F#4 A4', .1, choir, .9)
+    c.add(6.1, sweep(1.8, [(0, 300, 0), (.9, 2600, 1), (1.8, 900, 0)], .4), .6, .3, .5)
+    c.tune([(1, 'D5'), (1.7, 'F#5'), (2.4, 'A5'), (3.4, 'D6'), (5, 'B5'), (5.7, 'G5'), (7.2, 'A5'), (7.7, 'D6'), (8.2, 'F#6'), (9.4, 'E6'), (10.2, 'D6')], .28, celesta)
+    return c.render(.13)
+
 CLIPS = {'opening_1': opening1, 'opening_2': opening2, 'opening_3': opening3, 'opening_4': opening4,
          'opening_5': opening5, 'opening_6': opening6, 'opening_7': opening7, 'opening_8': opening8,
          'throne_1': throne1, 'throne_2': throne2, 'throne_3': throne3, 'throne_4': throne4, 'throne_5': throne5, 'throne_6': throne6,
          'dark_1': dark1, 'dark_2': dark2, 'dark_3': dark3, 'veil': veil,
-         'ending_1': ending1, 'ending_2': ending2, 'ending_3': ending3, 'ending_4': ending4, 'ending_5': ending5}
+         'ending_1': ending1, 'ending_2': ending2, 'ending_3': ending3, 'ending_4': ending4, 'ending_5': ending5,
+         'fire_1': fire1, 'fire_2': fire2, 'fire_3': fire3, 'lightning_1': lightning1, 'lightning_2': lightning2, 'lightning_3': lightning3,
+         'nature_1': nature1, 'nature_2': nature2, 'nature_3': nature3, 'air_1': air1, 'air_2': air2, 'air_3': air3}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or CLIPS:

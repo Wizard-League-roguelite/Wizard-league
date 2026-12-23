@@ -3,7 +3,7 @@
 class_name GameModules
 extends RefCounted
 
-const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Staffs","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneAudio","CutsceneKit","CutsceneSets","Cutscene","CastleCutscene","DarkOneIntro","EndingCutscene","Animations","SpriteData","BattleFx","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","BattleHud","MapLogic","MapHud","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","RunSave","BetweenRuns","StaffArt","PartDiscovery","StaffWorkshop","Sandbox","BookEditor","Library","Analytics","Main","MainMenu","Version","Bot"]
+const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Staffs","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneAudio","CutsceneKit","CutsceneSets","Cutscene","CastleCutscene","DarkOneIntro","EndingCutscene","LeaderMoments","Animations","SpriteData","BattleFx","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","BattleHud","MapLogic","MapHud","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","RunSave","BetweenRuns","StaffArt","PartDiscovery","StaffWorkshop","Sandbox","BookEditor","Library","Analytics","Main","MainMenu","Version","Bot"]
 
 const GLOBALS := {
 	"BASE_MAX_HP": ["Constants", "v", "BASE_MAX_HP"],
@@ -366,6 +366,8 @@ const GLOBALS := {
 	"playDarkOneIntro": ["DarkOneIntro", "f", "playDarkOneIntro"],
 	"playThroneOffer": ["EndingCutscene", "f", "playThroneOffer"],
 	"playEndingCutscene": ["EndingCutscene", "f", "playEndingCutscene"],
+	"playLeaderMoment": ["LeaderMoments", "f", "playLeaderMoment"],
+	"playLeaderScene": ["LeaderMoments", "f", "playLeaderScene"],
 	"ACTIVE_ANIMS": ["Animations", "v", "ACTIVE_ANIMS"],
 	"_flashR": ["Animations", "v", "_flashR"],
 	"_flashG": ["Animations", "v", "_flashG"],
