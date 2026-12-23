@@ -1088,7 +1088,7 @@ const SPELL_CATALOGUE = {
     }},
 
   silence_seed:{ id:'silence_seed', tier:'primary', name:'Silence Seed', emoji:'🤫', element:'Nature', tags:['seed'],
-    desc:'Plant a Silence Seed on the target — germinates in 3 turns, silencing 4 random player spells (prioritizing active book). Cannot stack — each cast is independent. +1 spell per upgrade.', baseCooldown:3,
+    desc:'Plant a Silence Seed on the target — germinates in 3 turns, silencing the target for 1 turn: it can only use basic attacks. Cannot stack — each cast is independent. +1 turn per upgrade.', baseCooldown:3,
     execute(s){
       const surgeUsed = _plantSeed('enemy', 'silence', 1, 3, {incantLevel: this.incantationLevel||1});
       s.log('🤫 Silence Seed planted!','player');
@@ -1210,7 +1210,7 @@ const SPELL_CATALOGUE = {
     }},
 
   world_tree:{ id:'world_tree', tier:'legendary', name:'World Tree', emoji:'🌳', element:'Nature', tags:['seed'],
-    desc:'Plant all four Seed types on the target (×2 stacks each). Healing Seed goes on you.', baseCooldown:6,
+    desc:'Plant all four Seed types on the target (×2 stacks each). Armor Seed goes on you.', baseCooldown:6,
     execute(s){
       const e = combat.enemies[combat.activeEnemyIdx]; if(!e||!e.alive) return;
       const il = this.incantationLevel||1;
@@ -1470,7 +1470,6 @@ const SPELL_CATALOGUE = {
   wind_surge:{ id:'wind_surge', tier:'secondary', name:'Wind Surge', emoji:'🌊', element:'Air', priority:0,
     desc:'Deal damage to all enemies. Choose +1 or −1 — all spells queued after this one this turn gain that priority shift.', baseCooldown:2,
     pickPriority:[{ label:'+1 (faster)', value:1 }, { label:'−1 (slower)', value:-1 }],
-    undoOnQueue(){ combat._aoPriorityShift = 0; },
     execute(s){
       const dmg = Math.round(12 + _incantationBonus(this.incantationLevel||1, 3, 0.95));
       const alive = aliveEnemies();

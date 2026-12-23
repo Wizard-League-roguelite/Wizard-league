@@ -781,7 +781,11 @@ function showIncantationChoiceScreen(level) {
       log(`✦ Incantation: ${spell.emoji} ${spell.name} upgraded to level ${spell.incantationLevel}!`, 'win');
       _afterRewardChosen();
     };
-    cont.appendChild(btn);
+    const row = document.createElement('div');
+    row.className = 'spell-choice-row';
+    row.appendChild(btn);
+    row.appendChild(makeSpellInfoBtn(spell));
+    cont.appendChild(row);
   });
   _appendStatPad(cont, 3 - picks.length, _afterRewardChosen);
 
@@ -895,9 +899,12 @@ function showSpellChoiceScreen(level, tier='secondary', forElement=null){
         </div>`;
       // Wrapper provides the gradient border (padding trick)
       const wrapper=document.createElement('div');
+      wrapper.className='spell-choice-row';
       wrapper.style.cssText=`padding:3px;background:${cfg.borderGrad};border-radius:7px;${wrapperAnim}`;
       btn.style.background=cfg.cardBg;
       wrapper.appendChild(btn);
+      const rolledLevel=SPELL_RARITY[rarity] ? SPELL_RARITY[rarity].level : 1;
+      wrapper.appendChild(makeSpellInfoBtn({...opt, rarity, incantationLevel:rolledLevel}));
       cont.appendChild(wrapper);
     }
   });
@@ -910,6 +917,7 @@ function showSpellChoiceScreen(level, tier='secondary', forElement=null){
         background:linear-gradient(to right,transparent,rgba(255,255,255,.09),transparent);
         animation:incShimmer 3.5s linear infinite;"></div>`;
     const wrapper = document.createElement('div');
+    wrapper.className = 'spell-choice-row';
     wrapper.style.cssText = `padding:3px;background:${cfg.borderGrad};border-radius:7px;`;
     const btn = document.createElement('button');
     btn.className = 'prog-choice-btn spell-btn-el';
@@ -930,6 +938,7 @@ function showSpellChoiceScreen(level, tier='secondary', forElement=null){
         <div style="font-size:.62rem;color:${cfg.textColor};font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;">${cfg.label}</div>
       </div>`;
     wrapper.appendChild(btn);
+    wrapper.appendChild(makeSpellInfoBtn(duoSpell));
     cont.appendChild(wrapper);
   }
 

@@ -136,7 +136,8 @@ function _beRenderBrowse() {
     nonBuiltin.forEach(sp => {
       cont.appendChild(_beItemRow(
         `${sp.emoji} ${sp.name}`, sp.desc || '',
-        () => { _beMoveItem = { kind:'spell', id:sp.id, spellObj:sp, srcBookIdx:_beTab }; _beRender(); }
+        () => { _beMoveItem = { kind:'spell', id:sp.id, spellObj:sp, srcBookIdx:_beTab }; _beRender(); },
+        makeSpellInfoBtn(sp)
       ));
     });
   }
@@ -309,7 +310,7 @@ function _beEmpty(text) {
   return d;
 }
 
-function _beItemRow(name, desc, onMove) {
+function _beItemRow(name, desc, onMove, infoBtn) {
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;align-items:center;gap:.4rem;padding:.3rem .45rem;background:#0d0b09;border:1px solid #1a1512;border-radius:4px;margin-bottom:.2rem;';
 
@@ -330,6 +331,7 @@ function _beItemRow(name, desc, onMove) {
   btn.onclick = onMove;
 
   row.appendChild(info);
+  if (infoBtn) row.appendChild(infoBtn);
   row.appendChild(btn);
   return row;
 }

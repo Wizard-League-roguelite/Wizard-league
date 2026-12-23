@@ -369,7 +369,12 @@ func startRound():
 			actions = max(0, actions - penalty)
 			e.get("status").nextTurnActionPenalty = 0
 			UI.log_("🧊 " + JS.s(e.get("name")) + " frozen! −" + JS.s(penalty) + " action" + ("s" if penalty > 1 else "") + " this turn.", "status")
-		return buildEnemyQueueFor(i, actions)
+		var queue = buildEnemyQueueFor(i, actions)
+		# This turn is now planned without abilities, so it uses up one turn of Silence
+		e._silencedNow = (JS.or_(e.get("_silenced"), 0)) > 0
+		if JS.t(e.get("_silencedNow")):
+			e._silenced -= 1
+		return queue
 	State.combat.prebuiltEnemyQueues = JS.map(State.combat.get("enemies"), _fn4)
 	UI.renderEnemyCards()
 	renderQueue()
@@ -409,6 +414,8 @@ func queueAction(label = null, fn = null, opts = null):
 	if (JS.t(opts) and JS.t(opts.get("onQueue"))):
 		JS.callm(opts, "onQueue", [])
 	var snapTarget = State.combat.get("targetIdx")
+	var laterShift = JS.or_((opts.get("laterShift") if JS.t(opts) else opts), 0)
+	State.combat._queueSeq = (JS.or_(State.combat.get("_queueSeq"), 0)) + 1
 	State.combat.get("actionQueue").append({
 		"label": label,
 		"fn": fn,
@@ -423,7 +430,11 @@ func queueAction(label = null, fn = null, opts = null):
 		"spellObj": JS.or_((opts.get("spellObj") if JS.t(opts) else opts), null),
 		"hintFn": JS.or_((opts.get("hintFn") if JS.t(opts) else opts), null),
 		"priority": ((JS.or_((opts.get("priority") if JS.t(opts) else opts), 0)) + (JS.or_(State.combat.get("_aoPriorityShift"), 0))) + _airQueuePriorityBonus(),
+		"laterShift": laterShift,
+		"queueSeq": State.combat.get("_queueSeq"),
 	})
+	# Wind Surge: the shift starts with the next action queued, not this one
+	State.combat._aoPriorityShift = (JS.or_(State.combat.get("_aoPriorityShift"), 0)) + laterShift
 	renderQueue()
 	updateActionUI()
 	UI.renderSpellButtons()
@@ -449,6 +460,19 @@ func queuePlasmaAction(label = null, fn = null, chargeToReserve = null, spellId 
 	updateActionUI()
 	UI.renderSpellButtons()
 
+# Total shift from queued spells that change the priority of what follows (Wind Surge)
+func _queuedLaterShift():
+	return JS.reduce(JS.or_(State.combat.get("actionQueue"), []), func(sum = null, a = null): return sum + (JS.or_(a.get("laterShift"), 0)), 0)
+
+# Unqueueing such a spell takes its shift back from everything queued after it
+func _undoLaterShift(removed = null):
+	if (not JS.t(removed) or not JS.t(removed.get("laterShift"))):
+		return
+	State.combat._aoPriorityShift = (JS.or_(State.combat.get("_aoPriorityShift"), 0)) - removed.get("laterShift")
+	for a in JS.iter(State.combat.get("actionQueue")):
+		if (JS.or_(a.get("queueSeq"), 0)) > removed.get("queueSeq"):
+			a.priority = (JS.or_(a.get("priority"), 0)) - removed.get("laterShift")
+
 func removeFromQueue(idx = null):
 	if (not JS.t(State.combat.get("playerTurn")) or JS.t(State.combat.get("over"))):
 		return
@@ -457,6 +481,7 @@ func removeFromQueue(idx = null):
 		JS.callm(a, "undoCD", [])
 	if (JS.t(a) and JS.t(a.get("undoOnQueue"))):
 		JS.callm(a, "undoOnQueue", [])
+	_undoLaterShift(a)
 	# Refund reserved Plasma charge
 	if ((JS.t(a) and JS.t(a.get("isPlasma"))) and a.get("chargeReserved") > 0):
 		State.combat.plasmaChargeReserved = max(0, (JS.or_(State.combat.get("plasmaChargeReserved"), 0)) - a.get("chargeReserved"))
@@ -466,6 +491,7 @@ func removeFromQueue(idx = null):
 	if (JS.t(a) and JS.t(a.get("stormRushAction"))):
 		for i in range(len(State.combat.get("actionQueue")) - 1, 0 - 1, -1):
 			if JS.t(State.combat.get("actionQueue")[i].get("stormRushDependent")):
+				_undoLaterShift(State.combat.get("actionQueue")[i])
 				JS.splice(State.combat.get("actionQueue"), i, 1)
 	renderQueue()
 	updateActionUI()
@@ -910,8 +936,7 @@ func _liveAttackHint(idx = null, baseDmg = null, el = null):
 	# Enemy shock reduces their outgoing damage
 	var shockStacks = JS.or_(es.get("shockStacks"), 0)
 	if (shockStacks > 0 and dmg > 0):
-		var reduction = min(0.75, shockStacks * 0.03)
-		dmg = max(0, JS.round(dmg * (1 - reduction)))
+		dmg = max(0, JS.round(dmg * (1 - Helpers.shockReductionFor("enemy", shockStacks))))
 	# Player block absorbs
 	var block = JS.or_(ps.get("block"), 0)
 	var afterBlock = max(0, dmg - block)

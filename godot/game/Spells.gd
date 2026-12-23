@@ -881,7 +881,7 @@ func _boot():
 			"emoji": "🤫",
 			"element": "Nature",
 			"tags": ["seed"],
-			"desc": "Plant a Silence Seed on the target — germinates in 3 turns, silencing 4 random player spells (prioritizing active book). Cannot stack — each cast is independent. +1 spell per upgrade.",
+			"desc": "Plant a Silence Seed on the target — germinates in 3 turns, silencing the target for 1 turn: it can only use basic attacks. Cannot stack — each cast is independent. +1 turn per upgrade.",
 			"baseCooldown": 3,
 			"execute": SPELL_CATALOGUE__silence_seed__execute,
 		},
@@ -980,7 +980,7 @@ func _boot():
 			"emoji": "🌳",
 			"element": "Nature",
 			"tags": ["seed"],
-			"desc": "Plant all four Seed types on the target (×2 stacks each). Healing Seed goes on you.",
+			"desc": "Plant all four Seed types on the target (×2 stacks each). Armor Seed goes on you.",
 			"baseCooldown": 6,
 			"execute": SPELL_CATALOGUE__world_tree__execute,
 		},
@@ -1218,7 +1218,6 @@ func _boot():
 			"desc": "Deal damage to all enemies. Choose +1 or −1 — all spells queued after this one this turn gain that priority shift.",
 			"baseCooldown": 2,
 			"pickPriority": [{"label": "+1 (faster)", "value": 1}, {"label": "−1 (slower)", "value": -1}],
-			"undoOnQueue": SPELL_CATALOGUE__wind_surge__undoOnQueue,
 			"execute": SPELL_CATALOGUE__wind_surge__execute,
 		},
 		"break_momentum": {
@@ -2899,9 +2898,6 @@ func SPELL_CATALOGUE__slipcut__execute(s = null):
 	JS.callm(s, "hit", [{"baseDamage": dmg, "effects": [], "abilityElement": "Air"}])
 	JS.callm(s, "log", ["🌬️ Slipcut! " + JS.s(dmg) + " dmg" + bonusNote, "player"])
 	UI.renderStatusTags()
-
-func SPELL_CATALOGUE__wind_surge__undoOnQueue():
-	State.combat._aoPriorityShift = 0
 
 func SPELL_CATALOGUE__wind_surge__execute(s = null):
 	var this = JS._this

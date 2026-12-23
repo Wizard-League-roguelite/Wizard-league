@@ -108,10 +108,12 @@ function renderEnemyCards(){
     const s = e.status;
     if(s.burnStacks>0)       { const v=Math.round(s.burnStacks); row.appendChild(tag(`🔥${v}`,'tag-burn',`Burn ×${v} — deals ${v} dmg/turn`)); }
     if(s.stunned>0)          row.appendChild(tag(`❄${s.stunned}t`,'tag-stun',`Stunned — skips ${s.stunned} turn(s)`));
+    const silencedTurns = (e._silenced||0) + (e._silencedNow ? 1 : 0); // counts the turn in progress
+    if(silencedTurns>0)      row.appendChild(tag(`🤫${silencedTurns}t`,'tag-stun',`Silenced — no abilities for ${silencedTurns} turn(s)`));
     if(s.rootStacks>0)       { const v=Math.round(s.rootStacks); row.appendChild(tag(`🌿${v}`,'tag-root',`Root ×${v} — takes +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.overgrowthStacks>0) { const v=Math.round(s.overgrowthStacks); row.appendChild(tag(`🌿G${v}`,'tag-root',`Overgrowth ×${v} — +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.foamStacks>0)       { const v=Math.floor(s.foamStacks); row.appendChild(tag(`🫧${v}`,'tag-block',`Foam ×${v} — -${Math.floor(v*1.5)} Defense (less Armor gained; at negative Defense, enemy hits deal bonus damage)`)); }
-    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); row.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces outgoing damage by ${v*5}%`)); }
+    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); row.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces outgoing damage by ${Math.round(shockReductionFor('enemy', s.shockStacks)*100)}%`)); }
     if(s.block>0)            { const v=Math.round(s.block); row.appendChild(tag(`🛡${v}`,'tag-block',`Armor ${v} — absorbs ${v} damage`)); }
     if(s.phaseTurns>0)       row.appendChild(tag(`🔮`,'tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); row.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/Armor`)); }
@@ -183,7 +185,7 @@ function renderStatusTags(){
     if(s.rootStacks>0)       { const v=Math.round(s.rootStacks); pr.appendChild(tag(`🌿${v}`,'tag-root',`Root ×${v} — you take +${v*ROOT_POWER_PER_STACK} bonus damage from attacks`)); }
     if(s.overgrowthStacks>0) { const v=Math.round(s.overgrowthStacks); pr.appendChild(tag(`🌿G${v}`,'tag-root',`Overgrowth ×${v} — enhanced root, +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.foamStacks>0)       { const v=Math.floor(s.foamStacks); pr.appendChild(tag(`🫧${v}`,'tag-block',`Foam ×${v} — -${Math.floor(v*1.5)} Defense (less Armor gained; at negative Defense, enemy hits deal bonus damage)`)); }
-    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); pr.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces your outgoing damage by ${v*5}%`)); }
+    if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); pr.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces your outgoing damage by ${Math.round(shockReductionFor('player', s.shockStacks)*100)}%`)); }
     if(s.block>0)            { const v=Math.round(s.block); pr.appendChild(tag(`🛡${v}`,'tag-block',`Armor ${v} — absorbs ${v} incoming damage`)); }
     if(s.phaseTurns>0)       pr.appendChild(tag('🔮','tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); pr.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/EFX/Armor; at 10 stacks: Frozen (stunned)`)); }
@@ -352,6 +354,25 @@ function doBasicAttack(ctx){
   if(playerElement==='Air') { addMomentumStacks(Math.round(_ib(1, 1, 1.00))); }
 }
 
+// Effect lines for the ℹ panel on the Basic Attack card. Mirrors doBasicAttack above.
+function _basicAttackEffectLines(basicLevel) {
+  const active = basicLevel > 0;
+  const elemDmgBonus = active ? (10 + _incantationBonus(basicLevel, 3, 0.95)) : 0;
+  const dmg = Math.round((BASE_DMG + (combat.tempDmgBonus||0) + (player.basicDmgFlat||0) + elemDmgBonus) * (player.basicDmgMult||1.0));
+  const lines = [['damage', `${dmg} damage.`]];
+  if (!active) return lines;
+  const small = _fxNum(basicLevel, 1, 0.5, 0.90);
+  if (playerElement==='Fire')      lines.push(['burn', `Applies ${_fxNum(basicLevel, 2, 1, 0.90)} Burn.`]);
+  if (playerElement==='Water')     lines.push(['foam', `Applies ${small} Foam.`]);
+  if (playerElement==='Ice')       lines.push(['frost', `Applies ${_fxDec(basicLevel, 1, 0.5, 0.90, 1)} Frost.`]);
+  if (playerElement==='Earth')     lines.push(['stone', `Gives you ${small} Stone.`]);
+  if (playerElement==='Nature')    lines.push(['root', `Applies ${small} Root.`]);
+  if (playerElement==='Lightning') lines.push(['shock', `Applies ${small} Shock.`]);
+  if (playerElement==='Plasma')    lines.push(['charge', `Gives you ${_fxNum(basicLevel, 2, 1, 1.00)} Charge.`]);
+  if (playerElement==='Air')       lines.push(['momentum', `Gives you ${_fxNum(basicLevel, 1, 1, 1.00)} Momentum.`]);
+  return lines;
+}
+
 // ── Spell damage preview for tooltips ────────────────────────────────────────
 function _spellDmgPreview(spell) {
   if (!spell || !spell.execute) return '';
@@ -485,7 +506,7 @@ let _showingItemHand = false;
 // Reset on new battle so first draw animates all cards
 function resetDeckHandTracking() { _prevHandSpellIds = new Set(); _showingItemHand = false; }
 
-function _showAirPriorityPopup(choices, onChoose){
+function _showAirPriorityPopup(choices, onChoose, titleText){
   let overlay = document.getElementById('air-priority-popup');
   if(overlay) overlay.remove();
   overlay = document.createElement('div');
@@ -494,7 +515,7 @@ function _showAirPriorityPopup(choices, onChoose){
   const box = document.createElement('div');
   box.style.cssText = 'background:#1a1a2e;border:1px solid #4a4a6a;border-radius:8px;padding:18px 22px;display:flex;flex-direction:column;gap:10px;min-width:180px;';
   const title = document.createElement('div');
-  title.textContent = 'Choose priority shift';
+  title.textContent = titleText || 'Choose priority shift';
   title.style.cssText = 'color:#aaa;font-size:.85rem;text-align:center;margin-bottom:2px;';
   box.appendChild(title);
   choices.forEach(ch => {
@@ -922,27 +943,26 @@ function renderSpellButtons(){
         _showAirPriorityPopup(spell.pickPriority, (chosen)=>{
           if(spell.instantUse){
             // Instant-use: don't queue, just set the shift and consume PP
-            combat._aoPriorityShift = chosen;
+            combat._aoPriorityShift = chosen + _queuedLaterShift();
             if((spell.currentPP||0) > 0) spell.currentPP--;
             log(`${spell.emoji} ${spell.name}! Subsequent spells: ${chosen>0?'+':''}${chosen} priority.`, 'player');
             renderSpellButtons(); updateActionUI();
             return;
           }
-          // Normal queued spell — set shift then queue
-          combat._aoPriorityShift = chosen;
-          _doQueueSpell();
-        });
+          // Normal queued spell — the shift applies to whatever is queued after it
+          _doQueueSpell(null, chosen);
+        }, 'Priority for spells after this one');
         return;
       }
       _doQueueSpell();
 
-      function _doQueueSpell(extraPriority){
+      function _doQueueSpell(extraPriority, laterShift){
         // Pressure Launch: show +1/-1 choice when 10+ Momentum (runs popup then re-calls with chosen value)
         if(extraPriority == null && hasPassive('air_pressure_launch') && playerElement==='Air' &&
            (status.player.momentumStacks||0) >= 10){
           _showAirPriorityPopup([{label:'+1 (fast)', value:1},{label:'−1 (slow)', value:-1}], (chosen)=>{
-            _doQueueSpell(chosen);
-          });
+            _doQueueSpell(chosen, laterShift);
+          }, 'Priority for this spell');
           return;
         }
         const snapTgt=combat.targetIdx;
@@ -956,6 +976,7 @@ function renderSpellButtons(){
           bookCatalogueId: (activeBook() && activeBook().catalogueId) ? activeBook().catalogueId : null,
           spellObj: spell,
           priority: (spell.priority || 0) + (extraPriority || 0),
+          laterShift: laterShift || 0,
           hintFn: ()=>{
             if(player._mistBlindDamage) return '';
             const preview = _spellDmgPreview(_sSpellRef);
@@ -1020,11 +1041,14 @@ function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
     `<div class="card-art">${_iconHTML}</div>` +
     `<div class="card-name">${spell.name}</div>` +
     `<div class="card-hint">${(hintText||'').replace(/ · /g,'<br>')}</div>`;
+  const infoBtn = makeSpellInfoBtn(spell);
+  card.appendChild(infoBtn);
   if(!isQueued && clickFn) {
     card.onclick = clickFn;
     // Hold-to-info tooltip
     let _holdTimer = null;
     card.addEventListener('pointerdown', e => {
+      if(infoBtn.contains(e.target)) return;
       _holdTimer = setTimeout(() => {
         _showSpellTooltip(spell, hintText, card);
       }, 420);
@@ -1034,6 +1058,73 @@ function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
   }
   return card;
 }
+
+// ── SPELL INFO: ℹ button + panel explaining each of a spell's effects ─────────
+// Returns a button that opens the panel without triggering the card it sits on.
+function makeSpellInfoBtn(spell) {
+  const btn = document.createElement('button');
+  btn.className = 'spell-info-btn';
+  btn.type = 'button';
+  btn.setAttribute('aria-label', 'What ' + spell.name + ' does');
+  btn.innerHTML = '<span class="spell-info-dot">i</span>';
+  btn.onclick = e => {
+    e.stopPropagation();
+    showSpellInfo(spell);
+  };
+  return btn;
+}
+
+function showSpellInfo(spell) {
+  closeSpellInfo();
+  _hideSpellTooltip();
+  const rarityInfo = (typeof SPELL_RARITY !== 'undefined' && spell.rarity) ? SPELL_RARITY[spell.rarity] : null;
+  const elemColor = _ELEM_CARD_COLORS[primaryElement(spell.element)] || _ELEM_CARD_COLORS.Neutral;
+  const rarityHTML = rarityInfo
+    ? `<span style="color:${rarityInfo.color || '#8a6a30'};">${rarityInfo.label}</span>` : '';
+  const cdHTML = spell.baseCooldown > 0
+    ? `<span>Cooldown ${spell.baseCooldown}</span>` : '<span>No cooldown</span>';
+
+  const rows = spellEffectLines(spell).map(line => {
+    const fx = SPELL_EFFECT_GLOSSARY[line[0]];
+    return `<div class="si-effect">` +
+        `<div class="si-effect-icon">${fx.icon}</div>` +
+        `<div class="si-effect-body">` +
+          `<div class="si-effect-name">${fx.name}</div>` +
+          `<div class="si-effect-line">${line[1]}</div>` +
+          (fx.text ? `<div class="si-effect-text">${fx.text}</div>` : '') +
+        `</div>` +
+      `</div>`;
+  }).join('');
+
+  const overlay = document.createElement('div');
+  overlay.id = 'spell-info-overlay';
+  overlay.innerHTML =
+    `<div class="si-panel" role="dialog" aria-label="${spell.name}">` +
+      `<div class="si-header">` +
+        `<div class="si-icon">${spellIconSVG(spell, 44)}</div>` +
+        `<div class="si-title">` +
+          `<div class="si-name">${spell.name}</div>` +
+          `<div class="si-badges"><span style="color:${elemColor};">${spell.element || 'Neutral'}</span>${rarityHTML}${cdHTML}</div>` +
+        `</div>` +
+        `<button class="si-close" type="button" aria-label="Close">✕</button>` +
+      `</div>` +
+      `<div class="si-scroll">` +
+        (spell.desc ? `<div class="si-desc">${spell.desc}</div>` : '') +
+        rows +
+        (rows ? `<div class="si-foot">These are base numbers. Your stats and passives can change them.</div>` : '') +
+      `</div>` +
+    `</div>`;
+  overlay.onclick = e => { e.stopPropagation(); if (e.target === overlay) closeSpellInfo(); };
+  overlay.querySelector('.si-close').onclick = e => { e.stopPropagation(); closeSpellInfo(); };
+  document.body.appendChild(overlay);
+}
+
+function closeSpellInfo() {
+  const overlay = document.getElementById('spell-info-overlay');
+  if (overlay) overlay.remove();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSpellInfo(); });
 
 function _showSpellTooltip(spell, hintText, cardEl) {
   const tip = document.getElementById('spell-tooltip');
@@ -1145,7 +1236,8 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
       const _basicIconIds = {Fire:'ignite',Water:'tidal_surge',Ice:'frost_bolt',Lightning:'zap',Earth:'seismic_wave',Nature:'vine_strike',Plasma:'plasma_lance',Air:'twin_strike'};
       const _fakeSpell = {id: _basicIconIds[playerElement]||'power_strike', emoji: basicIcon, name: basicName, element: playerElement,
         baseCooldown: adjustedCooldownFor('player',1)||1,
-        currentPP: spell.currentPP, maxPP: spell.maxPP};
+        currentPP: spell.currentPP, maxPP: spell.maxPP,
+        effectLines: _basicAttackEffectLines(basicLevel)};
       const card = _makeSpellCard(
         _fakeSpell,
         () => {
@@ -1176,7 +1268,8 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
       if(armorQueued) { deckCount++; return; }
       const armorOutOfPP = (spell.currentPP !== undefined) && spell.currentPP <= 0;
       const _fakeArmor = {id:'_armor', emoji:'🛡', name:'Armor', element:'Neutral',
-        baseCooldown: 0, currentPP: spell.currentPP, maxPP: spell.maxPP};
+        baseCooldown: 0, currentPP: spell.currentPP, maxPP: spell.maxPP,
+        effectLines: [['armor', `Gives you ${armAmt} Armor: 10 plus your Defense.`]]};
       const card = _makeSpellCard(
         _fakeArmor,
         () => {
@@ -1233,30 +1326,35 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
         if(spell.pickPriority){
           _showAirPriorityPopup(spell.pickPriority, (chosen)=>{
             if(spell.instantUse){
-              combat._aoPriorityShift = chosen;
+              combat._aoPriorityShift = chosen + _queuedLaterShift();
               if((spell.currentPP||0) > 0) spell.currentPP--;
               log(`${spell.emoji} ${spell.name}! Subsequent spells: ${chosen>0?'+':''}${chosen} priority.`, 'player');
               renderSpellButtons(); updateActionUI();
               return;
             }
-            _doCardQueueSpell(chosen);
-          });
+            _askOwnPriority(chosen);
+          }, 'Priority for spells after this one');
           return;
         }
-        if(hasPassive('air_pressure_launch') && playerElement==='Air' &&
-           (status.player.momentumStacks||0) >= 10){
-          _showAirPriorityPopup([{label:'+1 (fast)', value:1},{label:'−1 (slow)', value:-1}], (chosen)=>{
-            _doCardQueueSpell(chosen);
-          });
-          return;
+        _askOwnPriority(0);
+        // Pressure Launch: at 10+ Momentum, choose this spell's own priority too
+        function _askOwnPriority(laterShift){
+          if(hasPassive('air_pressure_launch') && playerElement==='Air' &&
+             (status.player.momentumStacks||0) >= 10){
+            _showAirPriorityPopup([{label:'+1 (fast)', value:1},{label:'−1 (slow)', value:-1}], (chosen)=>{
+              _doCardQueueSpell(chosen, laterShift);
+            }, 'Priority for this spell');
+            return;
+          }
+          _doCardQueueSpell(0, laterShift);
         }
-        _doCardQueueSpell(0);
-        function _doCardQueueSpell(extraPri){
+        function _doCardQueueSpell(extraPri, laterShift){
         const opts = {isFree, stormRushDependent: isStormRushDependent,
           isSpellAction: true,
           bookCatalogueId: (activeBook() && activeBook().catalogueId) ? activeBook().catalogueId : null,
           spellObj: spell,
           priority: (spell.priority || 0) + (extraPri || 0),
+          laterShift: laterShift || 0,
         };
         if(spell.onQueue) opts.onQueue = () => spell.onQueue();
         if(spell.undoOnQueue) opts.undoOnQueue = () => spell.undoOnQueue();

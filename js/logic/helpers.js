@@ -152,8 +152,8 @@ function enemyPower(){ return enemyScaledStat(); }
 function burnDmgPerStack(side, sourceEFX){
   const legendary = (side==='player' && hasPassive('fire_roaring_heat')) ||
                     (side==='enemy'   && enemyHasPassive('fire_roaring_heat'));
-  // _talentBurnDmg: flat bonus burn damage/stack when enemy is burning (player applied it)
-  const talentBonus = (side === 'enemy') ? (player._talentBurnDmg || 0) : 0;
+  // _talentBurnDmg: flat bonus burn damage/stack on burns the player applied (side = who applied it)
+  const talentBonus = (side === 'player') ? (player._talentBurnDmg || 0) : 0;
   const base = legendary ? 1.5 : 1.0;
   return base + (sourceEFX || 0) / 100 + talentBonus;
 }
@@ -229,6 +229,17 @@ function isEarthFissure(attackerSide, pkg){
     (attackerSide==='player' && hasPassive('earth_fissure')) ||
     (attackerSide==='enemy'  && enemyHasPassive('earth_fissure'))
   );
+}
+
+// ── Shock ─────────────────────────────────────────────────────────────────────
+// Fraction taken off the shocked side's outgoing damage: 3% per stack, +1% per 10 EFX
+// of whoever applied it, +2% if they have Conduction. Capped at 75%.
+function shockReductionFor(shockedSide, stacks){
+  const casterSide = shockedSide==='player' ? 'enemy' : 'player';
+  const hasConduction = casterSide==='player' ? hasPassive('lightning_conduction')
+                                              : enemyHasPassive('lightning_conduction');
+  const pctPerStack = (3 + effectPowerFor(casterSide) / 10) / 100 + (hasConduction ? 0.02 : 0);
+  return clamp(stacks * pctPerStack, 0, 0.75);
 }
 
 // ── Dodge / Phase ─────────────────────────────────────────────────────────────
