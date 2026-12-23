@@ -104,7 +104,7 @@ func sandboxOpenEnemyPicker():
 	gymsDiv.style.cssText = sectionStyle
 	var gymsHead = document.createElement("div")
 	gymsHead.style.cssText = headStyle
-	gymsHead.textContent = "Gym Bosses"
+	gymsHead.textContent = "Badge Trials"
 	gymsDiv.appendChild(gymsHead)
 	var gymsGrid = document.createElement("div")
 	gymsGrid.style.cssText = gridStyle

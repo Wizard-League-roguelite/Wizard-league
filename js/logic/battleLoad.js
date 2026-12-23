@@ -169,7 +169,7 @@ function loadBattle(enc){
   if((player._talentBurnStart||0) > 0) combat.enemies.forEach(e=>{ if(e.alive) e.status.burnStacks=(e.status.burnStacks||0)+player._talentBurnStart; });
   if((player._talentFoamStart||0) > 0) combat.enemies.forEach(e=>{ if(e.alive) e.status.foamStacks=(e.status.foamStacks||0)+player._talentFoamStart; });
 
-  const label=enc.isGym?`⚔ Gym ${currentGymIdx+1} — ${enc.name} ⚔`
+  const label=enc.isGym?`⚔ Trial ${currentGymIdx+1} — ${enc.name} ⚔`
     :enc.isPack?`⚔ Pack Encounter ⚔`:`⚔ Battle ${battleNumber} ⚔`;
   document.getElementById("combat-round-label").textContent=label.replace(/⚔/g,'').trim();
   combat._title=label.replace(/⚔/g,'').trim();
@@ -221,7 +221,7 @@ function loadBattle(enc){
     renderSpellButtons(); renderCombatInventory(); renderStatusTags(); updateActionUI(); }, 0);
 
   if(enc.isGym){
-    log(`🏛 Gym ${currentGymIdx+1} — ${enc.name} steps forward!`,"system");
+    log(`🏛 Badge Trial ${currentGymIdx+1} — ${enc.name} steps forward!`,"system");
     if(enc.signature) log(enc.signature,"system");
     log(`✦ You enter fully healed. (${maxHPFor('player')}/${maxHPFor('player')})`,"heal");
   } else if(enc.isPack){

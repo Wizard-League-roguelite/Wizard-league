@@ -216,7 +216,7 @@ func drawMapProgress():
 	html += "<span class=\"mp-gym\">" + MapCanvas._nodeIcon("crown", (gym.get("color") if JS.t(gym) else "#e8c060"), 18) + "</span>"
 	el.innerHTML = html
 	var left = MapCanvas.ZN_TIERS - tier
-	el.title = JS.s(left) + " " + ("stop" if left == 1 else "stops") + " to the gym leader"
+	el.title = JS.s(left) + " " + ("stop" if left == 1 else "stops") + " to the Badge Trial"
 
 # ── The card for a stop ───────────────────────────────────────────────────────
 func _znNodeInfo(node = null):
@@ -224,8 +224,8 @@ func _znNodeInfo(node = null):
 	match node.type:
 		"gym":
 			return {
-				"kind": "Gym leader",
-				"title": (gym.get("name") if JS.t(gym) else "Gym leader"),
+				"kind": "Badge Trial",
+				"title": (gym.get("name") if JS.t(gym) else "Badge Trial"),
 				"text": (JS.or_((JS.or_(Encounters.gymBuildFor(gym), gym)).get("signature"), "") if JS.t(gym) else ""),
 				"go": "Challenge",
 			}

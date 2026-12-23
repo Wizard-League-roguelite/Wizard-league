@@ -35,7 +35,7 @@ function startRivalBattle() {
 function showGymIntro(forced){
   const gym=currentGymDef(); if(!gym) return;
   const bHP=gymBossDisplayHP();
-  document.getElementById("gym-title").textContent=`🏛 Gym ${currentGymIdx+1} — ${gym.name}`;
+  document.getElementById("gym-title").textContent=`🏛 Badge Trial ${currentGymIdx+1} — ${gym.name}`;
   document.getElementById("gym-boss-hp-display").textContent=bHP;
   const build=gymBuildFor(gym);
   document.getElementById("gym-boss-dmg-display").textContent=`${gymBossDisplayDmg()} → ${Math.round(gymBossDisplayDmg()*gym.phase2Dmg/gym.baseDmg)} (phase 2)`;

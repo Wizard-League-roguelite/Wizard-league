@@ -34,7 +34,7 @@ func _boot():
 	_currentRewardPool = []
 	# ── POST-BATTLE LOOT SCREEN ──────────────────────────────────────────────────
 	_PBL_REWARD_CFG = {
-		"gym": {"emoji": "🏆", "label": "Gym Reward", "color": "#d4a0ff"},
+		"gym": {"emoji": "🏆", "label": "Trial Reward", "color": "#d4a0ff"},
 		"rival": {"emoji": "🧢", "label": "Rival Reward", "color": "#9a6aee"},
 		"primary_spell": {"emoji": "✦", "label": "Starting Spell", "color": "#c080ff"},
 		"spell": {"emoji": "📜", "label": "Spell Reward", "color": "#a080ff"},
@@ -182,7 +182,7 @@ func grantRandomLegendary():
 			passivePool.append({"type": "passive", "def": p})
 	var combined = JS.arr(spellPool) + JS.arr(passivePool)
 	if not JS.t(len(combined)):
-		UI.log_("✦ Gym reward: nothing new to grant (all legendaries owned).", "win")
+		UI.log_("✦ Badge Trial reward: nothing new to grant (all legendaries owned).", "win")
 		return
 	var pick = JS.idx(combined, floori(JS.random() * len(combined)))
 	if pick.get("type") == "spell":
@@ -386,7 +386,7 @@ func showBattleRewardScreen(isGym = null, isSpellBattle = null, isRival = null):
 	var sub = document.getElementById("br-sub")
 	var rewardType = ("gym" if JS.t(isGym) else ("rival" if JS.t(isRival) else (State.combat.get("_chosenRewardType") if JS.t(State.combat.get("_chosenRewardType")) else getZoneRewardType(State.zoneBattleCount, State.currentGymIdx))))
 	if JS.t(badge):
-		badge.textContent = ("Gym Clear" if JS.t(isGym) else ("Rival Defeated" if JS.t(isRival) else "Battle " + JS.s(State.battleNumber)))
+		badge.textContent = ("Badge Trial Won" if JS.t(isGym) else ("Rival Defeated" if JS.t(isRival) else "Battle " + JS.s(State.battleNumber)))
 	if rewardType == "gym":
 		_doGymRewardFlow()
 		return
@@ -1191,7 +1191,7 @@ func _applyPickupChoice(passiveId = null, value = null):
 func showPassiveChoiceScreen(level = null, forElement = null):
 	if forElement == null:
 		forElement = null
-	var badgeText = ("Rival Defeated" if JS.eq(level, "rival") else ("Gym Clear — New Passive" if JS.eq(level, "gym") else "Level " + JS.s(level) + " — New Passive"))
+	var badgeText = ("Rival Defeated" if JS.eq(level, "rival") else ("Badge Trial Won — New Passive" if JS.eq(level, "gym") else "Level " + JS.s(level) + " — New Passive"))
 	document.getElementById("pc-level-badge").textContent = badgeText
 	var c = document.getElementById("pc-choices")
 	c.innerHTML = ""

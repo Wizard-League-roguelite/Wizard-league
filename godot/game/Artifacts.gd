@@ -43,7 +43,7 @@ func onGymDefeated(gymIdx = null):
 	if (gymIdx + 1) > prevGymsBeaten:
 		meta.phos = (JS.or_(meta.get("phos"), 0)) + 10
 		meta.phosTotal = (JS.or_(meta.get("phosTotal"), 0)) + 10
-		UI.log_("✦ First gym clear! +10 Phos", "win")
+		UI.log_("✦ First Badge Trial won! +10 Phos", "win")
 	saveMeta()
 	return Staffs.onLeaderBeaten(Encounters.currentGymDef(), prevGymsBeaten)
 

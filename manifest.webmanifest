@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Wizard's League",
   "short_name": "Wizard's League",
-  "description": "A roguelite wizard battle RPG. Build a deck, beat eight elemental gyms.",
+  "description": "A roguelite wizard battle RPG. Build a deck, win the elemental Badge Trials.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

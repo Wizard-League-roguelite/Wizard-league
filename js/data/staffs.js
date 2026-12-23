@@ -125,7 +125,7 @@ function isComponentOpen(i) {
   return (staffMeta().gymsBeaten || 0) >= (i === 3 ? 1 : 2);
 }
 function componentOpensText(i) {
-  return i === 3 ? 'Opens the first time you beat a gym leader' : 'Opens the first time you beat two leaders in one run';
+  return i === 3 ? 'Opens the first time you win a Badge Trial' : 'Opens the first time you beat two leaders in one run';
 }
 
 // The saved parts on a staff. A staff that has never been built is filled with your best parts.

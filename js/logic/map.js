@@ -672,7 +672,7 @@ function renderRunInfo(target){
   // ── Battle info
   section('Run Progress',
     row('Battle #', battleNumber) +
-    row('Gym defeated', gymDefeated ? 'Yes ✦' : 'Not yet')
+    row('All Badge Trials won', gymDefeated ? 'Yes ✦' : 'Not yet')
   );
 
 }

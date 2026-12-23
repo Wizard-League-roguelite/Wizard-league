@@ -317,7 +317,8 @@ function gymBossDisplayHP(){
   const _bnFlat = battleNumber > 3 ? (battleNumber - 3) * 13 : 0;
   const _bnBase = battleNumber > 3 ? 1.20 : 1.0;
   const _bnMult = _bnBase + (_bnRaw > 0 ? _bnRaw * 0.09 + Math.pow(_bnRaw / 12, 2) : 0);
-  return Math.round((zoneHP * _bnMult + _bnFlat) * 0.77 * enemyHPMult({ name:g.name, isGym:true }));
+  const _lateBoost = battleNumber >= 39 ? 1.3 : 1.0;
+  return Math.round((zoneHP * _bnMult + _bnFlat) * (player._mistEnemyHPMult || 1.0) * enemyHPMult({ name:g.name, isGym:true }) * 0.77 * _lateBoost * 1.1);
 }
 // Actual in-battle phase-1 dmg (zone scaled + 0.80 mult - 5 flat)
 function gymBossDisplayDmg(){

@@ -201,7 +201,7 @@ func buildMapNodes(encounters = null, specials = null, canvasW = null, canvasH =
 			"enc": sp.get("enc"),
 			"color": "#c8a060",
 			"sprites": [],
-			"label": "Gym",
+			"label": "Trial",
 			"pathBias": "right",
 		})
 	for sp in JS.iter(midSpecials):

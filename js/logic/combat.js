@@ -1232,10 +1232,10 @@ function endBattle(won){
       player.hp = maxHPFor('player');
       restoreAllPP();
       updateHPBars(); updateStatsUI();
-      log('✦ Gym cleared — full HP and PP restored!', 'win');
+      log('✦ Badge Trial won — full HP and PP restored!', 'win');
       const beatenGym = currentGymDef();
       const gymIdx = currentGymIdx;
-      if(beatenGym) log('🏆 Gym '+(currentGymIdx+1)+' — '+beatenGym.name+' defeated!','win');
+      if(beatenGym) log('🏆 Badge Trial '+(currentGymIdx+1)+' — '+beatenGym.name+' defeated!','win');
       staffLoot.news = onGymDefeated(gymIdx);
       const _beatenGymIdx = currentGymIdx; // capture before advancing
 

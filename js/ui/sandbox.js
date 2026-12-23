@@ -94,7 +94,7 @@ function sandboxOpenEnemyPicker(){
   gymsDiv.style.cssText = sectionStyle;
   const gymsHead = document.createElement('div');
   gymsHead.style.cssText = headStyle;
-  gymsHead.textContent = 'Gym Bosses';
+  gymsHead.textContent = 'Badge Trials';
   gymsDiv.appendChild(gymsHead);
   const gymsGrid = document.createElement('div');
   gymsGrid.style.cssText = gridStyle;

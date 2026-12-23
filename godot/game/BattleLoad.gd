@@ -205,7 +205,7 @@ func loadBattle(enc = null):
 		for e in JS.iter(State.combat.get("enemies")):
 			if JS.t(e.get("alive")):
 				e.get("status").foamStacks = (JS.or_(e.get("status").get("foamStacks"), 0)) + State.player.get("_talentFoamStart")
-	var label = ("⚔ Gym " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(enc.get("name")) + " ⚔" if JS.t(enc.get("isGym")) else ("⚔ Pack Encounter ⚔" if JS.t(enc.get("isPack")) else "⚔ Battle " + JS.s(State.battleNumber) + " ⚔"))
+	var label = ("⚔ Trial " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(enc.get("name")) + " ⚔" if JS.t(enc.get("isGym")) else ("⚔ Pack Encounter ⚔" if JS.t(enc.get("isPack")) else "⚔ Battle " + JS.s(State.battleNumber) + " ⚔"))
 	document.getElementById("combat-round-label").textContent = JS.replace(label, JS.re("⚔", "g"), "").strip_edges()
 	State.combat._title = JS.replace(label, JS.re("⚔", "g"), "").strip_edges()
 	BattleHud.drawHudPortrait()
@@ -266,7 +266,7 @@ func loadBattle(enc = null):
 		Combat.updateActionUI()
 	JS.setTimeout(_fn2, 0)
 	if JS.t(enc.get("isGym")):
-		UI.log_("🏛 Gym " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(enc.get("name")) + " steps forward!", "system")
+		UI.log_("🏛 Badge Trial " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(enc.get("name")) + " steps forward!", "system")
 		if JS.t(enc.get("signature")):
 			UI.log_(enc.get("signature"), "system")
 		UI.log_("✦ You enter fully healed. (" + JS.s(Helpers.maxHPFor("player")) + "/" + JS.s(Helpers.maxHPFor("player")) + ")", "heal")

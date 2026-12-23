@@ -313,7 +313,8 @@ func gymBossDisplayHP():
 	var _bnFlat = ((State.battleNumber - 3) * 13 if State.battleNumber > 3 else 0)
 	var _bnBase = (1.2 if State.battleNumber > 3 else 1.0)
 	var _bnMult = _bnBase + ((_bnRaw * 0.09) + pow(_bnRaw / 12.0, 2) if _bnRaw > 0 else 0)
-	return JS.round((((zoneHP * _bnMult) + _bnFlat) * 0.77) * Staffs.enemyHPMult({"name": g.get("name"), "isGym": true}))
+	var _lateBoost = (1.3 if State.battleNumber >= 39 else 1.0)
+	return JS.round(((((((zoneHP * _bnMult) + _bnFlat) * (JS.or_(State.player.get("_mistEnemyHPMult"), 1.0))) * Staffs.enemyHPMult({"name": g.get("name"), "isGym": true})) * 0.77) * _lateBoost) * 1.1)
 
 # Actual in-battle phase-1 dmg (zone scaled + 0.80 mult - 5 flat)
 func gymBossDisplayDmg():

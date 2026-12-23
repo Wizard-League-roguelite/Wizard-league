@@ -47,7 +47,7 @@ func showGymIntro(forced = null):
 	if not JS.t(gym):
 		return
 	var bHP = Helpers.gymBossDisplayHP()
-	document.getElementById("gym-title").textContent = "🏛 Gym " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(gym.get("name"))
+	document.getElementById("gym-title").textContent = "🏛 Badge Trial " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(gym.get("name"))
 	document.getElementById("gym-boss-hp-display").textContent = bHP
 	var build = Encounters.gymBuildFor(gym)
 	document.getElementById("gym-boss-dmg-display").textContent = JS.s(Helpers.gymBossDisplayDmg()) + " → " + JS.s(JS.round((Helpers.gymBossDisplayDmg() * gym.get("phase2Dmg")) / float(gym.get("baseDmg")))) + " (phase 2)"

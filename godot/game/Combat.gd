@@ -1321,11 +1321,11 @@ func endBattle(won = null):
 			BattleLoad.restoreAllPP()
 			UI.updateHPBars()
 			UI.updateStatsUI()
-			UI.log_("✦ Gym cleared — full HP and PP restored!", "win")
+			UI.log_("✦ Badge Trial won — full HP and PP restored!", "win")
 			var beatenGym = Encounters.currentGymDef()
 			var gymIdx = State.currentGymIdx
 			if JS.t(beatenGym):
-				UI.log_("🏆 Gym " + JS.s(JS.add(State.currentGymIdx, 1)) + " — " + JS.s(beatenGym.get("name")) + " defeated!", "win")
+				UI.log_("🏆 Badge Trial " + JS.s(JS.add(State.currentGymIdx, 1)) + " — " + JS.s(beatenGym.get("name")) + " defeated!", "win")
 			staffLoot.news = Artifacts.onGymDefeated(gymIdx)
 			var _beatenGymIdx = State.currentGymIdx
 			# capture before advancing

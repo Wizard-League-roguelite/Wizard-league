@@ -1,6 +1,6 @@
 # Wizard's League
 
-**A roguelite wizard battle RPG — fight your way through 8 elemental gyms and prove you're the greatest spellcaster alive.**
+**A roguelite wizard battle RPG — fight your way through the elemental Badge Trials and prove you're the greatest spellcaster alive.**
 
 🎮 **Play now:** https://wizard-league-roguelite.github.io/Wizard-league/
 
@@ -8,7 +8,7 @@
 
 ## What is it?
 
-Wizard's League drops you into a dark fantasy world where magic is a competitive sport. You pick an element, build your spellbook, and battle through increasingly brutal wizard opponents — Emberweaves, Glacialmancers, Thunderscribes, Voidweavers, and more — all leading up to an elemental gym boss.
+Wizard's League drops you into a dark fantasy world where magic is a competitive sport. You pick an element, build your spellbook, and battle through increasingly brutal wizard opponents — Emberweaves, Glacialmancers, Thunderscribes, Voidweavers, and more — all leading up to an elemental League leader.
 
 Every run is different. Every death teaches you something new.
 
@@ -20,12 +20,12 @@ Every run is different. Every death teaches you something new.
 - **Build your spellbook** — choose spells after each battle, swap out weak ones, and craft a combo that snowballs into something terrifying.
 - **Turn-based action queue** — plan your moves, manage cooldowns, and time your spells to chain devastating combos.
 - **Passives** — pick up powerful passive abilities as you go.
-- **Build your staff** — fit red, blue and yellow parts into its five components. Win parts from gym leaders and from wizards who carry staffs, and keep them between runs.
+- **Build your staff** — fit red, blue and yellow parts into its five components. Win parts from League leaders and from wizards who carry staffs, and keep them between runs.
 - **New game plus** — plant your staff after the final boss and it grows into a tree that gives you new staffs, against tougher enemies.
 - **3 Wizard classes** — Battlemage, Hexblade, or Arcanist. Each has a unique stat profile and starting boon.
 - **Full wizard customization** — hat color, outfit, beard, staff wood, orb glow, eye color. Look as dangerous as you fight.
 - **Rival system** — a rival wizard named Ash shows up to ruin your day at the worst possible moment.
-- **Campfires, shops, gyms** — rest to recover HP, spend gold on upgrades, or challenge the gym boss for a passive ability reward.
+- **Campfires, shops, Badge Trials** — rest to recover HP, spend gold on upgrades, or challenge a leader for a passive ability reward.
 - **3 save slots** — run multiple playthroughs at once.
 
 ---
@@ -36,7 +36,7 @@ Every run is different. Every death teaches you something new.
 2. Customize your wizard's look
 3. Choose your element
 4. Fight your way through the map — pick your battles, rest when you need to, and shop wisely
-5. Defeat all 8 gym bosses to become the champion
+5. Win every Badge Trial to become the champion
 
 Runs entirely in your browser. No download needed.
 

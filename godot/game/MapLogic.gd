@@ -849,7 +849,7 @@ func renderRunInfo(target = null):
 	if (JS.t(State.player.get("unlockedElements")) and JS.t(len(State.player.get("unlockedElements")))):
 		section.call("Second Elements", JS.join(JS.arr(State.player.get("unlockedElements")).map(func(e = null): return row.call(e, "✦ Unlocked")), ""))
 	# ── Battle info
-	section.call("Run Progress", row.call("Battle #", State.battleNumber) + row.call("Gym defeated", ("Yes ✦" if JS.t(State.gymDefeated) else "Not yet")))
+	section.call("Run Progress", row.call("Battle #", State.battleNumber) + row.call("All Badge Trials won", ("Yes ✦" if JS.t(State.gymDefeated) else "Not yet")))
 
 # ── Stars (shared) ──
 func mkStars(n = null, rMin = null, rMax = null, sMin = null, sMax = null, bMin = null, bMax = null, col = null):

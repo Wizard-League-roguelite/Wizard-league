@@ -66,7 +66,7 @@ function showSaveSelect() {
       const runs   = meta ? (meta.totalRuns  || 0) : 0;
       const best   = meta ? (meta.bestLevel  || 0) : 0;
       const gyms   = meta ? (meta.gymsBeaten || 0) : 0;
-      card.innerHTML = _slotHTML(data.playerName, `${runs} ${runs === 1 ? 'run' : 'runs'}, best level ${best}, ${gyms} ${gyms === 1 ? 'gym' : 'gyms'} beaten`, `selectSaveSlot(${i})`, `selectSaveSlotSandbox(${i})`,
+      card.innerHTML = _slotHTML(data.playerName, `${runs} ${runs === 1 ? 'run' : 'runs'}, best level ${best}, ${gyms} ${gyms === 1 ? 'badge' : 'badges'} won`, `selectSaveSlot(${i})`, `selectSaveSlotSandbox(${i})`,
         `<div class="save-slot-delete" onclick="event.stopPropagation();confirmDeleteSlot(${i})" title="Delete this save">✕</div>`,
         savedRun ? `<div class="save-slot-run">▶ ${savedRunSummary(savedRun)}</div>` : '');
     } else {
@@ -223,7 +223,7 @@ function showHub() {
   // Stats
   const statsRow = document.getElementById('hub-stats-row');
   if (meta.totalRuns > 0) {
-    statsRow.innerHTML = `Runs: <span>${meta.totalRuns}</span> Best level: <span>${meta.bestLevel||0}</span> Gyms: <span>${meta.gymsBeaten||0}</span>`;
+    statsRow.innerHTML = `Runs: <span>${meta.totalRuns}</span> Best level: <span>${meta.bestLevel||0}</span> Badges: <span>${meta.gymsBeaten||0}</span>`;
   } else {
     statsRow.innerHTML = hasSave ? `No runs yet` : ``;
   }
