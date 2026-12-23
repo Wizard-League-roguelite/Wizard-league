@@ -268,8 +268,9 @@ func loadBattle(enc = null):
 		UI.log_("⚔ " + JS.s(enc.get("packName")) + " attacks! (" + JS.s(len(enc.get("members"))) + " enemies)", "system")
 	else:
 		UI.log_(JS.s(enc.get("name")) + " appears!", "system")
-		if JS.t(enc.get("_staffPart")):
+		if (JS.t(enc.get("_staffPart")) and not Staffs.staffRewardTaken("zone" + JS.s(State.currentGymIdx))):
 			UI.log_("🪄 Their staff holds " + JS.s(JS.idx(Staffs.STAFF_PARTS, enc.get("_staffPart")).get("name")) + ". Win to take it.", "item")
+			PartDiscovery.showPartMeeting(enc.get("_staffPart"))
 	if JS.t(State.combat.get("activeZoneElement")):
 		var zd = JS.idx(Encounters.ZONE_EFFECTS, State.combat.get("activeZoneElement"))
 		if JS.t(zd):

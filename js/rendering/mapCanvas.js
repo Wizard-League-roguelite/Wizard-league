@@ -640,7 +640,7 @@ function generateZoneGraph(){
     }
   }
 
-  placeStaffCarrier(nodes);
+  placeStaffCarrier(nodes, (currentGymDef() || {}).element);
   _zoneGraph = {nodes, edges};
 
   // Zone 2+: player hasn't picked a starting tile yet — hide wizard until they choose
@@ -812,12 +812,12 @@ function drawZoneMap(){
 
     // A wizard who carries a staff shows the part you would win
     const part = node.enc && node.enc._staffPart ? STAFF_PARTS[node.enc._staffPart] : null;
-    if(part){
+    if(part && !isDone){
       const hex = STAFF_COLORS[part.color].hex;
       const badge = document.createElement('div');
       badge.className = 'zn-staff-part';
-      badge.style.borderColor = hex;
-      badge.innerHTML = partIconSVG(part.id, 20);
+      badge.style.setProperty('--zn-glow', hex);
+      badge.innerHTML = partArtHTML(part.id, partHome(part.id), 1, !isPartKnown(part.id));
       circle.appendChild(badge);
       circle.style.borderColor = hex;
       circle.style.setProperty('--zn-glow', hex+'bb');
@@ -833,7 +833,7 @@ function drawZoneMap(){
       const pl = document.createElement('div');
       pl.className = 'zn-label zn-part-label';
       pl.style.color = STAFF_COLORS[part.color].hex;
-      pl.textContent = `Staff: ${part.name}`;
+      pl.textContent = partMapName(part.id);
       el.appendChild(pl);
     }
 
@@ -843,6 +843,8 @@ function drawZoneMap(){
 
   // Wizard canvas — animated pixel sprite above current node
   _znStartWizardAnim(stage, stageW, stageH);
+  drawPartSighting();
+  paintStaffArt();
 
   // Zone label at the bottom of the stage
   let zoneLbl = stage.querySelector('.zn-zone-label');

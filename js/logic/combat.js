@@ -1160,6 +1160,7 @@ function endBattle(won){
   if(combat.over) return;
   combat.over=true; setPlayerTurnUI(false);
   stopBattleLoop();
+  hidePartMeeting();
   combat.summons=[];
   if(won){
     const isGym=combat.enemies.some(e=>e.isGym);

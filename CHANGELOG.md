@@ -7,6 +7,8 @@
 - 15 parts with three levels each: the 11 artifacts, plus Bulwark, Loaded Dice, Scavenger and Keen Eye
 - Build your staff in the Staff Workshop, and change it after each gym
 - Beating a gym leader lets you pick one of three parts. One wizard in each zone also carries a part, marked on the map
+- Parts you have never met are a mystery: only their outline shows until you meet the wizard who carries one. The workshop tells you which zone to look in
+- A part won from a wizard can go on your staff right away
 - Winning a part you own raises its level. Parts change how your wizard's staff looks
 - Artifacts in existing saves become parts: no stars is level 1, one or two stars level 2, three stars level 3
 - Fixed: Survivor's Grit gave no extra life, and most swaps between zones did nothing until the next run

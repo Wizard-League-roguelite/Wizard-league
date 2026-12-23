@@ -1224,6 +1224,7 @@ func endBattle(won = null):
 	State.combat.over = true
 	UI.setPlayerTurnUI(false)
 	Sprites.stopBattleLoop()
+	PartDiscovery.hidePartMeeting()
 	State.combat.summons = []
 	if JS.t(won):
 		var _lootItemId = [null]

@@ -535,7 +535,7 @@ func generateZoneGraph():
 			var ti = floori(JS.random() * len(tos))
 			if abs(JS.idx(froms, fi).get("col") - JS.idx(tos, ti).get("col")) <= 1:
 				addEdge.call(JS.idx(froms, fi).id, JS.idx(tos, ti).id)
-	Staffs.placeStaffCarrier(nodes)
+	Staffs.placeStaffCarrier(nodes, (JS.or_(Encounters.currentGymDef(), {})).get("element"))
 	State._zoneGraph = {"nodes": nodes, "edges": edges}
 	# Zone 2+: player hasn't picked a starting tile yet — hide wizard until they choose
 	if State.currentGymIdx > 0:
@@ -690,12 +690,12 @@ func drawZoneMap():
 			circle.appendChild(chk)
 		# A wizard who carries a staff shows the part you would win
 		var part = (JS.idx(Staffs.STAFF_PARTS, node.get("enc").get("_staffPart")) if (JS.t(node.get("enc")) and JS.t(node.get("enc").get("_staffPart"))) else null)
-		if JS.t(part):
+		if (JS.t(part) and not isDone):
 			var hex = JS.idx(Staffs.STAFF_COLORS, part.get("color")).get("hex")
 			var badge = document.createElement("div")
 			badge.className = "zn-staff-part"
-			badge.style.borderColor = hex
-			badge.innerHTML = PassiveIcons.partIconSVG(part.id, 20)
+			badge.style.setProperty("--zn-glow", hex)
+			badge.innerHTML = StaffArt.partArtHTML(part.id, StaffArt.partHome(part.id), 1, (not Staffs.isPartKnown(part.id)))
 			circle.appendChild(badge)
 			circle.style.borderColor = hex
 			circle.style.setProperty("--zn-glow", JS.s(hex) + "bb")
@@ -708,13 +708,15 @@ func drawZoneMap():
 			var pl = document.createElement("div")
 			pl.className = "zn-label zn-part-label"
 			pl.style.color = JS.idx(Staffs.STAFF_COLORS, part.get("color")).get("hex")
-			pl.textContent = "Staff: " + JS.s(part.get("name"))
+			pl.textContent = PartDiscovery.partMapName(part.id)
 			el.appendChild(pl)
 		if isAvail:
 			el.onclick = func(): return _startNodeEncounter(node.id)
 		stage.appendChild(el)
 	# Wizard canvas — animated pixel sprite above current node
 	_znStartWizardAnim(stage, stageW, stageH)
+	PartDiscovery.drawPartSighting()
+	StaffArt.paintStaffArt()
 	# Zone label at the bottom of the stage
 	var zoneLbl = stage.querySelector(".zn-zone-label")
 	if not JS.t(zoneLbl):

@@ -224,7 +224,10 @@ function loadBattle(enc){
     log(`⚔ ${enc.packName} attacks! (${enc.members.length} enemies)`,"system");
   } else {
     log(`${enc.name} appears!`,"system");
-    if(enc._staffPart) log(`🪄 Their staff holds ${STAFF_PARTS[enc._staffPart].name}. Win to take it.`,"item");
+    if(enc._staffPart && !staffRewardTaken('zone'+currentGymIdx)){
+      log(`🪄 Their staff holds ${STAFF_PARTS[enc._staffPart].name}. Win to take it.`,"item");
+      showPartMeeting(enc._staffPart);
+    }
   }
   if(combat.activeZoneElement){
     const zd=ZONE_EFFECTS[combat.activeZoneElement];

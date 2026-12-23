@@ -3,7 +3,7 @@
 class_name GameModules
 extends RefCounted
 
-const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Staffs","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneAudio","CutsceneKit","CutsceneSets","Cutscene","CastleCutscene","DarkOneIntro","EndingCutscene","Animations","SpriteData","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","MapLogic","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","BetweenRuns","StaffArt","StaffWorkshop","Sandbox","BookEditor","Library","Analytics","Main","Version","Bot"]
+const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Staffs","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneAudio","CutsceneKit","CutsceneSets","Cutscene","CastleCutscene","DarkOneIntro","EndingCutscene","Animations","SpriteData","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","MapLogic","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","BetweenRuns","StaffArt","PartDiscovery","StaffWorkshop","Sandbox","BookEditor","Library","Analytics","Main","Version","Bot"]
 
 const GLOBALS := {
 	"BASE_MAX_HP": ["Constants", "v", "BASE_MAX_HP"],
@@ -112,6 +112,11 @@ const GLOBALS := {
 	"componentOpensText": ["Staffs", "f", "componentOpensText"],
 	"savedStaffSlots": ["Staffs", "f", "savedStaffSlots"],
 	"partText": ["Staffs", "f", "partText"],
+	"STAFF_PART_ZONES": ["Staffs", "v", "STAFF_PART_ZONES"],
+	"PART_ZONE_CHANCE": ["Staffs", "v", "PART_ZONE_CHANCE"],
+	"isPartKnown": ["Staffs", "f", "isPartKnown"],
+	"notePartsMet": ["Staffs", "f", "notePartsMet"],
+	"partZone": ["Staffs", "f", "partZone"],
 	"winPart": ["Staffs", "f", "winPart"],
 	"hasUnseenPart": ["Staffs", "f", "hasUnseenPart"],
 	"markPartsSeen": ["Staffs", "f", "markPartsSeen"],
@@ -120,6 +125,8 @@ const GLOBALS := {
 	"_staffClaims": ["Staffs", "f", "_staffClaims"],
 	"staffRewardTaken": ["Staffs", "f", "staffRewardTaken"],
 	"takeStaffReward": ["Staffs", "f", "takeStaffReward"],
+	"partFits": ["Staffs", "f", "partFits"],
+	"fitPart": ["Staffs", "f", "fitPart"],
 	"onLeaderBeaten": ["Staffs", "f", "onLeaderBeaten"],
 	"plantStaff": ["Staffs", "f", "plantStaff"],
 	"ngHPMult": ["Staffs", "f", "ngHPMult"],
@@ -1062,6 +1069,20 @@ const GLOBALS := {
 	"partHome": ["StaffArt", "f", "partHome"],
 	"_saLight": ["StaffArt", "f", "_saLight"],
 	"paintStaffArt": ["StaffArt", "f", "paintStaffArt"],
+	"partMapName": ["PartDiscovery", "f", "partMapName"],
+	"_reachableCarrier": ["PartDiscovery", "f", "_reachableCarrier"],
+	"drawPartSighting": ["PartDiscovery", "f", "drawPartSighting"],
+	"showPartSighting": ["PartDiscovery", "f", "showPartSighting"],
+	"_meetTimer": ["PartDiscovery", "v", "_meetTimer"],
+	"showPartMeeting": ["PartDiscovery", "f", "showPartMeeting"],
+	"hidePartMeeting": ["PartDiscovery", "f", "hidePartMeeting"],
+	"_foundDone": ["PartDiscovery", "v", "_foundDone"],
+	"showPartFound": ["PartDiscovery", "f", "showPartFound"],
+	"partFoundFit": ["PartDiscovery", "f", "partFoundFit"],
+	"partFoundClose": ["PartDiscovery", "f", "partFoundClose"],
+	"FOUND_W": ["PartDiscovery", "v", "FOUND_W"],
+	"FOUND_H": ["PartDiscovery", "v", "FOUND_H"],
+	"_drawFound": ["PartDiscovery", "f", "_drawFound"],
 	"_ws": ["StaffWorkshop", "v", "_ws"],
 	"WS_SPOTS": ["StaffWorkshop", "v", "WS_SPOTS"],
 	"_wsBox": ["StaffWorkshop", "v", "_wsBox"],

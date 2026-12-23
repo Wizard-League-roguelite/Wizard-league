@@ -201,10 +201,13 @@ function _addStaffLootCards(cards, loot) {
   const card = document.createElement('div');
   card.className = 'pbl-card pbl-card-reward pbl-card-staff';
   card.innerHTML = `<div class="pbl-card-icon">${part ? _partPictureHTML(part.id, partHome(part.id), false) : '🪄'}</div><div class="pbl-card-body">
-    <div class="pbl-card-label">${part ? part.name + ' · Level ' + loot.won.level : 'Staff Part'}</div>
-    <div class="pbl-card-sub">${part ? partText(part.id, loot.won.level) + '. Click to collect' : 'Click to choose'}</div></div><div class="pbl-card-arrow">›</div>`;
+    <div class="pbl-card-label">${part ? part.name : 'Staff Part'}</div>
+    <div class="pbl-card-sub">${part ? 'It fell from their staff. Click to pick it up' : 'Click to choose'}</div></div><div class="pbl-card-arrow">›</div>`;
   card.onclick = () => {
-    if (part) { _claimPblCard(card, () => { _lootPartClaimed = true; _checkPblAllClaimed(); }); return; }
+    if (part) {
+      showPartFound(loot.won, () => _claimPblCard(card, () => { _lootPartClaimed = true; _checkPblAllClaimed(); }));
+      return;
+    }
     showPartChoice(loot.offer, id => {
       const won = takeStaffReward(loot.reward, id);
       const label = card.querySelector('.pbl-card-label');

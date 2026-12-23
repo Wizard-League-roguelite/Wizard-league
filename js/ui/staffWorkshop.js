@@ -118,7 +118,7 @@ function _wsRender() {
   const top = _wsBox.scrollTop;
   let head = '';
   if (_ws.mode === 'refit') {
-    head = `<div class="staff-title">Zone Complete</div><div class="staff-sub">Change your staff before the next zone. It is locked until the next leader falls.</div>`;
+    head = `<div class="staff-title">Zone Complete</div><div class="staff-sub">Change your staff before the next zone. After that, only a part you find on the way can go on it.</div>`;
   } else if (_ws.mode === 'swap') {
     head = `<div class="staff-title">Swap One Part</div><div class="staff-sub">Your old staff lets you change one part at each campfire.</div>`;
   } else {
@@ -182,8 +182,9 @@ function _levelPips(level, hex) {
 function _partCardHTML(id) {
   const p = STAFF_PARTS[id], hex = STAFF_COLORS[p.color].hex, level = _wsLevel(id), at = _ws.slots.indexOf(id);
   if (!level) {
-    return `<div class="staff-part missing">${_partPictureHTML(id, _ws.pick, true)}<div class="staff-part-body"><div class="staff-part-name">${p.name}</div>
-      <div class="staff-part-text">${partText(id, 1)}</div><div class="staff-part-note">Not found yet</div></div></div>`;
+    const known = isPartKnown(id);
+    return `<div class="staff-part missing">${_partPictureHTML(id, _ws.pick, true)}<div class="staff-part-body"><div class="staff-part-name">${known ? p.name : 'Unknown part'}</div>
+      ${known ? `<div class="staff-part-text">${partText(id, 1)}</div>` : ''}<div class="staff-part-note">${known ? 'Seen, not won yet. ' : ''}Look in ${partZone(id)} zones</div></div></div>`;
   }
   // At a campfire only one component can change, so parts that would change a second are blocked
   const next = _ws.slots.slice();
@@ -221,6 +222,7 @@ function showPartChoice(ids, onPick) {
   const wild = !!(player._staff && player._staff.wild);
   box.innerHTML = `<div class="staff-title">${wild ? 'Keep a Part of This Staff' : 'Choose a Staff Part'}</div>
     <div class="staff-sub">${wild ? 'The rest goes back to the tree when the run ends.' : 'You keep it when the run ends. A part you own goes up a level.'}</div>`;
+  notePartsMet(ids);
   const list = document.createElement('div');
   list.className = 'staff-parts staff-choice';
   ids.forEach(id => {
@@ -280,6 +282,7 @@ function staffChoiceBack() {
 // Shows the staff the tree is offering
 function staffChoiceTree() {
   const gift = treeGift(), l = STAFF_LAYOUTS[gift.id];
+  notePartsMet(gift.slots);
   const box = _staffOverlay('staff-start-overlay');
   const rows = gift.slots.map((id, i) => {
     const hex = STAFF_COLORS[l.slots[i]].hex, level = treeGiftLevel(id);

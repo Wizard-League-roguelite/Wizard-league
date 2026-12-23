@@ -143,7 +143,7 @@ func _wsRender():
 	var top = _wsBox.scrollTop
 	var head = ""
 	if JS.eq(_ws.get("mode"), "refit"):
-		head = "<div class=\"staff-title\">Zone Complete</div><div class=\"staff-sub\">Change your staff before the next zone. It is locked until the next leader falls.</div>"
+		head = "<div class=\"staff-title\">Zone Complete</div><div class=\"staff-sub\">Change your staff before the next zone. After that, only a part you find on the way can go on it.</div>"
 	elif JS.eq(_ws.get("mode"), "swap"):
 		head = "<div class=\"staff-title\">Swap One Part</div><div class=\"staff-sub\">Your old staff lets you change one part at each campfire.</div>"
 	else:
@@ -195,7 +195,8 @@ func _partCardHTML(id = null):
 	var level = _wsLevel(id)
 	var at = JS.indexOf(_ws.get("slots"), id)
 	if not JS.t(level):
-		return "<div class=\"staff-part missing\">" + _partPictureHTML(id, _ws.get("pick"), true) + "<div class=\"staff-part-body\"><div class=\"staff-part-name\">" + JS.s(p.get("name")) + "</div>\n      <div class=\"staff-part-text\">" + JS.s(Staffs.partText(id, 1)) + "</div><div class=\"staff-part-note\">Not found yet</div></div></div>"
+		var known = Staffs.isPartKnown(id)
+		return "<div class=\"staff-part missing\">" + _partPictureHTML(id, _ws.get("pick"), true) + "<div class=\"staff-part-body\"><div class=\"staff-part-name\">" + JS.s((p.get("name") if known else "Unknown part")) + "</div>\n      " + ("<div class=\"staff-part-text\">" + JS.s(Staffs.partText(id, 1)) + "</div>" if known else "") + "<div class=\"staff-part-note\">" + ("Seen, not won yet. " if known else "") + "Look in " + JS.s(Staffs.partZone(id)) + " zones</div></div></div>"
 	# At a campfire only one component can change, so parts that would change a second are blocked
 	var next = JS.slice(_ws.get("slots"))
 	if at >= 0:
@@ -227,6 +228,7 @@ func showPartChoice(ids = null, onPick = null):
 	var box = _staffOverlay("staff-choice-overlay")
 	var wild = (not (not (JS.t(State.player.get("_staff")) and JS.t(State.player.get("_staff").get("wild")))))
 	box.innerHTML = "<div class=\"staff-title\">" + ("Keep a Part of This Staff" if wild else "Choose a Staff Part") + "</div>\n    <div class=\"staff-sub\">" + ("The rest goes back to the tree when the run ends." if wild else "You keep it when the run ends. A part you own goes up a level.") + "</div>"
+	Staffs.notePartsMet(ids)
 	var list = document.createElement("div")
 	list.className = "staff-parts staff-choice"
 	for id in JS.iter(ids):
@@ -274,6 +276,7 @@ func staffChoiceBack():
 func staffChoiceTree():
 	var gift = Staffs.treeGift()
 	var l = JS.idx(Staffs.STAFF_LAYOUTS, gift.id)
+	Staffs.notePartsMet(gift.get("slots"))
 	var box = _staffOverlay("staff-start-overlay")
 	var _fn3 = func(id = null, i = null):
 		var hex = JS.idx(Staffs.STAFF_COLORS, JS.idx(l.get("slots"), i)).get("hex")

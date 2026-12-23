@@ -19,6 +19,8 @@ var NG_AGE_CAP = 10
 var GRUDGE_HP = 0.08
 var GRUDGE_DMG = 0.05
 var GRUDGE_CAP = 3
+var STAFF_PART_ZONES = null
+var PART_ZONE_CHANCE = 0.75
 # ── The staff in a run ────────────────────────────────────────────────────────
 var _useTreeGift = false
 var STAFF_TINT_CHARS = null
@@ -238,6 +240,15 @@ func _boot():
 		},
 	}
 	STAFF_ORDER = ["old", "ignis", "volta", "florae", "zephyr"]
+	# ── Discovering parts ─────────────────────────────────────────────────────────
+	# A part is unknown until you meet a wizard who carries it, are offered it, or hold it.
+	# Each zone has parts that its wizards carry more often, which the workshop gives as a clue.
+	STAFF_PART_ZONES = {
+		"Fire": ["iron_will", "battle_rhythm", "ember_heart", "warlords_banner"],
+		"Lightning": ["focus_lens", "storm_core", "bulwark", "loaded_dice"],
+		"Nature": ["hardy_soul", "iron_skin", "survivors_grit", "scavenger"],
+		"Air": ["quick_hands", "gold_hoard", "keen_eye"],
+	}
 	# ── How the staff looks on the wizard ─────────────────────────────────────────
 	# The staff in the player sprites is a line of 'f'. Each fitted part is stamped over it, using two
 	# letters per component so that every component has its own color and a shaded side, G for
@@ -339,6 +350,23 @@ func partText(id = null, level = null):
 		return p.get("textOne")
 	return JS.replace(p.get("text"), "{v}", JS.s((JS.round(v * 100) if JS.t(p.get("percent")) else v)))
 
+# how often a carrier has one of its zone's parts
+func isPartKnown(id = null):
+	return (ownedPartLevel(id) > 0 or JS.indexOf(JS.or_(staffMeta().get("knownParts"), []), id) >= 0)
+
+func notePartsMet(ids = null):
+	var meta = staffMeta()
+	if not JS.t(meta.get("knownParts")):
+		meta.knownParts = []
+	var fresh = JS.arr(ids).filter(func(id = null): return not isPartKnown(id))
+	if not JS.t(len(fresh)):
+		return
+	meta.knownParts = JS.concat(meta.get("knownParts"), [fresh])
+	Artifacts.saveMeta()
+
+func partZone(id = null):
+	return JS.find(JS.keys(STAFF_PART_ZONES), func(z = null): return JS.indexOf(JS.idx(STAFF_PART_ZONES, z), id) >= 0)
+
 # ── Winning parts ─────────────────────────────────────────────────────────────
 # Adds a part, or raises one you own by a level. Returns the new level.
 func winPart(id = null):
@@ -361,8 +389,12 @@ func markPartsSeen():
 	Artifacts.saveMeta()
 
 # A random part that can still be won, leaning towards ones you don't own. null if there are none.
-func rollPart(color = null):
+# color: only parts of that color. zone: an element whose own parts are likelier. Both can be null.
+func rollPart(color = null, zone = null):
 	var pool = JS.arr(STAFF_PART_IDS).filter(func(id = null): return (ownedPartLevel(id) < STAFF_PART_MAX and (not JS.t(color) or JS.eq(JS.idx(STAFF_PARTS, id).get("color"), color))))
+	var local = JS.arr(pool).filter(func(id = null): return JS.indexOf(JS.or_(JS.idx(STAFF_PART_ZONES, zone), []), id) >= 0)
+	if (JS.t(len(local)) and JS.random() < PART_ZONE_CHANCE):
+		pool = local
 	var fresh = JS.arr(pool).filter(func(id = null): return not JS.t(ownedPartLevel(id)))
 	var from = (fresh if (JS.t(len(fresh)) and JS.random() < 0.6) else pool)
 	return (JS.idx(from, floori(JS.random() * len(from))) if JS.t(len(from)) else null)
@@ -374,7 +406,7 @@ func gymPartOffer():
 		var own = JS.arr(JS.keys(s.get("wild"))).filter(func(id = null): return ownedPartLevel(id) < STAFF_PART_MAX)
 		if JS.t(len(own)):
 			return own
-	return JS.arr(JS.arr(JS.keys(STAFF_COLORS)).map(func(c = null): return rollPart(c))).filter(func(id = null): return not (not JS.t(id)))
+	return JS.arr(JS.arr(JS.keys(STAFF_COLORS)).map(func(c = null): return rollPart(c, null))).filter(func(id = null): return not (not JS.t(id)))
 
 # Staff rewards already taken in the current run
 func _staffClaims():
@@ -393,6 +425,19 @@ func takeStaffReward(what = null, partId = null):
 		return null
 	_staffClaims().append(what)
 	return {"id": partId, "level": winPart(partId)}
+
+# The components a part you just won could go on: open ones of its color. Empty if it is already fitted.
+func partFits(id = null):
+	var s = State.player.get("_staff")
+	if (not JS.t(s) or JS.indexOf(s.get("slots"), id) >= 0):
+		return []
+	var colors = JS.idx(STAFF_LAYOUTS, s.id).get("slots")
+	return JS.arr([0, 1, 2, 3, 4]).filter(func(i = null): return (JS.eq(JS.idx(colors, i), JS.idx(STAFF_PARTS, id).get("color")) and isComponentOpen(i)))
+
+func fitPart(id = null, i = null):
+	var next = JS.slice(State.player.get("_staff").get("slots"))
+	next[i] = id
+	refitStaff(next)
 
 # Called when a leader falls. prevBest: the most leaders beaten in one run before this.
 # Returns messages for the loot screen.
@@ -610,10 +655,10 @@ func staffZoneStart():
 
 # ── Staff carriers ────────────────────────────────────────────────────────────
 # One wizard in each zone carries a part. Marks a battle in the middle of the zone's map.
-func placeStaffCarrier(nodes = null):
+func placeStaffCarrier(nodes = null, zone = null):
 	if JS.t(Constants.sandboxMode):
 		return
-	var part = rollPart(null)
+	var part = rollPart(null, zone)
 	var spots = JS.arr(nodes).filter(func(n = null): return ((((n.get("type") == "battle" and JS.un(n.get("tier")) >= 4) and JS.un(n.get("tier")) <= 12) and JS.t(n.get("enc"))) and not JS.t(n.get("enc").get("isPack"))))
 	if (not JS.t(part) or not JS.t(len(spots))):
 		return

@@ -153,6 +153,28 @@ function partText(id, level) {
   return p.text.replace('{v}', String(p.percent ? Math.round(v * 100) : v));
 }
 
+// ── Discovering parts ─────────────────────────────────────────────────────────
+// A part is unknown until you meet a wizard who carries it, are offered it, or hold it.
+// Each zone has parts that its wizards carry more often, which the workshop gives as a clue.
+const STAFF_PART_ZONES = {
+  Fire:      ['iron_will', 'battle_rhythm', 'ember_heart', 'warlords_banner'],
+  Lightning: ['focus_lens', 'storm_core', 'bulwark', 'loaded_dice'],
+  Nature:    ['hardy_soul', 'iron_skin', 'survivors_grit', 'scavenger'],
+  Air:       ['quick_hands', 'gold_hoard', 'keen_eye'],
+};
+const PART_ZONE_CHANCE = 0.75; // how often a carrier has one of its zone's parts
+
+function isPartKnown(id) { return ownedPartLevel(id) > 0 || (staffMeta().knownParts || []).indexOf(id) >= 0; }
+function notePartsMet(ids) {
+  const meta = staffMeta();
+  if (!meta.knownParts) meta.knownParts = [];
+  const fresh = ids.filter(id => !isPartKnown(id));
+  if (!fresh.length) return;
+  meta.knownParts = meta.knownParts.concat(fresh);
+  saveMeta();
+}
+function partZone(id) { return Object.keys(STAFF_PART_ZONES).find(z => STAFF_PART_ZONES[z].indexOf(id) >= 0); }
+
 // ── Winning parts ─────────────────────────────────────────────────────────────
 // Adds a part, or raises one you own by a level. Returns the new level.
 function winPart(id) {
@@ -173,8 +195,11 @@ function markPartsSeen() {
 }
 
 // A random part that can still be won, leaning towards ones you don't own. null if there are none.
-function rollPart(color) {
-  const pool = STAFF_PART_IDS.filter(id => ownedPartLevel(id) < STAFF_PART_MAX && (!color || STAFF_PARTS[id].color === color));
+// color: only parts of that color. zone: an element whose own parts are likelier. Both can be null.
+function rollPart(color, zone) {
+  let pool = STAFF_PART_IDS.filter(id => ownedPartLevel(id) < STAFF_PART_MAX && (!color || STAFF_PARTS[id].color === color));
+  const local = pool.filter(id => (STAFF_PART_ZONES[zone] || []).indexOf(id) >= 0);
+  if (local.length && Math.random() < PART_ZONE_CHANCE) pool = local;
   const fresh = pool.filter(id => !ownedPartLevel(id));
   const from = fresh.length && Math.random() < 0.6 ? fresh : pool;
   return from.length ? from[Math.floor(Math.random() * from.length)] : null;
@@ -187,7 +212,7 @@ function gymPartOffer() {
     const own = Object.keys(s.wild).filter(id => ownedPartLevel(id) < STAFF_PART_MAX);
     if (own.length) return own;
   }
-  return Object.keys(STAFF_COLORS).map(c => rollPart(c)).filter(id => !!id);
+  return Object.keys(STAFF_COLORS).map(c => rollPart(c, null)).filter(id => !!id);
 }
 
 // Staff rewards already taken in the current run
@@ -203,6 +228,19 @@ function takeStaffReward(what, partId) {
   if (staffRewardTaken(what)) return null;
   _staffClaims().push(what);
   return { id: partId, level: winPart(partId) };
+}
+
+// The components a part you just won could go on: open ones of its color. Empty if it is already fitted.
+function partFits(id) {
+  const s = player._staff;
+  if (!s || s.slots.indexOf(id) >= 0) return [];
+  const colors = STAFF_LAYOUTS[s.id].slots;
+  return [0, 1, 2, 3, 4].filter(i => colors[i] === STAFF_PARTS[id].color && isComponentOpen(i));
+}
+function fitPart(id, i) {
+  const next = player._staff.slots.slice();
+  next[i] = id;
+  refitStaff(next);
 }
 
 // Called when a leader falls. prevBest: the most leaders beaten in one run before this.
@@ -414,9 +452,9 @@ function staffZoneStart() {
 
 // ── Staff carriers ────────────────────────────────────────────────────────────
 // One wizard in each zone carries a part. Marks a battle in the middle of the zone's map.
-function placeStaffCarrier(nodes) {
+function placeStaffCarrier(nodes, zone) {
   if (sandboxMode) return;
-  const part = rollPart(null);
+  const part = rollPart(null, zone);
   const spots = nodes.filter(n => n.type === 'battle' && n.tier >= 4 && n.tier <= 12 && n.enc && !n.enc.isPack);
   if (!part || !spots.length) return;
   spots[Math.floor(Math.random() * spots.length)].enc._staffPart = part;
