@@ -655,6 +655,7 @@ const SPELL_CATALOGUE = {
         target.hp = Math.max(0, target.hp - selfDmg);
         if(target.hp <= 0){
           target.alive = false;
+          dismissTreants(target);
           log(`💀 ${target.name} defeated by own attack!`,'win');
           renderEnemyCards();
           if(aliveEnemies().length===0 && !combat.over){ endBattle(true); return; }

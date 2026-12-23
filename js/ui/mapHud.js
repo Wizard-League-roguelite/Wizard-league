@@ -103,7 +103,7 @@ function drawMapProgress() {
 function _znNodeInfo(node) {
   const gym = currentGymDef();
   switch (node.type) {
-    case 'gym':      return { kind: 'Gym leader', title: gym ? gym.name : 'Gym leader', text: gym ? gym.signature || '' : '', go: 'Challenge' };
+    case 'gym':      return { kind: 'Gym leader', title: gym ? gym.name : 'Gym leader', text: gym ? (gymBuildFor(gym) || gym).signature || '' : '', go: 'Challenge' };
     case 'rival':    return { kind: 'Rival', title: RIVAL.name, text: 'Beat your rival to earn a passive ability.', go: 'Fight' };
     case 'campfire': return { kind: 'Campfire', title: 'A place to rest', text: 'Heal before you go on.', go: 'Rest' };
     case 'shop':     return { kind: 'Shop', title: 'Travelling shop', text: 'Spend your gold.', go: 'Visit' };

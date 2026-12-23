@@ -248,3 +248,60 @@ function _tickSurgeBuilds() {
   // Restore active enemy
   if (!combat.over) setActiveEnemy(combat.targetIdx);
 }
+
+// ─── LEADER SURGE ────────────────────────────────────────────────────────────
+// The Surge build loads one Surge onto the player. It goes off once the player has taken
+// LEADER_SURGE_HP_SHARE of their maximum health in hits. Effect ticks (Burn, Frost) don't count.
+const LEADER_SURGE_HP_SHARE = 0.35;
+
+function leaderSurgeThreshold(){ return Math.round(maxHPFor('player') * LEADER_SURGE_HP_SHARE); }
+
+function _loadLeaderSurge(value){
+  const s = status.player;
+  if(s.leaderSurge > 0){ log(`⚡ Your Surge holds at ${s.leaderSurge}.`, 'status'); return; }
+  s.leaderSurge = value;
+  s.leaderSurgeMeter = 0;
+  log(`⚡ A ${value} damage Surge is loaded onto you! It goes off after you take ${leaderSurgeThreshold()} damage.`, 'enemy');
+}
+
+function _chargeLeaderSurge(dmg){
+  const s = status.player;
+  if(!(s.leaderSurge > 0) || dmg <= 0) return;
+  s.leaderSurgeMeter = (s.leaderSurgeMeter||0) + dmg;
+  if(s.leaderSurgeMeter < leaderSurgeThreshold()) return;
+
+  const value = s.leaderSurge;
+  const idx   = combat.enemies.findIndex(e => e.isGym && e.alive);
+  const prev  = combat.activeEnemyIdx;
+  s.leaderSurge = 0;
+  s.leaderSurgeMeter = 0;
+  if(idx < 0) return;
+  setActiveEnemy(idx);
+  applyDirectDamage('enemy', 'player', value, '⚡ SURGE');
+  if(!combat.over){
+    const leader = combat.enemies[idx];
+    if(leaderHasPassive('lightning_overcharged')) s.shockStacks = (s.shockStacks||0) + 3;
+    if(leaderHasPassive('lightning_cascade')){
+      (leader.abilities||[]).forEach(a => { if(a.cd > 0) a.cd--; });
+      log(`⚡ Cascade! ${leader.name}'s cooldowns −1`, 'status');
+    }
+    if(leaderHasPassive('lightning_chain_surge')){
+      s.leaderSurge = value;
+      log('⚡ Chain Surge: it loads again!', 'status');
+    }
+    setActiveEnemy(prev);
+  }
+}
+
+// Called once per round
+function _tickLeaderSurge(){
+  const s = status.player;
+  if(!(s.leaderSurge > 0)) return;
+  const idx = combat.enemies.findIndex(e => e.isGym && e.alive);
+  if(idx < 0) return;
+  setActiveEnemy(idx);
+  if(leaderHasPassive('lightning_static_build')){
+    s.leaderSurge += 20;
+    log(`⚡ Static Build: the Surge on you grows to ${s.leaderSurge}.`, 'status');
+  }
+}

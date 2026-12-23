@@ -226,7 +226,7 @@ func _znNodeInfo(node = null):
 			return {
 				"kind": "Gym leader",
 				"title": (gym.get("name") if JS.t(gym) else "Gym leader"),
-				"text": (JS.or_(gym.get("signature"), "") if JS.t(gym) else ""),
+				"text": (JS.or_((JS.or_(Encounters.gymBuildFor(gym), gym)).get("signature"), "") if JS.t(gym) else ""),
 				"go": "Challenge",
 			}
 		"rival":

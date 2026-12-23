@@ -100,11 +100,17 @@ function startRound(){
   if(typeof _tickDuoEffects === 'function') _tickDuoEffects();
   if(combat.over) return;
 
+  // ── Surge and Seeds a gym leader has put on the player ──
+  _tickLeaderSurge();
+  _tickLeaderSeeds();
+  if(combat.over) return;
+
   // ── Per-enemy round ticks ──
   combat.enemies.forEach((e,i)=>{
     if(!e.alive) return;
     setActiveEnemy(i);
     if(e.basicCD>0) e.basicCD--;
+    if(leaderHasPassive('lightning_overload')) e.status.lightningMult = 2.0; // recovers each turn
 
     // Tick ability cooldowns
     if(e.abilities) e.abilities.forEach(a=>{ if(a.cd>0) a.cd--; });
@@ -882,12 +888,33 @@ function resolveFlat(flatActions, idx, chainGen){
       log(enemy.emoji + ' ' + enemy.name + ' is stunned!', 'status');
       renderStatusTags();
     } else {
+      combat._leaderActionMult = _leaderQueueMult(flatActions, idx);
       action.fn();
+      combat._leaderActionMult = 1;
       updateHPBars(); renderStatusTags();
     }
     renderEnemyCards();
     next();
   }
+}
+
+const GYM_DEFAULT_ENRAGE_MULT = 1.25;   // bosses without their own phase 2 damage
+
+// Vortex Strike and Backdraft for the Air leader, by where the action sits in the turn order
+function _leaderQueueMult(flatActions, idx){
+  if(!isLeaderOf('Air')) return 1;
+  let mult = 1;
+  const who = flatActions[idx].p.id;
+  const follows = i => i > 0 && flatActions[i-1].p.id === who;
+  if(leaderHasPassive('air_vortex_strike') && follows(idx) && !follows(idx-1)){
+    mult *= 1.5;
+    log('🌀 Vortex Strike! +50% damage.', 'status');
+  }
+  if(leaderHasPassive('air_backdraft')){
+    const before = flatActions.slice(0, idx).filter(a => a.p.id === 'player').length;
+    mult *= 1 + Math.min(2, before) * 0.15;
+  }
+  return mult;
 }
 
 // Returns true if this intent should be hidden by the Hidden Intentions mist modifier
@@ -978,12 +1005,14 @@ function buildEnemyQueueFor(idx, count){
         const gymE = combat.enemies[idx];
         if(!gymE.gymPhase2 && gymE.hp <= gymE.enemyMaxHP * 0.5){
           gymE.gymPhase2 = true;
-          gymE.enemyDmg = gymE.gymPhase2Dmg;
+          gymE.enemyDmg = Math.round(gymE.enemyDmg * (gymE.gymEnrageMult || GYM_DEFAULT_ENRAGE_MULT));
+          scaleLeaderSpells(gymE);
           const intentEntry = {label:'💢 Enrage', hidden:false};
           e.intentQueue.push(intentEntry);
           q.push({label:'💢 Enrage', intentIdx:e.intentQueue.length-1, fn:()=>{
             log('💢 ' + gymE.name + ' ENRAGES! Damage surges!', 'enemy');
             gymE.hp = Math.min(gymE.enemyMaxHP, (gymE.hp||0)+40);
+            wakePhase2Passive(gymE);
             renderEnemyCards();
           }});
           cd=1+cdPenalty;
@@ -991,6 +1020,23 @@ function buildEnemyQueueFor(idx, count){
         }
         gymE.gymHitCounter = (gymE.gymHitCounter||0) + 1;
         const isCharge = gymE.gymChargeInterval && (gymE.gymHitCounter % gymE.gymChargeInterval === 0);
+        const spell = (isCharge || e._silenced > 0) ? null : pickEnemyAbility(gymE, currentGymIdx, true, count-1-j);
+        if(spell){
+          spell.cd = spell.baseCd;
+          const spellLabel = spell.emoji+' '+spell.name;
+          const spellIntent = {label:spellLabel, hidden:_intentHidden(), id:spell.id,
+            hintFn: spell.hintFn ? ()=>spell.hintFn() : null,
+            hint: spell.hintFn ? null : (ENEMY_ABILITY_HINTS[spell.id]||'')};
+          e.intentQueue.push(spellIntent);
+          q.push({label:spellLabel, intentIdx:e.intentQueue.length-1, _intentEntry:spellIntent, fn:()=>{
+            if(combat.over || !combat.enemies[snapIdx].alive) return;
+            setActiveEnemy(snapIdx);
+            spell.fn(snapIdx);
+            updateHPBars(); renderStatusTags(); updateStatsUI();
+          }});
+          cd=cdPenalty;
+          continue;
+        }
         const chargeLabel = isCharge ? '⚡ Charge' : '⚔ Attack';
         const _gymEl = primaryElement(gymE.element||'');
         const _gymDmg = isCharge ? Math.round(gymE.enemyDmg * 2.5) : gymE.enemyDmg;
@@ -1035,6 +1081,7 @@ function buildEnemyQueueFor(idx, count){
             const e2 = combat.enemies[snapIdx];
             const el = primaryElement(e2.element||'');
             performHit('enemy','player',{baseDamage:e2.enemyDmg, effects:enemyElementalEffects(el), isBasic:true, isEnemyAttack:true, abilityElement:el});
+            if(e2.treantRoots && !combat.over) applyRoot('enemy','player',1); // Verdant Legion
             if(!combat.over) applyEnemyElementalProc(el, snapIdx);
             if(combat.activeZoneElement && !combat.over){
               const zfx = ZONE_EFFECTS[combat.activeZoneElement];

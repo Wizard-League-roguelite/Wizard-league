@@ -96,6 +96,12 @@ function attackPowerFor(side, targetSide){
     pow += Math.floor((status.player.momentumStacks||0) * 0.8);
   }
 
+  // Leaders: Momentum and Blazing Heat work as they do for the player
+  if(side==='enemy'){
+    if(isLeaderOf('Air')) pow += Math.floor((s.momentumStacks||0) * 0.8);
+    if(leaderHasPassive('fire_blazing_heat')) pow += Math.min(LEADER_BLAZING_HEAT_CAP, Math.floor((status.player.burnStacks||0)/2));
+  }
+
   // Enemy AP reduced by player's Defense
   if(side==='enemy') pow -= defenseFor('player');
 
@@ -251,6 +257,7 @@ function dodgeChanceFor(side){
   }
   // Plasma Ghost Step talent: flat base dodge chance
   if(side==='player') return Math.min(0.50, player._talentDodgeBonus || 0);
+  if(isLeaderOf('Air')) return Math.min(LEADER_MAX_DODGE, Math.floor(status.enemy.momentumStacks||0) * 0.02);
   return 0;
 }
 
@@ -296,14 +303,15 @@ function actionsPerTurnFor(side){
 function aliveEnemies(){ return combat.enemies.filter(e=>e.alive); }
 function firstAliveIdx(){ const i=combat.enemies.findIndex(e=>e.alive); return i>=0?i:0; }
 
-function gymBossHP(){
-  const g = currentGymDef();
+function gymBossHP(gym){
+  const g = gym || currentGymDef();
   return g ? g.baseHP + gymSkips*GYM_SKIP_BONUS : 300;
 }
 // Actual in-battle HP (mirrors makeEnemyObj scaling: zone mult + bn ramp + 0.77 global)
 function gymBossDisplayHP(){
   const g = currentGymDef(); if(!g) return 300;
-  const rawHP  = g.baseHP + gymSkips * GYM_SKIP_BONUS;
+  const build  = gymBuildFor(g);
+  const rawHP  = Math.round(gymBossHP(g) * (build ? build.hpMult : 1));
   const zoneHP = Math.round(rawHP * (1 + currentGymIdx * 0.336));
   const _bnRaw  = battleNumber > 6 ? battleNumber - 6 : 0;
   const _bnFlat = battleNumber > 3 ? (battleNumber - 3) * 13 : 0;
@@ -314,7 +322,8 @@ function gymBossDisplayHP(){
 // Actual in-battle phase-1 dmg (zone scaled + 0.80 mult - 5 flat)
 function gymBossDisplayDmg(){
   const g = currentGymDef(); if(!g) return 30;
-  return Math.max(1, Math.round(Math.round(g.baseDmg * (1 + currentGymIdx * 0.22)) * enemyDmgMult({ name:g.name, isGym:true }) * 0.80) - 5);
+  const build = gymBuildFor(g);
+  return Math.max(1, Math.round(Math.round(Math.round(g.baseDmg * (build ? build.dmgMult : 1)) * (1 + currentGymIdx * 0.22)) * enemyDmgMult({ name:g.name, isGym:true }) * 0.80) - 5);
 }
 // Gym card shows up as an option once the zone has run 7 battles
 function gymShouldAppear(){
@@ -374,6 +383,7 @@ function applyRoot(attackerSide, defenderSide, stacks){
   let total = stacks;
   if(attackerSide==='player' && hasPassive('nature_stay_rooted')) total++;
   if(attackerSide==='player') total += (player._talentRootBonus || 0);
+  if(attackerSide==='enemy' && leaderHasPassive('nature_stay_rooted')) total++;
   status[defenderSide].rootStacks = (status[defenderSide].rootStacks||0) + total;
   log(`🌿 Root +${total} (×${status[defenderSide].rootStacks})`, 'status');
   _plasmaChargeOnDebuff(defenderSide);
@@ -529,10 +539,11 @@ function resetStatusForBattle(){
     windWallActive:false, windWallPending:0,
     tornadoAoENext:false, nextTurnBonusActions:0,
     // Seeds
-    seeds: [],
+    seeds: [], leaderSeeds: [],
     _silencedBookIdx: -1, _silenceTurns: 0,
     // Surge
     surgeActive: false, surgeValue: 0, surgeMeter: 0,
+    leaderSurge: 0, leaderSurgeMeter: 0,
   });
   if(hasPassive('lightning_overload')) status.player.lightningMult = 2.0;
 }
@@ -547,6 +558,19 @@ function enemyHasPassive(id){
   const e = combat.enemies[combat.activeEnemyIdx];
   if(!e) return false;
   return e.passive===id || (e.extraPassives||[]).includes(id);
+}
+
+// Some passives only work for the player and for gym leaders. Ordinary enemies can hold
+// them too, but there they stay decorative, so they are checked with this instead.
+const LEADER_MAX_DODGE = 0.25;
+const LEADER_BLAZING_HEAT_CAP = 15;
+function leaderHasPassive(id){
+  const e = combat.enemies[combat.activeEnemyIdx];
+  return !!e && !!e.isGym && enemyHasPassive(id);
+}
+function isLeaderOf(element){
+  const e = combat.enemies[combat.activeEnemyIdx];
+  return !!e && !!e.isGym && primaryElement(e.element||'')===element;
 }
 
 function pickRandom(arr,n){

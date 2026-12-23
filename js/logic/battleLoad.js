@@ -50,7 +50,7 @@ function makeEnemyObj(enc){
 
   // Build ability list based on element + zone depth + bonus actions + incantation level
   const _difficulty = enc.difficulty || (enc.enemyMaxHP > 120 ? 'hard' : enc.enemyMaxHP > 100 ? 'medium' : 'easy');
-  const abilities = (enc.isGym || enc.isTargetDummy) ? [] : buildEnemyAbilities(el, currentGymIdx, _difficulty, bonusActions, incantLvl, enc.isRival);
+  const abilities = enc.isGym ? buildLeaderAbilities(enc.gymSpells||[], finalDmg) : enc.isTargetDummy ? [] : buildEnemyAbilities(el, currentGymIdx, _difficulty, bonusActions, incantLvl, enc.isRival);
 
   // Mist: extra passives for non-dummy enemies
   let extraPassives = [];
@@ -58,9 +58,10 @@ function makeEnemyObj(enc){
     const pool = (PASSIVE_CHOICES[el] || []).filter(p => !p.legendary && p.id !== passive);
     extraPassives = pickRandom(pool, player._mistExtraPassives).map(p => p.id);
   }
+  if (enc.isGym) extraPassives = [...(enc.gymExtraPassives||[]), ...extraPassives.filter(id => !(enc.gymExtraPassives||[]).includes(id) && id !== enc.gymPhase2Passive)];
   // Mist: boss legendaries for gym enemies
   if (enc.isGym && (player._mistBossLegendaries || 0) > 0) {
-    const legPool = (PASSIVE_CHOICES[el] || []).filter(p => p.legendary);
+    const legPool = (PASSIVE_CHOICES[el] || []).filter(p => p.legendary && !extraPassives.includes(p.id));
     extraPassives = [...extraPassives, ...pickRandom(legPool, player._mistBossLegendaries).map(p => p.id)];
   }
 
@@ -271,9 +272,7 @@ function applyGymEntryEffect(effect, enc){
       log(`🪨 ${enc.name} FORTIFIES! +30 Block, +3 Stone stacks!`,'enemy');
       renderEnemyCards(); break;
     case 'summon_treant':
-      combat.summons.push({name:'Gym Treant',emoji:'🌳',hp:100,maxHP:100,
-        dmg:35+Math.floor(player.attackPower/2),cd:0,id:Date.now(),rootChance:0.75});
-      log(`🌿 ${enc.name} summons a mighty Treant!`,'enemy');
-      renderSummonsRow(); break;
+      setActiveEnemy(0);
+      summonLeaderTreant(gym); break;
   }
 }

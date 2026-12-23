@@ -9,6 +9,7 @@ func _boot():
 # ─── BATTLE SETUP — enemy construction, battle initialization, gym entry effects ──
 func makeEnemyObj(enc = null):
 	var passive = [null]
+	var extraPassives = [null]
 	var el = Helpers.primaryElement(JS.or_(enc.get("element"), ""))
 	if JS.t(enc.get("isTargetDummy")):
 		passive[0] = null
@@ -49,16 +50,18 @@ func makeEnemyObj(enc = null):
 				incantLvl += 1
 	# Build ability list based on element + zone depth + bonus actions + incantation level
 	var _difficulty = (enc.get("difficulty") if JS.t(enc.get("difficulty")) else ("hard" if enc.get("enemyMaxHP") > 120 else ("medium" if enc.get("enemyMaxHP") > 100 else "easy")))
-	var abilities = ([] if (JS.t(enc.get("isGym")) or JS.t(enc.get("isTargetDummy"))) else EnemyAbilities.buildEnemyAbilities(el, State.currentGymIdx, _difficulty, bonusActions, incantLvl, enc.get("isRival")))
+	var abilities = (EnemyAbilities.buildLeaderAbilities(JS.or_(enc.get("gymSpells"), []), finalDmg) if JS.t(enc.get("isGym")) else ([] if JS.t(enc.get("isTargetDummy")) else EnemyAbilities.buildEnemyAbilities(el, State.currentGymIdx, _difficulty, bonusActions, incantLvl, enc.get("isRival"))))
 	# Mist: extra passives for non-dummy enemies
-	var extraPassives = []
+	extraPassives[0] = []
 	if (not JS.t(enc.get("isTargetDummy")) and (JS.or_(State.player.get("_mistExtraPassives"), 0)) > 0):
 		var pool = JS.arr(JS.or_(JS.idx(Passives.PASSIVE_CHOICES, el), [])).filter(func(p = null): return (not JS.t(p.get("legendary")) and not JS.eq(p.id, passive[0])))
-		extraPassives = JS.arr(BattleReward.pickRandom(pool, State.player.get("_mistExtraPassives"))).map(func(p = null): return p.id)
+		extraPassives[0] = JS.arr(BattleReward.pickRandom(pool, State.player.get("_mistExtraPassives"))).map(func(p = null): return p.id)
+	if JS.t(enc.get("isGym")):
+		extraPassives[0] = JS.arr(JS.or_(enc.get("gymExtraPassives"), [])) + JS.arr(JS.arr(extraPassives[0]).filter(func(id = null): return (not JS.includes(JS.or_(enc.get("gymExtraPassives"), []), id) and not JS.eq(id, enc.get("gymPhase2Passive")))))
 	# Mist: boss legendaries for gym enemies
 	if (JS.t(enc.get("isGym")) and (JS.or_(State.player.get("_mistBossLegendaries"), 0)) > 0):
-		var legPool = JS.arr(JS.or_(JS.idx(Passives.PASSIVE_CHOICES, el), [])).filter(func(p = null): return JS.t(p.get("legendary")))
-		extraPassives = JS.arr(extraPassives) + JS.arr(JS.arr(BattleReward.pickRandom(legPool, State.player.get("_mistBossLegendaries"))).map(func(p = null): return p.id))
+		var legPool = JS.arr(JS.or_(JS.idx(Passives.PASSIVE_CHOICES, el), [])).filter(func(p = null): return (JS.t(p.get("legendary")) and not JS.includes(extraPassives[0], p.id)))
+		extraPassives[0] = JS.arr(extraPassives[0]) + JS.arr(JS.arr(BattleReward.pickRandom(legPool, State.player.get("_mistBossLegendaries"))).map(func(p = null): return p.id))
 	# Give enemies consumable items (gym bosses get both, regular enemies get healing draught)
 	var items = ([] if JS.t(enc.get("isTargetDummy")) else (JS.arr(EnemyAbilities.ENEMY_ITEM_CATALOGUE).map(func(it = null): return JS.merge([it])) if JS.t(enc.get("isGym")) else [JS.merge([JS.idx(EnemyAbilities.ENEMY_ITEM_CATALOGUE, 0)])]))
 	return JS.merge([enc, {
@@ -68,7 +71,7 @@ func makeEnemyObj(enc = null):
 		"alive": true,
 		"basicCD": 0,
 		"passive": passive[0],
-		"extraPassives": extraPassives,
+		"extraPassives": extraPassives[0],
 		"statPow": statPow,
 		"statEfx": statEfx,
 		"statDef": statDef,
@@ -312,15 +315,5 @@ func applyGymEntryEffect(effect = null, enc = null):
 			UI.log_("🪨 " + JS.s(enc.get("name")) + " FORTIFIES! +30 Block, +3 Stone stacks!", "enemy")
 			UI.renderEnemyCards()
 		"summon_treant":
-			State.combat.get("summons").append({
-				"name": "Gym Treant",
-				"emoji": "🌳",
-				"hp": 100,
-				"maxHP": 100,
-				"dmg": 35 + floori(State.player.get("attackPower") / 2.0),
-				"cd": 0,
-				"id": JS.dateNow(),
-				"rootChance": 0.75,
-			})
-			UI.log_("🌿 " + JS.s(enc.get("name")) + " summons a mighty Treant!", "enemy")
-			UI.renderSummonsRow()
+			State.setActiveEnemy(0)
+			EnemyAbilities.summonLeaderTreant(gym)

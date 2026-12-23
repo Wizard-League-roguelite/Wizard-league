@@ -1,6 +1,11 @@
 # Hit — generated from js/logic/hit.js by tools/js2gd.js
 extends Node
 
+# ─── MELT DAMAGE ─────────────────────────────────────────────────────────────
+# Melt is a Fire damage type that hits armor at 3:1 efficiency (ceil(armor/3) points
+# to destroy all armor), then remaining points deal direct HP damage at 1:1.
+# Bypasses shock damage reduction and all shield effects — armor still applies normally.
+var ENEMY_MELTDOWN_CAP = 40
 
 func _boot():
 	pass
@@ -103,6 +108,9 @@ func applyOutgoingDamageMods(attackerSide = null, defenderSide = null, baseDamag
 		if eab > 0:
 			dmg = JS.round(dmg * (1 + (eab * 0.15)))
 	# log is in resolveFlat context; skip inline log to avoid per-hit spam
+	# The same two for the Air leader, set in resolveFlat
+	if (((JS.eq(attackerSide, "enemy") and dmg > 0) and JS.un(State.combat.get("_leaderActionMult")) > 1) and Helpers.isLeaderOf("Air")):
+		dmg = JS.round(dmg * JS.un(State.combat.get("_leaderActionMult")))
 	# Air Vortex Strike: +50% when acting consecutively after your own action
 	if (((JS.eq(attackerSide, "player") and JS.eq(Helpers.elementOfSide("player"), "Air")) and JS.t(State.combat.get("_vortexStrikeActive"))) and dmg > 0):
 		dmg = JS.round(dmg * 1.5)
@@ -169,6 +177,10 @@ func performHit(attackerSide = null, defenderSide = null, pkg = null):
 						if lost > 0:
 							State.status.get("player").momentumStacks = cur - lost
 							UI.log_("💨 Dodge! Momentum −" + JS.s(lost) + " (×" + JS.toFixed(State.status.get("player").get("momentumStacks"), 1) + ")", "status")
+					UI.renderStatusTags()
+				if (JS.eq(defenderSide, "enemy") and Helpers.isLeaderOf("Air")):
+					var lost = floori((JS.or_(State.status.get("enemy").get("momentumStacks"), 0)) * (0.1 if Helpers.leaderHasPassive("air_slipstream") else 0.25))
+					State.status.get("enemy").momentumStacks = max(0, (JS.or_(State.status.get("enemy").get("momentumStacks"), 0)) - lost)
 					UI.renderStatusTags()
 				continue
 		# ── Base damage ──
@@ -266,6 +278,8 @@ func performHit(attackerSide = null, defenderSide = null, pkg = null):
 				if (Main.hasPassive("air_gale_force") and JS.random() < 0.5):
 					momGain += 1
 				Helpers.addMomentumStacks(momGain)
+		if (((JS.eq(attackerSide, "enemy") and Helpers.isLeaderOf("Air")) and dmg > 0) and JS.random() < 0.5):
+			State.status.get("enemy").momentumStacks = ((JS.or_(State.status.get("enemy").get("momentumStacks"), 0)) + 1) + (1 if (Helpers.leaderHasPassive("air_gale_force") and JS.random() < 0.5) else 0)
 		# Record for Plasma echo
 		if ((dmg > 0 and not JS.t(pkg.get("_isEcho"))) and not JS.t(pkg.get("noRecord"))):
 			JS.idx(State.status, attackerSide).lastDamagePkg = {
@@ -373,6 +387,7 @@ func performHit(attackerSide = null, defenderSide = null, pkg = null):
 					UI.log_("❄️ Ice Blast executes " + JS.s(e.get("name")) + " at " + JS.s(JS.round(pct)) + "% HP!", "player")
 					e.hp = 0
 					e.alive = false
+					EnemyAbilities.dismissTreants(e)
 					if len(Helpers.aliveEnemies()) == 0:
 						Combat.endBattle(true)
 						return
@@ -387,6 +402,11 @@ func performHit(attackerSide = null, defenderSide = null, pkg = null):
 				performHit(attackerSide, defenderSide, JS.merge([pkg, {"_eotDepth": depth + 1, "noRecord": true}]))
 				if JS.t(State.combat.get("over")):
 					return
+		if ((((JS.eq(attackerSide, "enemy") and dmg > 0) and not JS.t(pkg.get("_eotDepth"))) and Helpers.leaderHasPassive("air_eye_of_the_storm")) and JS.random() < min(0.5, floori(JS.or_(State.status.get("enemy").get("momentumStacks"), 0)) * 0.03)):
+			UI.log_("👁️ Eye of the Storm repeats the strike!", "status")
+			performHit(attackerSide, defenderSide, JS.merge([pkg, {"hits": 1, "_eotDepth": 1, "noRecord": true}]))
+			if JS.t(State.combat.get("over")):
+				return
 	UI.updateHPBars()
 	UI.renderStatusTags()
 
@@ -431,6 +451,7 @@ func applyDirectDamage(attackerSide = null, defenderSide = null, dmg = null, lab
 			e.alive = false
 			State._runKillsThisRun += 1
 			UI.log_("💀 " + JS.s(e.get("name")) + " defeated!", "win")
+			EnemyAbilities.dismissTreants(e)
 			UI.renderEnemyCards()
 			if len(Helpers.aliveEnemies()) == 0:
 				Combat.endBattle(true)
@@ -465,6 +486,8 @@ func applyDirectDamage(attackerSide = null, defenderSide = null, dmg = null, lab
 			State._runDmgTaken += dmg
 		UI.log_(JS.s(label) + " deals " + JS.s(dmg) + " to you. (" + JS.s(max(0, State.player.get("hp"))) + "/" + JS.s(Helpers.maxHPFor("player")) + ")", "enemy")
 		Sprites.triggerHitFlash("player")
+		if (State.player.get("hp") > 0 and not (JS.t(opts) and JS.t(opts.get("noSurge")))):
+			Surge._chargeLeaderSurge(dmg)
 		# ── Plasma: Charge gain on damage received ──
 		if ((((JS.eq(State.playerElement, "Plasma") and dmg > 0) and not JS.includes(label, "Recoil")) and not JS.includes(label, "Self Sacrifice")) and not JS.includes(label, "Charge Heal")):
 			var hasStabilized = Main.hasPassive("plasma_stabilized_core")
@@ -512,10 +535,7 @@ func _plasmaChargeOnDebuff(defenderSide = null):
 		UI.log_("⚡ Charge +2 from debuff → " + JS.s(State.status.get("player").get("plasmaCharge")), "status")
 		Spells.updateChargeUI()
 
-# ─── MELT DAMAGE ─────────────────────────────────────────────────────────────
-# Melt is a Fire damage type that hits armor at 3:1 efficiency (ceil(armor/3) points
-# to destroy all armor), then remaining points deal direct HP damage at 1:1.
-# Bypasses shock damage reduction and all shield effects — armor still applies normally.
+# most bonus Melt an enemy's Meltdown can add
 func applyMelt(attackerSide = null, targetSide = null, meltPoints = null, label = null):
 	if JS.hooks.has("applyMelt"):
 		return JS.run_hook("applyMelt", [attackerSide, targetSide, meltPoints, label])
@@ -532,11 +552,12 @@ func applyMelt(attackerSide = null, targetSide = null, meltPoints = null, label 
 		meltPoints = JS.round(meltPoints * 2)
 		UI.log_("🌋 Molten Surge: Melt ×2! (" + JS.s(meltPoints) + " pts)", "status")
 	# ── Forge Master: +30% melt points ──
-	if (JS.eq(attackerSide, "player") and Main.hasPassive("fire_forge_master")):
+	var has = func(id = null): return (Main.hasPassive(id) if JS.eq(attackerSide, "player") else Helpers.leaderHasPassive(id))
+	if JS.t(has.call("fire_forge_master")):
 		meltPoints = JS.round(meltPoints * 1.3)
 	# ── Deep Heat: +EFX/5 bonus melt points ──
-	if (JS.eq(attackerSide, "player") and Main.hasPassive("fire_deep_heat")):
-		var deepBonus = floori(Helpers.effectPowerFor("player") / 5.0)
+	if JS.t(has.call("fire_deep_heat")):
+		var deepBonus = floori(Helpers.effectPowerFor(attackerSide) / 5.0)
 		if deepBonus > 0:
 			meltPoints += deepBonus
 	# Get target object + status
@@ -567,7 +588,7 @@ func applyMelt(attackerSide = null, targetSide = null, meltPoints = null, label 
 			var hasMeltdown = ((JS.eq(attackerSide, "player") and Main.hasPassive("fire_meltdown")) or (JS.eq(attackerSide, "enemy") and Main.enemyHasPassive("fire_meltdown")))
 			if hasMeltdown:
 				var peak = JS.or_(targetStatus.get("_armorPeak"), armorDestroyed)
-				var meltdownBonus = JS.round(peak)
+				var meltdownBonus = (min(ENEMY_MELTDOWN_CAP, JS.round(peak)) if JS.eq(attackerSide, "enemy") else JS.round(peak))
 				UI.log_("🌋 Meltdown! +" + JS.s(meltdownBonus) + " bonus Melt (peak armor: " + JS.s(peak) + ")", "status")
 				remaining += meltdownBonus
 			targetStatus._armorPeak = 0
@@ -576,7 +597,7 @@ func applyMelt(attackerSide = null, targetSide = null, meltPoints = null, label 
 				targetStatus.burnStacks = (JS.or_(targetStatus.get("burnStacks"), 0)) + armorDestroyed
 				UI.log_("🔥 Slag Trail: +" + JS.s(armorDestroyed) + " Burn from melted armor!", "status")
 			# ── Deep Heat: 50% of armor stripped as bonus melt ──
-			if ((JS.eq(attackerSide, "player") and Main.hasPassive("fire_deep_heat")) and armorDestroyed > 0):
+			if (JS.t(has.call("fire_deep_heat")) and armorDestroyed > 0):
 				var dhBonus = floori(armorDestroyed * 0.5)
 				if dhBonus > 0:
 					remaining += dhBonus
@@ -590,7 +611,7 @@ func applyMelt(attackerSide = null, targetSide = null, meltPoints = null, label 
 	# ── HP damage portion ──
 	if remaining > 0:
 		# Iron Burn: +1 bonus melt per 3 enemy burn stacks
-		if ((JS.eq(attackerSide, "player") and Main.hasPassive("fire_iron_burn")) and JS.eq(targetSide, "enemy")):
+		if JS.t(has.call("fire_iron_burn")):
 			var ibBonus = floori((JS.or_(targetStatus.get("burnStacks"), 0)) / 3.0)
 			if ibBonus > 0:
 				remaining += ibBonus
@@ -633,6 +654,7 @@ func _plasmaBackfeed(attackerSide = null, triggeringDmg = null):
 		if e.get("hp") <= 0:
 			e.alive = false
 			UI.log_("💀 " + JS.s(e.get("name")) + " defeated!", "win")
+			EnemyAbilities.dismissTreants(e)
 			UI.renderEnemyCards()
 			if len(Helpers.aliveEnemies()) == 0:
 				Combat.endBattle(true)

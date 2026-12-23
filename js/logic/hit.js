@@ -99,6 +99,11 @@ function applyOutgoingDamageMods(attackerSide, defenderSide, baseDamage, meta){
     // log is in resolveFlat context; skip inline log to avoid per-hit spam
   }
 
+  // The same two for the Air leader, set in resolveFlat
+  if(attackerSide==='enemy' && dmg > 0 && combat._leaderActionMult > 1 && isLeaderOf('Air')){
+    dmg = Math.round(dmg * combat._leaderActionMult);
+  }
+
   // Air Vortex Strike: +50% when acting consecutively after your own action
   if(attackerSide==='player' && elementOfSide('player')==='Air' && combat._vortexStrikeActive && dmg > 0){
     dmg = Math.round(dmg * 1.5);
@@ -187,6 +192,11 @@ function performHit(attackerSide, defenderSide, pkg){
               log(`💨 Dodge! Momentum −${lost} (×${status.player.momentumStacks.toFixed(1)})`, 'status');
             }
           }
+          renderStatusTags();
+        }
+        if(defenderSide==='enemy' && isLeaderOf('Air')){
+          const lost = Math.floor((status.enemy.momentumStacks||0) * (leaderHasPassive('air_slipstream') ? 0.10 : 0.25));
+          status.enemy.momentumStacks = Math.max(0, (status.enemy.momentumStacks||0) - lost);
           renderStatusTags();
         }
         continue;
@@ -312,6 +322,11 @@ function performHit(attackerSide, defenderSide, pkg){
         if(hasPassive('air_gale_force') && Math.random() < 0.5) momGain++;
         addMomentumStacks(momGain);
       }
+    }
+
+    if(attackerSide==='enemy' && isLeaderOf('Air') && dmg > 0 && Math.random() < 0.5){
+      status.enemy.momentumStacks = (status.enemy.momentumStacks||0) + 1 +
+        (leaderHasPassive('air_gale_force') && Math.random() < 0.5 ? 1 : 0);
     }
 
     // Record for Plasma echo
@@ -446,6 +461,7 @@ function performHit(attackerSide, defenderSide, pkg){
         if(pct <= threshold){
           log(`❄️ Ice Blast executes ${e.name} at ${Math.round(pct)}% HP!`, 'player');
           e.hp = 0; e.alive = false;
+          dismissTreants(e);
           if(aliveEnemies().length === 0){ endBattle(true); return; }
           combat.targetIdx = firstAliveIdx();
           setActiveEnemy(combat.targetIdx);
@@ -464,6 +480,12 @@ function performHit(attackerSide, defenderSide, pkg){
         performHit(attackerSide, defenderSide, {...pkg, _eotDepth: depth+1, noRecord:true});
         if(combat.over) return;
       }
+    }
+    if(attackerSide==='enemy' && dmg > 0 && !pkg._eotDepth && leaderHasPassive('air_eye_of_the_storm') &&
+       Math.random() < Math.min(0.5, Math.floor(status.enemy.momentumStacks||0) * 0.03)){
+      log('👁️ Eye of the Storm repeats the strike!', 'status');
+      performHit(attackerSide, defenderSide, {...pkg, hits:1, _eotDepth:1, noRecord:true});
+      if(combat.over) return;
     }
   }
 
@@ -504,6 +526,7 @@ function applyDirectDamage(attackerSide, defenderSide, dmg, label, opts){
       e.alive = false;
       _runKillsThisRun++;
       log(`💀 ${e.name} defeated!`, 'win');
+      dismissTreants(e);
       renderEnemyCards();
       if(aliveEnemies().length === 0){ endBattle(true); return; }
       combat.targetIdx = firstAliveIdx();
@@ -537,6 +560,7 @@ function applyDirectDamage(attackerSide, defenderSide, dmg, label, opts){
     }
     log(`${label} deals ${dmg} to you. (${Math.max(0,player.hp)}/${maxHPFor('player')})`, 'enemy');
     triggerHitFlash('player');
+    if(player.hp > 0 && !(opts && opts.noSurge)) _chargeLeaderSurge(dmg);
     // ── Plasma: Charge gain on damage received ──
     if(playerElement === 'Plasma' && dmg > 0 && !label.includes('Recoil') && !label.includes('Self Sacrifice') && !label.includes('Charge Heal')){
       const hasStabilized = hasPassive('plasma_stabilized_core');
@@ -589,6 +613,7 @@ function _plasmaChargeOnDebuff(defenderSide){
 // Melt is a Fire damage type that hits armor at 3:1 efficiency (ceil(armor/3) points
 // to destroy all armor), then remaining points deal direct HP damage at 1:1.
 // Bypasses shock damage reduction and all shield effects — armor still applies normally.
+const ENEMY_MELTDOWN_CAP = 40;   // most bonus Melt an enemy's Meltdown can add
 function applyMelt(attackerSide, targetSide, meltPoints, label){
   if(meltPoints <= 0) return;
   label = label || '🔥 Melt';
@@ -607,13 +632,14 @@ function applyMelt(attackerSide, targetSide, meltPoints, label){
   }
 
   // ── Forge Master: +30% melt points ──
-  if(attackerSide === 'player' && hasPassive('fire_forge_master')){
+  const has = id => attackerSide === 'player' ? hasPassive(id) : leaderHasPassive(id);
+  if(has('fire_forge_master')){
     meltPoints = Math.round(meltPoints * 1.30);
   }
 
   // ── Deep Heat: +EFX/5 bonus melt points ──
-  if(attackerSide === 'player' && hasPassive('fire_deep_heat')){
-    const deepBonus = Math.floor(effectPowerFor('player') / 5);
+  if(has('fire_deep_heat')){
+    const deepBonus = Math.floor(effectPowerFor(attackerSide) / 5);
     if(deepBonus > 0) meltPoints += deepBonus;
   }
 
@@ -651,7 +677,7 @@ function applyMelt(attackerSide, targetSide, meltPoints, label){
                           (attackerSide==='enemy'  && enemyHasPassive('fire_meltdown'));
       if(hasMeltdown){
         const peak = targetStatus._armorPeak || armorDestroyed;
-        const meltdownBonus = Math.round(peak);
+        const meltdownBonus = attackerSide==='enemy' ? Math.min(ENEMY_MELTDOWN_CAP, Math.round(peak)) : Math.round(peak);
         log(`🌋 Meltdown! +${meltdownBonus} bonus Melt (peak armor: ${peak})`, 'status');
         remaining += meltdownBonus;
       }
@@ -664,7 +690,7 @@ function applyMelt(attackerSide, targetSide, meltPoints, label){
       }
 
       // ── Deep Heat: 50% of armor stripped as bonus melt ──
-      if(attackerSide === 'player' && hasPassive('fire_deep_heat') && armorDestroyed > 0){
+      if(has('fire_deep_heat') && armorDestroyed > 0){
         const dhBonus = Math.floor(armorDestroyed * 0.5);
         if(dhBonus > 0){
           remaining += dhBonus;
@@ -683,7 +709,7 @@ function applyMelt(attackerSide, targetSide, meltPoints, label){
   // ── HP damage portion ──
   if(remaining > 0){
     // Iron Burn: +1 bonus melt per 3 enemy burn stacks
-    if(attackerSide === 'player' && hasPassive('fire_iron_burn') && targetSide === 'enemy'){
+    if(has('fire_iron_burn')){
       const ibBonus = Math.floor((targetStatus.burnStacks||0) / 3);
       if(ibBonus > 0){
         remaining += ibBonus;
@@ -735,7 +761,7 @@ function _plasmaBackfeed(attackerSide, triggeringDmg){
   if(e && e.alive){
     e.hp = Math.max(0, e.hp - reflectDmg);
     log(`♻️ Backfeed Reactor: ${reflectDmg} reflected to ${e.name}!`, 'status');
-    if(e.hp <= 0){ e.alive = false; log(`💀 ${e.name} defeated!`, 'win'); renderEnemyCards(); if(aliveEnemies().length===0) endBattle(true); }
+    if(e.hp <= 0){ e.alive = false; log(`💀 ${e.name} defeated!`, 'win'); dismissTreants(e); renderEnemyCards(); if(aliveEnemies().length===0) endBattle(true); }
   }
 }
 

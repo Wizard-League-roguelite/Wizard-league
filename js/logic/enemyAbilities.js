@@ -16,6 +16,10 @@ const ENEMY_SPELL_VALUES = {
   flame_wave:    { baseDmg:12, hits:1, effects:[{type:'burn',stacks:7}],  baseCd:3 },
   forge_blast:   { baseDmg:8,  hits:1, effects:[{type:'burn',stacks:8}],  baseCd:3 },
   white_heat:    { baseDmg:40, hits:1, effects:[], crackArmor:15, baseCd:5 },
+  // Only used by gym leaders (GYM_BUILDS)
+  melt_strike:   { baseDmg:0,  hits:0, effects:[], melt:11, baseCd:2 },
+  slag:          { baseDmg:0,  hits:0, effects:[], melt:6, burn:6, baseCd:2 },
+  crucible_burst:{ baseDmg:0,  hits:0, effects:[], melt:20, baseCd:4 },
   // ─── Water ────────────────────────────────────────────────────────────────
   tidal_surge:   { baseDmg:20, hits:1, effects:[], heal:10, baseCd:2 },
   riptide:       { baseDmg:8,  hits:3, effects:[], baseCd:3 },
@@ -34,6 +38,10 @@ const ENEMY_SPELL_VALUES = {
   thunder_strike:   { baseDmg:35, hits:1, effects:[], shock:2, baseCd:3 },
   megavolt:         { baseDmg:50, hits:1, effects:[], baseCd:4 },
   thunderclap:      { baseDmg:35, hits:1, effects:[{type:'stun',turns:1}], shock:3, baseCd:5 },
+  // Only used by gym leaders (GYM_BUILDS)
+  feedback:         { baseDmg:14, hits:1, effects:[], shock:2, selfDmg:8, baseCd:2 },
+  static_charge:    { baseDmg:0,  hits:0, effects:[], surge:30, baseCd:3 },
+  ball_lightning:   { baseDmg:10, hits:1, effects:[], surge:15, baseCd:2 },
   // ─── Earth ────────────────────────────────────────────────────────────────
   seismic_wave:  { baseDmg:20, hits:1, effects:[], crackArmor:8, baseCd:2 },
   echo_slam:     { baseDmg:15, hits:1, effects:[], baseCd:3 },
@@ -44,12 +52,17 @@ const ENEMY_SPELL_VALUES = {
   bramble_burst: { baseDmg:12, hits:1, effects:[], root:3, baseCd:3 },
   wild_growth:   { baseDmg:0,  hits:0, effects:[], heal:25, armor:20, baseCd:4 },
   natures_wrath: { baseDmg:45, hits:1, effects:[], root:3, baseCd:5 },
+  // Only used by gym leaders (GYM_BUILDS)
+  damage_seed:   { baseDmg:0,  hits:0, effects:[], seed:'damage', seedPower:45, baseCd:2 },
+  root_seed:     { baseDmg:0,  hits:0, effects:[], seed:'root', baseCd:3 },
+  natures_call:  { baseDmg:0,  hits:0, effects:[], treant:true, baseCd:5 },
   // ─── Air ──────────────────────────────────────────────────────────────────
   quintuple_hit: { baseDmg:3,  hits:5, effects:[], baseCd:1 },
   tornado:       { baseDmg:10, hits:1, effects:[], baseCd:3 },
   windy_takedown:{ baseDmg:25, hits:1, effects:[{type:'stun',turns:1}], baseCd:3 },
   slipcut:       { baseDmg:20, hits:1, effects:[], baseCd:2 },
   storm_rush:    { baseDmg:15, hits:4, effects:[], baseCd:5 },
+  break_momentum:{ baseDmg:0,  hits:0, effects:[], perMomentum:5, baseCd:3 },   // gym leaders only
 };
 
 // Build a live ability object from player SPELL_CATALOGUE + ENEMY_SPELL_VALUES.
@@ -74,6 +87,8 @@ function _buildEnemyAbilityFromSpell(id) {
     heal:    vals.heal,
     armor:   vals.armor,
     crackArmor: vals.crackArmor,
+    melt: vals.melt, burn: vals.burn, selfDmg: vals.selfDmg, surge: vals.surge,
+    seed: vals.seed, seedPower: vals.seedPower, treant: vals.treant, perMomentum: vals.perMomentum,
   };
   const ab = {
     id,
@@ -93,6 +108,13 @@ function _buildEnemyAbilityFromSpell(id) {
       if (params.shock)      parts.push(`+${params.shock} ⚡ Shock`);
       if (params.crackArmor) parts.push(`cracks ${params.crackArmor} Armor`);
       if (params.heal)       parts.push(`Heals ${params.heal}`);
+      if (params.melt)       parts.push(`~${Math.round(params.melt * ab._scaleMult)} Melt`);
+      if (params.burn)       parts.push(`+${params.burn} 🔥 Burn`);
+      if (params.surge)      parts.push(`loads a ${Math.round(params.surge * ab._scaleMult)} Surge`);
+      if (params.seed === 'damage') parts.push(`~${Math.round(params.seedPower * ab._scaleMult)} dmg in ${LEADER_SEED_TURNS} turns`);
+      if (params.seed === 'root')   parts.push(`+2 🌿 Root in ${LEADER_SEED_TURNS} turns`);
+      if (params.treant)      parts.push('Summons a Treant');
+      if (params.perMomentum) parts.push('Spends all 💨 Momentum');
       if (params.armor)      parts.push(`+${params.armor} Block`);
       (params.effects || []).forEach(ef => {
         if (ef.type === 'burn')  parts.push(`+${ef.stacks} 🔥 Burn`);
@@ -135,10 +157,95 @@ function _buildEnemyAbilityFromSpell(id) {
         e.status.block = (e.status.block || 0) + Math.round(params.armor);
         log(`🛡️ ${e.name} gains ${Math.round(params.armor)} Block!`, 'enemy');
       }
+      if (e.isGym) _leaderSpellExtras(e, enemyIdx, params, ab._scaleMult);
       if (params.foam || params.frost || params.root || params.crackArmor || params.armor) renderStatusTags();
     },
   };
   return ab;
+}
+
+// ── GYM LEADER SPELLS ────────────────────────────────────────────────────────
+// The parts of a spell only leaders use: Melt, Surge, Seeds, Treants, Momentum, self damage
+function _leaderSpellExtras(e, idx, params, scale){
+  if(combat.over) return;
+  setActiveEnemy(idx);
+  if(params.melt){
+    applyMelt('enemy', 'player', Math.round(params.melt * scale + attackPowerFor('enemy','player') * 0.5), `${params.emoji} ${params.name}`);
+    if(combat.over) return;
+  }
+  if(params.burn) applyBurn('player', params.burn + Math.floor(effectPowerFor('enemy') * 0.2), effectPowerFor('enemy'));
+  if(params.perMomentum){
+    const stacks = Math.floor(e.status.momentumStacks||0);
+    e.status.momentumStacks = 0;
+    performHit('enemy', 'player', { baseDamage:Math.round(stacks * params.perMomentum * scale), effects:[], abilityElement:'Air', isEnemyAttack:true });
+    if(combat.over) return;
+  }
+  if(params.selfDmg){
+    const self = Math.round(params.selfDmg * scale);
+    if(leaderHasPassive('lightning_superconductor')){
+      log(`🔋 Superconductor sends ${self * 3} damage to you instead!`, 'enemy');
+      applyDirectDamage('enemy', 'player', self * 3, '🔋 Superconductor');
+      if(combat.over) return;
+    } else {
+      e.hp = Math.max(1, e.hp - self);
+      log(`${e.name} takes ${self} damage from the backlash.`, 'status');
+    }
+  }
+  if(params.surge) _loadLeaderSurge(Math.round(params.surge * scale + attackPowerFor('enemy','player') * 0.5));
+  if(params.seed)  _plantLeaderSeed(params.seed, 1, Math.round((params.seedPower||0) * scale + effectPowerFor('enemy') * 0.5));
+  if(params.treant) summonLeaderTreant(e);
+  if(params.armor) _leaderGainedBlock();
+}
+
+function _leaderGainedBlock(){
+  if(leaderHasPassive('nature_bramble_guard')) applyRoot('enemy', 'player', 1);
+}
+
+// Leader spells are sized from the leader's own damage, so they keep up with the basic attack
+const LEADER_SPELL_BASE = 22;   // a leader hitting for this much casts spells at the values listed above
+function scaleLeaderSpells(e){
+  (e.abilities||[]).forEach(ab => { ab._scaleMult = e.enemyDmg / LEADER_SPELL_BASE; });
+}
+function buildLeaderAbilities(spellIds, dmg){
+  const abilities = spellIds.map(id => id === 'brace' ? { ...ENEMY_ABILITY_CATALOGUE['brace'], cd:0 } : _buildEnemyAbilityFromSpell(id));
+  scaleLeaderSpells({ abilities, enemyDmg:dmg });
+  return abilities;
+}
+
+// At the enrage, the held-back passive starts working
+function wakePhase2Passive(e){
+  const id = e.gymPhase2Passive;
+  if(!id || e.passive === id || (e.extraPassives||[]).includes(id)) return;
+  e.extraPassives = [...(e.extraPassives||[]), id];
+  if(id === 'air_tailwind') e.statPow = (e.statPow||0) + 15;
+  const def = _lookupPassiveDef(id);
+  if(def) log(`${def.emoji} ${e.name} awakens ${def.title}!`, 'enemy');
+}
+
+// Treants fight as separate enemies. They fall when their leader does.
+const LEADER_MAX_TREANTS = 2;
+function _leaderTreants(){ return combat.enemies.filter(e => e.isTreant && e.alive); }
+function summonLeaderTreant(leader){
+  if(_leaderTreants().length >= LEADER_MAX_TREANTS) return;
+  const legion = leaderHasPassive('nature_verdant_legion');
+  const hp = Math.round(leader.enemyMaxHP * 0.08) + (legion ? 25 : 0);
+  // A fallen Treant's place is reused, so the row of enemies never grows past the limit
+  const treant = {
+    name:'Treant', emoji:'🌳', element:'Nature', color:leader.color, type:'wizard', isTreant:true,
+    enemyMaxHP:hp, hp, alive:true, basicCD:1, gold:0,
+    enemyDmg:Math.max(1, Math.round(leader.enemyDmg * 0.35)) + (legion ? 10 : 0),
+    passive:null, extraPassives:[], statPow:Math.round((leader.statPow||0)/2), statEfx:0, statDef:0,
+    status:freshEnemyStatus(), abilities:[], items:[], bonusActions:-1, incantLvl:0, treantRoots:legion,
+    intentQueue:[],
+  };
+  const free = combat.enemies.findIndex(e => e.isTreant && !e.alive);
+  if(free >= 0) combat.enemies[free] = treant; else combat.enemies.push(treant);
+  log(`🌳 ${leader.name} raises a Treant! (${hp} HP)`, 'enemy');
+  renderEnemyCards();
+}
+function dismissTreants(fallen){
+  if(!fallen.isGym) return;
+  _leaderTreants().forEach(t => { t.hp = 0; t.alive = false; });
 }
 
 // How many abilities an enemy gets, by zone depth (0-indexed gym)
@@ -169,6 +276,7 @@ const ENEMY_ABILITY_CATALOGUE = {
       const armor = enemyBraceBlock(e);
       e.status.block = (e.status.block||0) + armor;
       log(`🛡️ ${e.name} braces! (+${armor} Block)`, 'enemy');
+      setActiveEnemy(i); _leaderGainedBlock();
       renderStatusTags();
     }},
 
@@ -643,6 +751,10 @@ const ENEMY_AI_STATUS_ROUNDS = 3;     // how many rounds a lasting status is exp
 const ENEMY_AI_FOLLOW_UP     = 0.9;   // weight of the best follow-up move (this is what sets up combos)
 const ENEMY_AI_LETHAL        = 1000;  // bonus for a move that should defeat the player
 
+// Leaders make fewer mistakes than the enemies of their zone
+const LEADER_SMART_BONUS = 0.25;
+function leaderSmartChance(gymIdx){ return Math.min(0.95, enemySmartChance(gymIdx) + LEADER_SMART_BONUS); }
+
 function enemySmartChance(gymIdx){
   const last = ENEMY_SMART_CHANCE_BY_ZONE.length - 1;
   return ENEMY_SMART_CHANCE_BY_ZONE[Math.max(0, Math.min(last, gymIdx||0))];
@@ -685,6 +797,11 @@ function _enemyPlanState(e){
     hp: e.hp,
     maxHP: e.enemyMaxHP,
     selfBlock: e.status.block||0,
+    surged: (p.leaderSurge||0) > 0,
+    momentum: e.status.momentumStacks||0,
+    treants: e.isGym ? _leaderTreants().length : 0,
+    forge: leaderHasPassive('fire_forge_master'),
+    superconductor: leaderHasPassive('lightning_superconductor'),
   };
   combat.activeEnemyIdx = prevIdx;
   return st;
@@ -702,7 +819,8 @@ function _enemyMoveSpec(e, ability){
   }
   const v = ENEMY_SPELL_VALUES[ability.id] || {};
   return { base:Math.round((v.baseDmg||0) * (ability._scaleMult||0.6)), hits:v.hits||0, effects:v.effects||[],
-    frost:v.frost||0, foam:v.foam||0, root:v.root||0, shock:v.shock||0, heal:v.heal||0, armor:v.armor||0, crack:v.crackArmor||0 };
+    frost:v.frost||0, foam:v.foam||0, root:v.root||0, shock:v.shock||0, heal:v.heal||0, armor:v.armor||0, crack:v.crackArmor||0,
+    leader:e.isGym ? v : null, scale:ability._scaleMult||0.6 };
 }
 
 // Returns the value of a move and changes st to what the fight should look like afterwards
@@ -782,10 +900,51 @@ function _enemyApplyMove(st, m){
     value += useful * (st.hp < st.maxHP * 0.5 ? 1.3 : 0.8);
   }
 
+  if(m.leader){
+    const res = _leaderMoveValue(st, m.leader, m.scale);
+    damage += res.damage;
+    value  += res.later;
+  }
+
   value += Math.min(damage, st.playerHP);
   if(damage > 0 && damage >= st.playerHP) value += ENEMY_AI_LETHAL;
   st.playerHP = Math.max(0, st.playerHP - damage);
   return value;
+}
+
+// What the leader-only parts of a spell are worth: damage now, and value that comes later
+function _leaderMoveValue(st, v, scale){
+  let damage = 0;
+  let later = 0;
+  if(v.melt){
+    let pts = (v.melt * scale + st.pow * 0.5) * (st.forge ? 1.3 : 1);
+    if(st.block > 0){
+      const cost = Math.min(pts, Math.ceil(st.block / 3));
+      st.block = Math.max(0, st.block - cost * 3);
+      pts -= cost;
+      later += cost;
+    }
+    damage += pts * 1.5;
+  }
+  if(v.burn){
+    st.burn += v.burn;
+    later += v.burn * st.burnPerStack * ENEMY_AI_STATUS_ROUNDS;
+  }
+  if(v.perMomentum){
+    const stacks = Math.floor(st.momentum);
+    if(stacks > 0) damage += Math.max(0, stacks * v.perMomentum * scale + st.pow - Math.max(0, st.def)) * st.hitChance;
+    later -= stacks * 0.8 * 2;   // attack power given up
+    st.momentum = 0;
+  }
+  if(v.selfDmg){
+    if(st.superconductor) damage += v.selfDmg * scale * 3;
+    else later -= v.selfDmg * scale;
+  }
+  if(v.surge && !st.surged){ later += (v.surge * scale + st.pow * 0.5) * 0.8; st.surged = true; }
+  if(v.seed === 'damage') later += (v.seedPower * scale + st.efx * 0.5) * 0.9;
+  if(v.seed === 'root')   later += 2 * (ROOT_POWER_PER_STACK + Math.floor(st.efx/10)) * 2;
+  if(v.treant && st.treants < LEADER_MAX_TREANTS){ later += st.threat * 0.8; st.treants++; }
+  return { damage, later };
 }
 
 // Best move now, counting the best follow-up if another action is left. null means basic attack.
@@ -817,7 +976,7 @@ function pickEnemyAbility(e, gymIdx, canBasic, slotsLeft){
   if(!ready.length) return null;
   if(!e._plan) e._plan = _enemyPlanState(e);
 
-  const choice = Math.random() < enemySmartChance(gymIdx)
+  const choice = Math.random() < (e.isGym ? leaderSmartChance(gymIdx) : enemySmartChance(gymIdx))
     ? _pickBestAbility(e, ready, e._plan, canBasic, slotsLeft)
     : _pickRandomAbility(e, ready);
   if(choice || canBasic) _enemyApplyMove(e._plan, _enemyMoveSpec(e, choice));

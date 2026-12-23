@@ -7,6 +7,10 @@ var CAMP_META = null
 var ZONE_EFFECTS = null
 var GYM_ROSTER_FIXED = null
 var GYM_ROSTER_VARIABLE_TEMPLATES = null
+var GYM_BUILDS = null
+# Leaders hold one more passive than the player, between these limits
+var LEADER_MIN_PASSIVES = 2
+var LEADER_MAX_PASSIVES = 4
 var RIVAL = null
 var GYM_ROSTER = null
 var GAUNTLET_ROSTER = null
@@ -693,6 +697,128 @@ func _boot():
 			"gold": 900,
 		},
 	]
+	# ── LEADER BUILDS ────────────────────────────────────────────────────────────
+	# Each released leader fights with one of two builds, picked at random when a run starts.
+	# passives      — active from the start; the second one only joins against players with more passives
+	# legendary     — active from the start, from the second gym of a run on
+	# phase2Passive — wakes up when the leader enrages at half health
+	# spells        — ids from ENEMY_SPELL_VALUES ('brace' is the shared block move)
+	# chargeInterval — every Nth action is a 2.5x charge attack (0: never)
+	# hpMult/dmgMult — balance between builds; change these to make one build easier or harder
+	GYM_BUILDS = {
+		"Fire": [
+			{
+				"id": "wildfire",
+				"name": "Wildfire",
+				"passives": ["fire_combustion", "fire_blazing_heat"],
+				"legendary": "fire_roaring_heat",
+				"phase2Passive": "fire_pyromaniac",
+				"spells": ["ignite", "flame_wave"],
+				"entryEffect": null,
+				"chargeInterval": 4,
+				"hpMult": 1,
+				"dmgMult": 0.5,
+				"signature": "Piles on Burn, and each new Burn feeds the last. End it fast.",
+			},
+			{
+				"id": "forge",
+				"name": "Forge",
+				"passives": ["fire_forge_master", "fire_iron_burn"],
+				"legendary": "fire_meltdown",
+				"phase2Passive": "fire_deep_heat",
+				"spells": ["melt_strike", "slag", "crucible_burst"],
+				"entryEffect": null,
+				"chargeInterval": 3,
+				"hpMult": 1.05,
+				"dmgMult": 1.15,
+				"signature": "Melts Armor three times as fast. Do not hide behind it.",
+			},
+		],
+		"Lightning": [
+			{
+				"id": "overload",
+				"name": "Overload",
+				"passives": ["lightning_overload", "lightning_double"],
+				"legendary": "lightning_superconductor",
+				"phase2Passive": "lightning_conduction",
+				"spells": ["zap", "chain_lightning", "feedback"],
+				"entryEffect": "chain_shock",
+				"chargeInterval": 0,
+				"hpMult": 1.6,
+				"dmgMult": 0.55,
+				"signature": "Each turn opens at double damage and fades with every hit. Block early.",
+			},
+			{
+				"id": "surge",
+				"name": "Surge",
+				"passives": ["lightning_static_build", "lightning_overcharged"],
+				"legendary": "lightning_cascade",
+				"phase2Passive": "lightning_chain_surge",
+				"spells": ["static_charge", "ball_lightning", "zap"],
+				"entryEffect": null,
+				"chargeInterval": 4,
+				"hpMult": 1.6,
+				"dmgMult": 1.25,
+				"signature": "Loads a Surge onto you that goes off once you take enough damage. It grows while it waits.",
+			},
+		],
+		"Nature": [
+			{
+				"id": "thorns",
+				"name": "Thorns",
+				"passives": ["nature_stay_rooted", "nature_bramble_guard"],
+				"legendary": "nature_verdant_legion",
+				"phase2Passive": "nature_thorned_strikes",
+				"spells": ["bramble_burst", "wild_growth", "natures_call", "brace"],
+				"entryEffect": "summon_treant",
+				"chargeInterval": 0,
+				"hpMult": 0.8,
+				"dmgMult": 1.0,
+				"signature": "Fights beside a Treant and hits harder for each Root on you.",
+			},
+			{
+				"id": "garden",
+				"name": "Garden",
+				"passives": ["nature_perennial", "nature_thorn_bloom"],
+				"legendary": "nature_rooted_bloom",
+				"phase2Passive": "nature_thorned_strikes",
+				"spells": ["damage_seed", "root_seed", "vine_strike", "wild_growth"],
+				"entryEffect": null,
+				"chargeInterval": 4,
+				"hpMult": 0.85,
+				"dmgMult": 0.66,
+				"signature": "Plants Seeds on you that bloom after a few turns. Watch their timers.",
+			},
+		],
+		"Air": [
+			{
+				"id": "tempo",
+				"name": "Tempo",
+				"passives": ["air_rapid_tempo", "air_gale_force"],
+				"legendary": "air_eye_of_the_storm",
+				"phase2Passive": "air_tailwind",
+				"spells": ["quintuple_hit", "slipcut", "tornado"],
+				"entryEffect": null,
+				"chargeInterval": 5,
+				"hpMult": 0.42,
+				"dmgMult": 0.21,
+				"signature": "Takes an extra action every other turn and gains Momentum with every hit.",
+			},
+			{
+				"id": "vortex",
+				"name": "Vortex",
+				"passives": ["air_gale_force", "air_slipstream"],
+				"legendary": "air_vortex_strike",
+				"phase2Passive": "air_backdraft",
+				"spells": ["quintuple_hit", "tornado", "break_momentum"],
+				"entryEffect": null,
+				"chargeInterval": 0,
+				"hpMult": 0.48,
+				"dmgMult": 0.75,
+				"signature": "Saves up Momentum, then spends it all on one huge strike.",
+			},
+		],
+	}
 	# ── RIVAL DATA ───────────────────────────────────────────────────────────────
 	RIVAL = {
 		"name": "Ash",
@@ -788,18 +914,41 @@ func elemHatSVG(element = null, size = null):
 	# ViewBox has extra space at bottom for brim (0 0 24 26)
 	return "<svg width=\"" + JS.s(size) + "\" height=\"" + JS.s(JS.round(size * 1.1)) + "\" viewBox=\"0 0 24 26\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" style=\"display:inline-block;vertical-align:middle;overflow:visible;\">\n    <polygon points=\"12,1 19,19 5,19\" fill=\"" + c + "\" opacity=\".92\"/>\n    <ellipse cx=\"12\" cy=\"21\" rx=\"9\" ry=\"3\" fill=\"" + c + "\" opacity=\".75\"/>\n    <polygon points=\"12,1 19,19 5,19\" fill=\"none\" stroke=\"rgba(0,0,0,.2)\" stroke-width=\".8\"/>\n    <ellipse cx=\"10\" cy=\"10\" rx=\"2\" ry=\"1.5\" fill=\"white\" opacity=\".2\" transform=\"rotate(-20 10 10)\"/>\n  </svg>"
 
+func pickGymBuild(gym = null):
+	var builds = JS.idx(GYM_BUILDS, gym.get("element"))
+	return (JS.idx(BattleReward.pickRandom(builds, 1), 0).id if JS.t(builds) else null)
+
+func gymBuildFor(gym = null):
+	var builds = (JS.idx(GYM_BUILDS, gym.get("element")) if JS.t(gym) else gym)
+	if not JS.t(builds):
+		return null
+	return JS.or_(JS.find(builds, func(b = null): return JS.eq(b.id, gym.get("buildId"))), JS.idx(builds, 0))
+
+# Passives the leader starts with, and the one held back until the enrage
+func gymPassivesFor(gym = null, gymIdx = null, playerPassiveCount = null):
+	var build = gymBuildFor(gym)
+	if not JS.t(build):
+		return {"start": [gym.get("passive")], "phase2": gym.get("phase2Passive")}
+	var total = max((3 if gymIdx >= 1 else LEADER_MIN_PASSIVES), min(LEADER_MAX_PASSIVES, playerPassiveCount + 1))
+	var start = [JS.idx(build.get("passives"), 0)]
+	if gymIdx >= 1:
+		start.append(build.get("legendary"))
+	if len(start) < (total - 1):
+		start.append(JS.idx(build.get("passives"), 1))
+	return {"start": start, "phase2": build.get("phase2Passive")}
+
 func initGymRoster():
 	if not JS.t(Constants.sandboxMode):
 		# Non-sandbox: only the 3 released element gyms in a random order.
 		# Fire and Lightning come from GYM_ROSTER_FIXED; Nature from GYM_ROSTER_VARIABLE_TEMPLATES.
 		var allTemplates = JS.arr(GYM_ROSTER_FIXED) + JS.arr(GYM_ROSTER_VARIABLE_TEMPLATES)
 		var releasedGyms = JS.arr(allTemplates).filter(func(g = null): return JS.includes(Constants.RELEASED_ELEMENTS, g.get("element")))
-		GYM_ROSTER = JS.map(BattleReward.pickRandom(releasedGyms, len(releasedGyms)), func(g = null, i = null): return JS.merge([g, {"gymIdx": i, "battleAt": (i + 1) * 8}]))
+		GYM_ROSTER = JS.map(BattleReward.pickRandom(releasedGyms, len(releasedGyms)), func(g = null, i = null): return JS.merge([g, {"gymIdx": i, "battleAt": (i + 1) * 8, "buildId": pickGymBuild(g)}]))
 	else:
 		# Sandbox: all 8 element gyms in a shuffled order
 		var fixed = BattleReward.pickRandom(GYM_ROSTER_FIXED, len(GYM_ROSTER_FIXED))
 		var variable = BattleReward.pickRandom(GYM_ROSTER_VARIABLE_TEMPLATES, 4)
-		GYM_ROSTER = JS.map(JS.arr(fixed) + JS.arr(JS.map(variable, func(tmpl = null, i = null): return JS.merge([tmpl, {"gymIdx": 4 + i, "battleAt": 40 + (i * 8)}]))), func(g = null, i = null): return JS.merge([g, {"gymIdx": i}]))
+		GYM_ROSTER = JS.map(JS.arr(fixed) + JS.arr(JS.map(variable, func(tmpl = null, i = null): return JS.merge([tmpl, {"gymIdx": 4 + i, "battleAt": 40 + (i * 8)}]))), func(g = null, i = null): return JS.merge([g, {"gymIdx": i, "buildId": pickGymBuild(g)}]))
 	_gauntletBossIdx = 0
 
 # Current gym index (0-7). -1 = not started yet / all done.

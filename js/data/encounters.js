@@ -215,6 +215,73 @@ const GYM_ROSTER_VARIABLE_TEMPLATES = [
   },
 ];
 
+// ── LEADER BUILDS ────────────────────────────────────────────────────────────
+// Each released leader fights with one of two builds, picked at random when a run starts.
+//   passives      — active from the start; the second one only joins against players with more passives
+//   legendary     — active from the start, from the second gym of a run on
+//   phase2Passive — wakes up when the leader enrages at half health
+//   spells        — ids from ENEMY_SPELL_VALUES ('brace' is the shared block move)
+//   chargeInterval — every Nth action is a 2.5x charge attack (0: never)
+//   hpMult/dmgMult — balance between builds; change these to make one build easier or harder
+const GYM_BUILDS = {
+  Fire: [
+    { id:'wildfire', name:'Wildfire', passives:['fire_combustion','fire_blazing_heat'], legendary:'fire_roaring_heat',
+      phase2Passive:'fire_pyromaniac', spells:['ignite','flame_wave'], entryEffect:null, chargeInterval:4, hpMult:1, dmgMult:0.5,
+      signature:'Piles on Burn, and each new Burn feeds the last. End it fast.' },
+    { id:'forge', name:'Forge', passives:['fire_forge_master','fire_iron_burn'], legendary:'fire_meltdown',
+      phase2Passive:'fire_deep_heat', spells:['melt_strike','slag','crucible_burst'], entryEffect:null, chargeInterval:3, hpMult:1.05, dmgMult:1.15,
+      signature:'Melts Armor three times as fast. Do not hide behind it.' },
+  ],
+  Lightning: [
+    { id:'overload', name:'Overload', passives:['lightning_overload','lightning_double'], legendary:'lightning_superconductor',
+      phase2Passive:'lightning_conduction', spells:['zap','chain_lightning','feedback'], entryEffect:'chain_shock', chargeInterval:0, hpMult:1.6, dmgMult:0.55,
+      signature:'Each turn opens at double damage and fades with every hit. Block early.' },
+    { id:'surge', name:'Surge', passives:['lightning_static_build','lightning_overcharged'], legendary:'lightning_cascade',
+      phase2Passive:'lightning_chain_surge', spells:['static_charge','ball_lightning','zap'], entryEffect:null, chargeInterval:4, hpMult:1.6, dmgMult:1.25,
+      signature:'Loads a Surge onto you that goes off once you take enough damage. It grows while it waits.' },
+  ],
+  Nature: [
+    { id:'thorns', name:'Thorns', passives:['nature_stay_rooted','nature_bramble_guard'], legendary:'nature_verdant_legion',
+      phase2Passive:'nature_thorned_strikes', spells:['bramble_burst','wild_growth','natures_call','brace'], entryEffect:'summon_treant', chargeInterval:0, hpMult:0.8, dmgMult:1.0,
+      signature:'Fights beside a Treant and hits harder for each Root on you.' },
+    { id:'garden', name:'Garden', passives:['nature_perennial','nature_thorn_bloom'], legendary:'nature_rooted_bloom',
+      phase2Passive:'nature_thorned_strikes', spells:['damage_seed','root_seed','vine_strike','wild_growth'], entryEffect:null, chargeInterval:4, hpMult:0.85, dmgMult:0.66,
+      signature:'Plants Seeds on you that bloom after a few turns. Watch their timers.' },
+  ],
+  Air: [
+    { id:'tempo', name:'Tempo', passives:['air_rapid_tempo','air_gale_force'], legendary:'air_eye_of_the_storm',
+      phase2Passive:'air_tailwind', spells:['quintuple_hit','slipcut','tornado'], entryEffect:null, chargeInterval:5, hpMult:0.42, dmgMult:0.21,
+      signature:'Takes an extra action every other turn and gains Momentum with every hit.' },
+    { id:'vortex', name:'Vortex', passives:['air_gale_force','air_slipstream'], legendary:'air_vortex_strike',
+      phase2Passive:'air_backdraft', spells:['quintuple_hit','tornado','break_momentum'], entryEffect:null, chargeInterval:0, hpMult:0.48, dmgMult:0.75,
+      signature:'Saves up Momentum, then spends it all on one huge strike.' },
+  ],
+};
+
+// Leaders hold one more passive than the player, between these limits
+const LEADER_MIN_PASSIVES = 2;
+const LEADER_MAX_PASSIVES = 4;
+
+function pickGymBuild(gym){
+  const builds = GYM_BUILDS[gym.element];
+  return builds ? pickRandom(builds, 1)[0].id : null;
+}
+function gymBuildFor(gym){
+  const builds = gym && GYM_BUILDS[gym.element];
+  if(!builds) return null;
+  return builds.find(b => b.id === gym.buildId) || builds[0];
+}
+// Passives the leader starts with, and the one held back until the enrage
+function gymPassivesFor(gym, gymIdx, playerPassiveCount){
+  const build = gymBuildFor(gym);
+  if(!build) return { start:[gym.passive], phase2:gym.phase2Passive };
+  const total = Math.max(gymIdx >= 1 ? 3 : LEADER_MIN_PASSIVES, Math.min(LEADER_MAX_PASSIVES, playerPassiveCount + 1));
+  const start = [build.passives[0]];
+  if(gymIdx >= 1) start.push(build.legendary);
+  if(start.length < total - 1) start.push(build.passives[1]);
+  return { start, phase2:build.phase2Passive };
+}
+
 // ── RIVAL DATA ───────────────────────────────────────────────────────────────
 const RIVAL = {
   name: 'Ash',
@@ -245,7 +312,7 @@ function initGymRoster(){
     const allTemplates = [...GYM_ROSTER_FIXED, ...GYM_ROSTER_VARIABLE_TEMPLATES];
     const releasedGyms = allTemplates.filter(g => RELEASED_ELEMENTS.includes(g.element));
     GYM_ROSTER = pickRandom(releasedGyms, releasedGyms.length)
-      .map((g, i) => ({ ...g, gymIdx: i, battleAt: (i + 1) * 8 }));
+      .map((g, i) => ({ ...g, gymIdx: i, battleAt: (i + 1) * 8, buildId: pickGymBuild(g) }));
   } else {
     // Sandbox: all 8 element gyms in a shuffled order
     const fixed    = pickRandom(GYM_ROSTER_FIXED, GYM_ROSTER_FIXED.length);
@@ -253,7 +320,7 @@ function initGymRoster(){
     GYM_ROSTER = [
       ...fixed,
       ...variable.map((tmpl, i) => ({ ...tmpl, gymIdx: 4+i, battleAt: 40 + i*8 })),
-    ].map((g, i) => ({ ...g, gymIdx: i }));
+    ].map((g, i) => ({ ...g, gymIdx: i, buildId: pickGymBuild(g) }));
   }
   _gauntletBossIdx = 0;
 }
