@@ -70,7 +70,7 @@ body { -webkit-tap-highlight-color: transparent; }
   #vol-slider { width: 56px !important; }
 
   /* ...and out of the way of the lobby's full-screen panels */
-  body:has(#lobby-panel[style*="block"]) #vol-widget { display: none; }
+  body:has(#lobby-panel[style*="block"]) #vol-widget { display: none !important; }
 
   /* The build stamp sat on top of the player's HP */
   body:not(:has(#title-screen.active)) #version-label { display: none; }
