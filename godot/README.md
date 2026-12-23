@@ -69,7 +69,6 @@ Saves live in `user://localstorage.json` using the same keys and JSON as the bro
 ## Bugs fixed along the way
 
 - Sandbox deck picker crashed on an undefined `isDeck` variable.
-- Clicking a lobby location whose path node the wizard already stands on threw an error (empty route).
 - The library's spell preview swapped global functions and could leave them replaced; it now uses explicit hooks that are always removed.
 - Save deletion asks through an in-game dialog (the browser `confirm()` cannot block in Godot).
 

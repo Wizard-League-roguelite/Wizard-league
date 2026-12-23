@@ -103,9 +103,54 @@ function drawTitleMenu() {
   }
 }
 
+// ── The castle hall, behind the screens that set up a run ─────────────────────
+const HALL_SCREENS = ['element-screen', 'passive-screen'];
+let _hallRaf = 0;
+let _hallLast = 0;
+let _hallStill = null;
+let _hallKey = '';
+
+function _hallTick(now) {
+  _hallRaf = 0;
+  const canvas = document.getElementById('hall-canvas');
+  if (!HALL_SCREENS.some(id => document.getElementById(id).classList.contains('active'))) {
+    canvas.style.display = 'none';
+    _hallStill = null; _hallKey = '';
+    return;
+  }
+  if (now - _hallLast >= 60) {
+    _hallLast = now;
+    const W = window.innerWidth, H = window.innerHeight, p = Math.max(2, Math.round(Math.min(W, H) / 230));
+    const w = Math.ceil(W / p), h = Math.ceil(H / p), color = playerColor || '#7844a4';
+    const key = [W, H, color].join('|');
+    if (_hallKey !== key) {
+      _hallKey = key;
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      if (!_hallStill) _hallStill = document.createElement('canvas');
+      _hallStill.width = W; _hallStill.height = H;
+      const g = _hallStill.getContext('2d');
+      g.setTransform(p, 0, 0, p, 0, 0);
+      laHall(g, w, h, color);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(_hallStill, 0, 0);
+    ctx.setTransform(p, 0, 0, p, 0, 0);
+    laHallPillars(w).forEach((x, i) => {
+      laGlow(ctx, '255,170,80', x, h * 0.52, 46, 0.3);
+      laTorch(ctx, x, Math.round(h * 0.52), now * 0.06, i * 2);
+    });
+  }
+  _hallRaf = requestAnimationFrame(_hallTick);
+}
+
 // Called by showScreen
 function menuForScreen(id) {
   if (id === 'title-screen') drawTitleMenu();
+  if (HALL_SCREENS.indexOf(id) >= 0) {
+    document.getElementById('hall-canvas').style.display = 'block';
+    if (!_hallRaf) { _hallLast = 0; _hallRaf = requestAnimationFrame(_hallTick); }
+  }
   if (MENU_SCREENS.indexOf(id) >= 0) startMenuScene();
 }
 

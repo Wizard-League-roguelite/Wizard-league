@@ -1396,10 +1396,10 @@ func _showSpellTooltip(spell = null, hintText = null, cardEl = null):
 	var rect = cardEl.getBoundingClientRect()
 	tip.style.display = "block"
 	var tipW = 220
-	var left = (JS.un(rect.get("left")) + (rect.width / 2.0)) - (tipW / 2.0)
+	var left = (rect.get("left") + (rect.width / 2.0)) - (tipW / 2.0)
 	left = max(8, min(left, (window.innerWidth - tipW) - 8))
 	tip.style.left = JS.s(left) + "px"
-	tip.style.top = JS.s(max(8, (JS.un(rect.get("top")) - tip.offsetHeight) - 10)) + "px"
+	tip.style.top = JS.s(max(8, (rect.get("top") - tip.offsetHeight) - 10)) + "px"
 
 func _hideSpellTooltip():
 	var tip = document.getElementById("spell-tooltip")

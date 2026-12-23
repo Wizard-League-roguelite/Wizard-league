@@ -106,7 +106,9 @@ func _drawRuinedPortalPreview(canvas = null, content = null):
 	ctx.moveTo(0, groundY)
 	ctx.lineTo(W, groundY)
 	ctx.stroke()
-	LobbyMap._drawRuinedPortal(ctx, W / 2.0, groundY, W * 0.34, false)
+	var cell = max(2, floori(H / 60.0))
+	ctx.setTransform(cell, 0, 0, cell, 0, 0)
+	LobbyArt.laPortal(ctx, JS.round((W / 2.0) / float(cell)), JS.round(groundY / float(cell)) + 2, false)
 
 # ── Mistgate cinematic — plays when returning to lobby after beating the Game Master ──
 func _veilUnlockScene(t = null, s = null):

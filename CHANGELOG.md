@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A new town to start runs from
+- The lobby is repainted: a bright pixel-art town with bigger buildings, a castle over a moat, and the lands of Fire, Nature, Lightning and Air on the horizon
+- A card shows your Phos and the deck, staff and Mist your next run starts with. On phones held upright it shows your name and Phos
+- Computers get a Begin run button. With a run in progress it becomes Continue run, and the phone's Play button says Resume
+- Tap a place twice to go straight in, and tap during the walk into the castle to skip it. That walk is also shorter
+- Choosing your element and first passive now happens in the castle hall, with bigger cards and a way back to town
+- Fixed: the red dot on the Talent tree looked at the old talents, so it could show with nothing to buy
+
 ### Feels like a phone app
 - On phones, the lobby has tabs along the bottom: Decks, Staffs, Play, Talents and More
 - The installed game fills the whole screen, with no status or address bar
