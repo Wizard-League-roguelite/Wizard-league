@@ -1,7 +1,8 @@
 // ===== ending_cutscene.js =====
-// The ending where the player plants the staff: the offer → the planting → the tree grows and
-// morning comes → wizards take their staffs, and the door is open → the last one.
-// Plays after the Game Master is beaten, when the player chooses to plant (showEndingChoice).
+// After the Game Master is beaten: he offers the player the throne (playThroneOffer), the player
+// chooses (showEndingChoice), and if they plant the staff the rest plays (playEndingCutscene):
+// the planting → the tree grows and morning comes → wizards take their staffs, and the door is
+// open → the last one.
 // Places are in cutsceneSets.js; the player, camera and drawing helpers are in cutsceneKit.js.
 
 (function () {
@@ -19,7 +20,7 @@
 
   // ── 1. The empty throne ─────────────────────────────────────────────────────
   function drawThroneLeft(t, s) {
-    const gy = csH * (csTall ? 0.52 : 0.6), x = csW / 2, y = gy - 44, away = csInOut(csRange(s, 11.2, 13.8));
+    const gy = csH * (csTall ? 0.52 : 0.6), x = csW / 2, y = gy - 44;
     csCam(0, csLerp(-60, -gy * 0.1, csInOut(csRange(s, 0, 6))), csLerp(1.02, 1.2, csInOut(csRange(s, 0, 9))), 0, 0);
     csHall(gy, 1);
     csDial(x, y - 120, 170, [214, 190, 255], 0.3 + 0.1 * Math.sin(csSec * 1.7), -csSec * 0.12);
@@ -33,10 +34,10 @@
       csCtx.fillStyle = i > 5 ? '#d8b498' : (i % 2 ? '#33295c' : '#4c3f80');
       csCtx.fillRect(gx - 8 * gp - i * 6 * off - gp * 1.3, gy2 - 14 * gp + i * (6 - 8 * off) - gp * 1.3, gp * 2.6, gp * 2.6);
     }
-    // The player, looking at it, then turning and walking out past the camera
-    const px = csLerp(csTall ? 5 : 4.8, 11, away), fy = csLerp(gy + 108, csH * 1.32, away), hx = x + away * csW * 0.1;
+    // The player, looking at it
+    const px = csTall ? 5 : 4.8, fy = gy + 108, hx = x;
     csShadow(hx, fy, px * 11, 0.45);
-    csFig('hero', heroEl(), HALL, hx, fy + csBob(2.6, px, away > 0), px, { step: csStep(5.2, away > 0) });
+    csFig('hero', heroEl(), HALL, hx, fy + csBob(2.6, px, false), px, { step: csStep(5.2, false) });
     csGlow(hx - px * 9, fy - px * 30, 130, [226, 160, 255], 0.8);
     csDrift(26, 61, 0, csH * 0.1, csW, csH * 0.7, 4, 9, [206, 190, 255], 3, 0.5);
     csFlat();
@@ -236,10 +237,13 @@
     }
   }
 
+  // Stops while the player is still looking at the throne, because the choice comes next
+  const OFFER = [
+    { d: 11.2, draw: drawThroneLeft, snd: 'ending_1', caps: [
+      [0.059, 0.577, '“You won.  The throne is yours now.  That has always been the rule.”'],
+      [0.657, 0.995, 'You thought about it for longer than you would like to admit.'] ] },
+  ];
   const SCENES = [
-    { d: 13.4, draw: drawThroneLeft, snd: 'ending_1', caps: [
-      [0.049, 0.482, '“You won.  The throne is yours now.  That has always been the rule.”'],
-      [0.549, 0.911, 'You thought about it for longer than you would like to admit.'] ] },
     { d: 8.6, draw: drawPlanting, snd: 'ending_2', caps: [
       [0.076, 0.721, 'Instead, you walked outside, and planted the staff in the ground.'] ] },
     { d: 14.4, draw: drawGrowing, snd: 'ending_3', keep: true, caps: [
@@ -256,6 +260,9 @@
       [0.680, 0.997, 'Nobody knew what would happen next.  That was the best part.'] ] },
   ];
 
+  window.playThroneOffer = function (onComplete) {
+    csPlay(OFFER, onComplete);
+  };
   window.playEndingCutscene = function (onComplete) {
     csPlay(SCENES, onComplete);
   };

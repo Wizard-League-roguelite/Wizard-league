@@ -289,18 +289,19 @@ func staffChoiceTree():
 	var rows = JS.join(JS.map(gift.get("slots"), _fn3), "")
 	box.innerHTML = "<div class=\"staff-title\">The Tree Gives You " + JS.s(("Your Old Staff" if l.get("name") == "Your old staff" else l.get("name"))) + "</div>\n    <div class=\"staff-sub\">It will wait on the branch until you take it.</div>\n    <div class=\"staff-build\"><div class=\"staff-picture\">" + staffPictureSVG(gift.id, gift.get("slots")) + "</div><div class=\"staff-components\">" + rows + "</div></div>\n    <div class=\"staff-bonus\">✦ " + JS.s(l.get("name")) + ": " + JS.s(l.get("bonus")) + "</div>\n    <div class=\"staff-foot\"><button class=\"staff-btn\" onclick=\"staffChoiceTake()\">Take it</button>\n      <button class=\"staff-btn quiet\" onclick=\"showStaffChoice(_staffChoiceDone)\">Back</button></div>"
 
-# ── After the Game Master falls: take the hood, or plant the staff ────────────
-func showEndingChoice(onHood = null, onPlant = null):
+# ── After the Game Master falls: take the throne, or plant the staff ────────────
+func showEndingChoice(onThrone = null, onPlant = null):
 	var box = _staffOverlay("ending-choice-overlay")
 	var again = Staffs.isNewGamePlus()
-	box.innerHTML = "<div class=\"staff-title\">The Throne Is Empty</div>\n    <div class=\"staff-sub\">The Game Master holds out the hood. Your staff hums in your hand.</div>"
+	var opened = JS.now()
+	box.innerHTML = "<div class=\"staff-title\">The Throne Is Empty</div>\n    <div class=\"staff-sub\">The Game Master has stepped aside. Your staff hums in your hand.</div>"
 	var row = document.createElement("div")
 	row.className = "staff-start"
 	for _e4 in JS.iter([
 		[
-			"Take the Hood",
-			"The game needs a master. The loop goes on, and everything stays as it was. The throne will be here the next time you win.",
-			onHood,
+			"Take the Throne",
+			"The game needs a master. The loop goes on, and everything stays as it was. The choice will be here the next time you win.",
+			onThrone,
 		],
 		[
 			"Plant Your Staff",
@@ -315,6 +316,9 @@ func showEndingChoice(onHood = null, onPlant = null):
 		card.className = "staff-start-card"
 		card.innerHTML = "<div class=\"staff-part-name\">" + JS.s(name_) + "</div><div class=\"staff-part-text\">" + JS.s(text) + "</div>"
 		var _fn5 = func():
+			if (JS.now() - opened) < 500:
+				return
+			# a second tap meant for the cutscene must not choose
 			_closeStaffOverlay("ending-choice-overlay")
 			go.call()
 		card.onclick = _fn5

@@ -169,11 +169,11 @@ function showRunVictory() {
     _startVictoryCanvas();
   };
   if (sandboxMode) { showResults(false); return; }
-  showEndingChoice(() => showResults(false), () => {
+  musicStopAll();
+  playThroneOffer(() => showEndingChoice(() => showResults(false), () => {
     plantStaff();
-    musicStopAll();
     playEndingCutscene(() => showResults(true));
-  });
+  }));
 }
 
 function _startVictoryCanvas() {

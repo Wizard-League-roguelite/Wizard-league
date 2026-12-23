@@ -10,13 +10,15 @@ var SLAM = 4.6
 var GOLD = null
 var TAKERS = null
 var TAKE = null
+var OFFER = null
 var SCENES = null
 
 func _boot():
 	# ===== ending_cutscene.js =====
-	# The ending where the player plants the staff: the offer → the planting → the tree grows and
-	# morning comes → wizards take their staffs, and the door is open → the last one.
-	# Plays after the Game Master is beaten, when the player chooses to plant (showEndingChoice).
+	# After the Game Master is beaten: he offers the player the throne (playThroneOffer), the player
+	# chooses (showEndingChoice), and if they plant the staff the rest plays (playEndingCutscene):
+	# the planting → the tree grows and morning comes → wizards take their staffs, and the door is
+	# open → the last one.
 	# Places are in cutsceneSets.js; the player, camera and drawing helpers are in cutsceneKit.js.
 	HALL = {"id": "endhall", "shade": [18, 12, 44], "k": 0.46, "rim": [196, 170, 255], "side": 1}
 	NIGHT = {"id": "endnight", "shade": [24, 12, 58], "k": 0.34, "rim": [226, 160, 255], "side": -1}
@@ -27,16 +29,19 @@ func _boot():
 	TAKERS = ["Fire", "Nature", "Lightning", "", "Water", "host"]
 	# the last is the old Game Master
 	TAKE = [3, 7.4, 5.2, 0, 4.1, 10.6]
-	SCENES = [
+	# Stops while the player is still looking at the throne, because the choice comes next
+	OFFER = [
 		{
-			"d": 13.4,
+			"d": 11.2,
 			"draw": drawThroneLeft,
 			"snd": "ending_1",
 			"caps": [
-				[0.049, 0.482, "“You won.  The throne is yours now.  That has always been the rule.”"],
-				[0.549, 0.911, "You thought about it for longer than you would like to admit."],
+				[0.059, 0.577, "“You won.  The throne is yours now.  That has always been the rule.”"],
+				[0.657, 0.995, "You thought about it for longer than you would like to admit."],
 			],
 		},
+	]
+	SCENES = [
 		{
 			"d": 8.6,
 			"draw": drawPlanting,
@@ -86,7 +91,6 @@ func drawThroneLeft(t = null, s = null):
 	var gy = CutsceneKit.csH * (0.52 if JS.t(CutsceneKit.csTall) else 0.6)
 	var x = CutsceneKit.csW / 2.0
 	var y = gy - 44
-	var away = CutsceneKit.csInOut(CutsceneKit.csRange(s, 11.2, 13.8))
 	CutsceneKit.csCam(0, CutsceneKit.csLerp(-60, (-gy) * 0.1, CutsceneKit.csInOut(CutsceneKit.csRange(s, 0, 6))), CutsceneKit.csLerp(1.02, 1.2, CutsceneKit.csInOut(CutsceneKit.csRange(s, 0, 9))), 0, 0)
 	CutsceneSets.csHall(gy, 1)
 	CutsceneKit.csDial(x, y - 120, 170, [214, 190, 255], 0.3 + (0.1 * sin(CutsceneKit.csSec * 1.7)), (-CutsceneKit.csSec) * 0.12)
@@ -102,12 +106,12 @@ func drawThroneLeft(t = null, s = null):
 	for i in range(0, 7 + 1):
 		CutsceneKit.csCtx.fillStyle = ("#d8b498" if i > 5 else ("#33295c" if JS.t(JS.mod(i, 2)) else "#4c3f80"))
 		CutsceneKit.csCtx.fillRect(((gx - (8 * gp)) - ((i * 6) * off)) - (gp * 1.3), ((gy2 - (14 * gp)) + (i * (6 - (8 * off)))) - (gp * 1.3), gp * 2.6, gp * 2.6)
-	# The player, looking at it, then turning and walking out past the camera
-	var px = CutsceneKit.csLerp((5 if JS.t(CutsceneKit.csTall) else 4.8), 11, away)
-	var fy = CutsceneKit.csLerp(gy + 108, CutsceneKit.csH * 1.32, away)
-	var hx = x + ((away * CutsceneKit.csW) * 0.1)
+	# The player, looking at it
+	var px = (5 if JS.t(CutsceneKit.csTall) else 4.8)
+	var fy = gy + 108
+	var hx = x
 	CutsceneKit.csShadow(hx, fy, px * 11, 0.45)
-	CutsceneKit.csFig("hero", heroEl(), HALL, hx, fy + CutsceneKit.csBob(2.6, px, away > 0), px, {"step": CutsceneKit.csStep(5.2, away > 0)})
+	CutsceneKit.csFig("hero", heroEl(), HALL, hx, fy + CutsceneKit.csBob(2.6, px, false), px, {"step": CutsceneKit.csStep(5.2, false)})
 	CutsceneKit.csGlow(hx - (px * 9), fy - (px * 30), 130, [226, 160, 255], 0.8)
 	CutsceneKit.csDrift(26, 61, 0, CutsceneKit.csH * 0.1, CutsceneKit.csW, CutsceneKit.csH * 0.7, 4, 9, [206, 190, 255], 3, 0.5)
 	CutsceneKit.csFlat()
@@ -439,6 +443,9 @@ func drawLast(t = null, s = null):
 		CutsceneKit.csGlow(hx, top, 130, GOLD, 0.9)
 		CutsceneKit.csCtx.fillStyle = "#fffbe8"
 		CutsceneKit.csCtx.fillRect(hx - px, top - px, px * 2, px * 2)
+
+func playThroneOffer(onComplete = null):
+	CutsceneKit.csPlay(OFFER, onComplete)
 
 func playEndingCutscene(onComplete = null):
 	CutsceneKit.csPlay(SCENES, onComplete)

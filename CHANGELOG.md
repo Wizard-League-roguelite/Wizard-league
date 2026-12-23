@@ -13,7 +13,7 @@
 - Fixed: the chance of rarer spells from talents and cards kept adding up from run to run until the game was reloaded
 
 ### New Game Plus
-- Beating the Game Master is now a choice: take the hood and play on as before, or plant your staff
+- Beating the Game Master is now a choice: take the throne and play on as before, or plant your staff
 - Planting it grows a tree in the town square. Each run, build one of five staffs or take a random one from the tree
 - Beat Ignis, Volta, Florae and Zephyr in new game plus to unlock their staffs
 - Enemies are tougher and grow between runs, up to a limit. A leader who beats you comes back stronger

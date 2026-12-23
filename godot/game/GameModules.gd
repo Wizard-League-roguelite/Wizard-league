@@ -350,6 +350,7 @@ const GLOBALS := {
 	"playCutscene": ["Cutscene", "f", "playCutscene"],
 	"playThroneRoomCutscene": ["CastleCutscene", "f", "playThroneRoomCutscene"],
 	"playDarkOneIntro": ["DarkOneIntro", "f", "playDarkOneIntro"],
+	"playThroneOffer": ["EndingCutscene", "f", "playThroneOffer"],
 	"playEndingCutscene": ["EndingCutscene", "f", "playEndingCutscene"],
 	"ACTIVE_ANIMS": ["Animations", "v", "ACTIVE_ANIMS"],
 	"_flashR": ["Animations", "v", "_flashR"],

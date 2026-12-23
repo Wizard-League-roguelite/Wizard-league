@@ -293,16 +293,17 @@ function staffChoiceTree() {
       <button class="staff-btn quiet" onclick="showStaffChoice(_staffChoiceDone)">Back</button></div>`;
 }
 
-// ── After the Game Master falls: take the hood, or plant the staff ────────────
-function showEndingChoice(onHood, onPlant) {
+// ── After the Game Master falls: take the throne, or plant the staff ────────────
+function showEndingChoice(onThrone, onPlant) {
   const box = _staffOverlay('ending-choice-overlay');
   const again = isNewGamePlus();
+  const opened = performance.now();
   box.innerHTML = `<div class="staff-title">The Throne Is Empty</div>
-    <div class="staff-sub">The Game Master holds out the hood. Your staff hums in your hand.</div>`;
+    <div class="staff-sub">The Game Master has stepped aside. Your staff hums in your hand.</div>`;
   const row = document.createElement('div');
   row.className = 'staff-start';
   [
-    ['Take the Hood', 'The game needs a master. The loop goes on, and everything stays as it was. The throne will be here the next time you win.', onHood],
+    ['Take the Throne', 'The game needs a master. The loop goes on, and everything stays as it was. The choice will be here the next time you win.', onThrone],
     ['Plant Your Staff', again
       ? 'The loop breaks again, and the tree grows taller.'
       : 'The loop breaks. Your staff grows into a tree in the town square that gives you new staffs. You keep your parts, but enemies are stronger from now on. This starts new game plus and cannot be undone.', onPlant],
@@ -310,7 +311,11 @@ function showEndingChoice(onHood, onPlant) {
     const card = document.createElement('div');
     card.className = 'staff-start-card';
     card.innerHTML = `<div class="staff-part-name">${name}</div><div class="staff-part-text">${text}</div>`;
-    card.onclick = () => { _closeStaffOverlay('ending-choice-overlay'); go(); };
+    card.onclick = () => {
+      if (performance.now() - opened < 500) return; // a second tap meant for the cutscene must not choose
+      _closeStaffOverlay('ending-choice-overlay');
+      go();
+    };
     row.appendChild(card);
   });
   box.appendChild(row);
