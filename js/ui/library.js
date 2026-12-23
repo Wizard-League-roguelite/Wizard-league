@@ -101,29 +101,29 @@ function _libSpellFormulaHtml(spell) {
     const baseDisp  = fmtVal(base);
     const lv2Disp   = fmtVal(base + cfg.baseScale);
     const decayNote = cfg.decay < 1 ? ` (×${cfg.decay} decay)` : '';
-    lines.push(`<div style="color:#a0c0ff;font-size:.62rem;"><span style="color:#6a8aaa;">Incantation:</span> ${label} — base ${baseDisp}, lv2 ${lv2Disp}, +${cfg.baseScale}${decayNote}</div>`);
+    lines.push(`<div style="color:#a0c0ff;font-size:.67rem;"><span style="color:#6a8aaa;">Incantation:</span> ${label} — base ${baseDisp}, lv2 ${lv2Disp}, +${cfg.baseScale}${decayNote}</div>`);
   }
 
   // Tags
   if (spell.tags && spell.tags.length) {
-    lines.push(`<div style="color:#888;font-size:.58rem;">Tags: ${spell.tags.join(', ')}</div>`);
+    lines.push(`<div style="color:#888;font-size:.66rem;">Tags: ${spell.tags.join(', ')}</div>`);
   }
 
   // CD
-  lines.push(`<div style="color:#666;font-size:.58rem;">Cooldown: ${spell.baseCooldown} turn${spell.baseCooldown !== 1 ? 's' : ''}</div>`);
+  lines.push(`<div style="color:#878787;font-size:.66rem;">Cooldown: ${spell.baseCooldown} turn${spell.baseCooldown !== 1 ? 's' : ''}</div>`);
 
-  if (!lines.length) return `<div style="color:#666;font-size:.62rem;">No formula data.</div>`;
-  return `<div style="font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;">${spellIconSVG(spell, 18)} ${spell.name}</div>${lines.join('')}`;
+  if (!lines.length) return `<div style="color:#878787;font-size:.67rem;">No formula data.</div>`;
+  return `<div style="font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;">${spellIconSVG(spell, 18)} ${spell.name}</div>${lines.join('')}`;
 }
 
 // Build formula HTML for a passive
 function _libPassiveFormulaHtml(passive) {
   const detail = passive.detail;
-  const name   = `<div style="font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;">${passiveIconSVG(passive, 16)} ${passive.title}</div>`;
+  const name   = `<div style="font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;">${passiveIconSVG(passive, 16)} ${passive.title}</div>`;
   if (detail) {
-    return name + `<div style="color:#a0c0ff;font-size:.62rem;line-height:1.5;">${detail}</div>`;
+    return name + `<div style="color:#a0c0ff;font-size:.67rem;line-height:1.5;">${detail}</div>`;
   }
-  return name + `<div style="color:#555;font-size:.62rem;">No additional formula data.</div>`;
+  return name + `<div style="color:#838383;font-size:.67rem;">No additional formula data.</div>`;
 }
 
 function _libGetTabs()    { return (_libRoot || document.getElementById('spell-library-overlay')).querySelector('.lib-tabs'); }
@@ -184,7 +184,7 @@ function _libRenderTabs() {
     ].join('');
     btn.innerHTML = `
       <span style="font-size:.85rem;line-height:1;">${emoji}</span>
-      <span style="font-size:.45rem;color:${countCol};font-family:'Cinzel',serif;">${seen}/${total}</span>`;
+      <span style="font-size:.63rem;color:${countCol};font-family:'Cinzel',serif;">${seen}/${total}</span>`;
     btn.title = el;
     btn.onclick = () => { _libActiveEl = el; _libRender(); };
     row1.appendChild(btn);
@@ -203,7 +203,7 @@ function _libRenderTabs() {
       'display:flex;align-items:center;justify-content:center;gap:.3rem;',
       `border:1px solid ${active ? '#6a8aaa' : '#1e2830'};`,
       `background:${active ? '#091420' : '#060c14'};`,
-      'color:#6a9ac0;font-size:.6rem;font-family:\'Cinzel\',serif;letter-spacing:.04em;',
+      'color:#6a9ac0;font-size:.66rem;font-family:\'Cinzel\',serif;letter-spacing:.04em;',
     ].join('');
     btn.innerHTML = `<span style="font-size:.75rem;">${emoji}</span><span>${tab}</span>`;
     btn.onclick = () => { _libActiveEl = tab; _libRender(); };
@@ -272,7 +272,7 @@ function _libRenderContent() {
 
   if (!cont.children.length) {
     const empty = document.createElement('div');
-    empty.style.cssText = 'color:#444;font-size:.7rem;padding:1.5rem;text-align:center;';
+    empty.style.cssText = 'color:#7f7f7f;font-size:.7rem;padding:1.5rem;text-align:center;';
     empty.textContent = 'Nothing recorded for this element yet.';
     cont.appendChild(empty);
   }
@@ -433,16 +433,16 @@ function _libCombatPreviewHtml(spell) {
     root:'🌿', foam:'🫧', block:'🛡️',
   };
 
-  let html = `<div style="font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.35rem;padding-bottom:.25rem;border-bottom:1px solid #2a2010;">
+  let html = `<div style="font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.35rem;padding-bottom:.25rem;border-bottom:1px solid #2a2010;">
     ⚔️ ${spell.emoji} ${spell.name} — Combat Preview
   </div>`;
 
-  html += `<div style="font-size:.52rem;color:#6a4a20;margin-bottom:.3rem;">vs. Dummy Enemy &nbsp;·&nbsp; 50 HP &nbsp;·&nbsp; 50 Armor</div>`;
-  html += `<div style="font-size:.58rem;line-height:1.75;color:#c0a870;">`;
-  html += `<div style="color:#7080a0;margin-bottom:.2rem;">🧙 You cast the spell...</div>`;
+  html += `<div style="font-size:.64rem;color:#ac7834;margin-bottom:.3rem;">vs. Dummy Enemy &nbsp;·&nbsp; 50 HP &nbsp;·&nbsp; 50 Armor</div>`;
+  html += `<div style="font-size:.66rem;line-height:1.75;color:#c0a870;">`;
+  html += `<div style="color:#808eab;margin-bottom:.2rem;">🧙 You cast the spell...</div>`;
 
   if (dmgEvents.length === 0 && meltEvents.length === 0 && healEvents.length === 0) {
-    html += `<div style="color:#6a5a40;font-style:italic;">No direct damage — buff / effect spell</div>`;
+    html += `<div style="color:#98815c;font-style:italic;">No direct damage — buff / effect spell</div>`;
   }
 
   dmgEvents.forEach(ev => {
@@ -457,11 +457,11 @@ function _libCombatPreviewHtml(spell) {
       breakdown = `(${base} base + ${simAtk} ATK)`;
     }
     if (ev.isAOE) {
-      html += `<div>💥 AoE hit → <span style="color:#ffcc88;font-weight:bold;">${ev.dmgPerHit} dmg</span> <span style="color:#443a28;font-size:.5rem;">each · ${breakdown}</span></div>`;
+      html += `<div>💥 AoE hit → <span style="color:#ffcc88;font-weight:bold;">${ev.dmgPerHit} dmg</span> <span style="color:#917c55;font-size:.64rem;">each · ${breakdown}</span></div>`;
     } else if (ev.hits > 1) {
-      html += `<div>⚔️ ${ev.hits} hits × <span style="color:#ffcc88;">${ev.dmgPerHit}</span> = <span style="color:#ffdd99;font-weight:bold;">${ev.total} dmg</span> <span style="color:#3e3020;font-size:.5rem;">${breakdown}</span></div>`;
+      html += `<div>⚔️ ${ev.hits} hits × <span style="color:#ffcc88;">${ev.dmgPerHit}</span> = <span style="color:#ffdd99;font-weight:bold;">${ev.total} dmg</span> <span style="color:#99774f;font-size:.64rem;">${breakdown}</span></div>`;
     } else {
-      html += `<div>⚔️ <span style="color:#ffdd99;font-weight:bold;">${ev.total} dmg</span> <span style="color:#3e3020;font-size:.5rem;">${breakdown}</span></div>`;
+      html += `<div>⚔️ <span style="color:#ffdd99;font-weight:bold;">${ev.total} dmg</span> <span style="color:#99774f;font-size:.64rem;">${breakdown}</span></div>`;
     }
     // Effects from this hit — multiply per-hit stacks by number of hits
     const efGrp = {};
@@ -481,7 +481,7 @@ function _libCombatPreviewHtml(spell) {
     if (ev.armorDestroyed > 0 && ev.hpDmg > 0) {
       html += `<div>⚒️ Melt → strips <span style="color:#aaddff;">${ev.armorDestroyed} armor</span>, then <span style="color:#ffdd99;font-weight:bold;">${ev.hpDmg} HP dmg</span></div>`;
     } else if (ev.armorDestroyed > 0) {
-      html += `<div>⚒️ Melt → strips <span style="color:#aaddff;">${ev.armorDestroyed} armor</span> <span style="color:#3e3020;font-size:.5rem;">(no HP dmg — not enough pts)</span></div>`;
+      html += `<div>⚒️ Melt → strips <span style="color:#aaddff;">${ev.armorDestroyed} armor</span> <span style="color:#99774f;font-size:.64rem;">(no HP dmg — not enough pts)</span></div>`;
     } else {
       html += `<div>⚒️ Melt → <span style="color:#ffdd99;font-weight:bold;">${ev.hpDmg} HP dmg</span></div>`;
     }
@@ -497,7 +497,7 @@ function _libCombatPreviewHtml(spell) {
 
   html += `</div>`;
   const simEfxFooter = (typeof player !== 'undefined') ? player.effectPower : 3;
-  html += `<div style="font-size:.44rem;color:#3a2818;margin-top:.3rem;padding-top:.25rem;border-top:1px solid #1a1208;">Simulated · ATK: ${simAtk} &nbsp;·&nbsp; EFX: ${simEfxFooter}</div>`;
+  html += `<div style="font-size:.62rem;color:#a57244;margin-top:.3rem;padding-top:.25rem;border-top:1px solid #1a1208;">Simulated · ATK: ${simAtk} &nbsp;·&nbsp; EFX: ${simEfxFooter}</div>`;
 
   return html;
 }
@@ -507,7 +507,7 @@ function _libSectionHdr(label, seen, total) {
   const d = document.createElement('div');
   const pct = total > 0 ? seen / total : 0;
   const col = pct >= 1 ? '#4aaa6a' : pct > 0 ? '#c8a060' : '#6a4a20';
-  d.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:.56rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.65rem 0 .2rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;';
+  d.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:.65rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.65rem 0 .2rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;';
   d.innerHTML = `<span>${label}</span><span style="color:${col};">${seen} / ${total}</span>`;
   return d;
 }
@@ -523,17 +523,17 @@ function _libSpellRow(spell, revealed) {
     const tierCol = tierColors[tier] || '#555';
     const hasFormula = (typeof SPELL_INCANTATION_CONFIG !== 'undefined' && SPELL_INCANTATION_CONFIG[spell.id]);
     const infoHint   = hasFormula
-      ? `<span style="font-size:.44rem;color:#4a6a8a;margin-left:.3rem;" title="Hover for formula">ℹ</span>`
+      ? `<span style="font-size:.62rem;color:#688bae;margin-left:.3rem;" title="Hover for formula">ℹ</span>`
       : '';
     row.innerHTML = `
       <span style="flex-shrink:0;">${spellIconSVG(spell, 20)}</span>
       <div style="flex:1;min-width:0;">
         <div style="display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;">
           <span style="font-size:.68rem;color:#c8a060;font-family:'Cinzel',serif;">${spell.name}${infoHint}</span>
-          <span style="font-size:.44rem;color:${tierCol};border:1px solid ${tierCol};border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;">${tier}</span>
-          <span style="font-size:.46rem;color:#444;margin-left:auto;flex-shrink:0;">CD:${spell.baseCooldown}</span>
+          <span style="font-size:.62rem;color:${tierCol};border:1px solid ${tierCol};border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;">${tier}</span>
+          <span style="font-size:.63rem;color:#7f7f7f;margin-left:auto;flex-shrink:0;">CD:${spell.baseCooldown}</span>
         </div>
-        <div style="font-size:.6rem;color:#5a5a5a;line-height:1.5;white-space:normal;">${spell.desc || ''}</div>
+        <div style="font-size:.66rem;color:#848484;line-height:1.5;white-space:normal;">${spell.desc || ''}</div>
       </div>`;
     _libTip(row, () => {
       const preview = _libCombatPreviewHtml(spell);
@@ -546,8 +546,8 @@ function _libSpellRow(spell, revealed) {
     row.innerHTML = `
       <span style="font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);">⬛</span>
       <div>
-        <div style="font-size:.68rem;color:#252525;font-family:'Cinzel',serif;letter-spacing:.06em;">?????? ??????</div>
-        <div style="font-size:.58rem;color:#1e1e1e;margin-top:.15rem;">Undiscovered</div>
+        <div style="font-size:.68rem;color:#7c7c7c;font-family:'Cinzel',serif;letter-spacing:.06em;">?????? ??????</div>
+        <div style="font-size:.66rem;color:#7b7b7b;margin-top:.15rem;">Undiscovered</div>
       </div>`;
   }
   return row;
@@ -557,7 +557,7 @@ function _libSpellRow(spell, revealed) {
 
 function _guideSection(cont, title, emoji) {
   const hdr = document.createElement('div');
-  hdr.style.cssText = 'display:flex;align-items:center;gap:.4rem;font-size:.6rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.75rem 0 .3rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;font-family:\'Cinzel\',serif;';
+  hdr.style.cssText = 'display:flex;align-items:center;gap:.4rem;font-size:.66rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.75rem 0 .3rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;font-family:\'Cinzel\',serif;';
   hdr.innerHTML = `<span>${emoji}</span><span>${title}</span>`;
   cont.appendChild(hdr);
 }
@@ -566,8 +566,8 @@ function _guideEntry(cont, label, body, labelColor) {
   const d = document.createElement('div');
   d.style.cssText = 'display:flex;flex-direction:column;gap:.15rem;padding:.28rem .42rem;background:#0d0b09;border:1px solid #1a1512;border-radius:3px;margin-bottom:.15rem;';
   const col = labelColor || '#c8a060';
-  d.innerHTML = `<div style="font-size:.63rem;color:${col};font-family:'Cinzel',serif;">${label}</div>`
-              + `<div style="font-size:.6rem;color:#5a5a5a;line-height:1.6;">${body}</div>`;
+  d.innerHTML = `<div style="font-size:.67rem;color:${col};font-family:'Cinzel',serif;">${label}</div>`
+              + `<div style="font-size:.66rem;color:#848484;line-height:1.6;">${body}</div>`;
   cont.appendChild(d);
 }
 
@@ -737,10 +737,10 @@ function _libPassiveRow(passive, revealed) {
 
   if (revealed) {
     const legBadge = passive.legendary
-      ? `<span style="font-size:.44rem;color:#c8a060;border:1px solid #c8a060;border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;">Legendary</span>`
+      ? `<span style="font-size:.62rem;color:#c8a060;border:1px solid #c8a060;border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;">Legendary</span>`
       : '';
     const infoHint = passive.detail
-      ? `<span style="font-size:.44rem;color:#4a6a8a;margin-left:.3rem;">ℹ</span>`
+      ? `<span style="font-size:.62rem;color:#688bae;margin-left:.3rem;">ℹ</span>`
       : '';
     row.innerHTML = `
       <span style="flex-shrink:0;display:flex;align-items:center;">${passiveIconSVG(passive, 20)}</span>
@@ -749,7 +749,7 @@ function _libPassiveRow(passive, revealed) {
           <span style="font-size:.68rem;color:#f0f0f8;font-family:'Cinzel',serif;">${passive.title}${infoHint}</span>
           ${legBadge}
         </div>
-        <div style="font-size:.6rem;color:#5a5a5a;line-height:1.5;white-space:normal;">${passive.desc || ''}</div>
+        <div style="font-size:.66rem;color:#848484;line-height:1.5;white-space:normal;">${passive.desc || ''}</div>
       </div>`;
     _libTip(row, () => _libPassiveFormulaHtml(passive));
   } else {
@@ -757,8 +757,8 @@ function _libPassiveRow(passive, revealed) {
     row.innerHTML = `
       <span style="font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);">⬛</span>
       <div>
-        <div style="font-size:.68rem;color:#252525;font-family:'Cinzel',serif;letter-spacing:.06em;">?????? ??????</div>
-        <div style="font-size:.58rem;color:#1e1e1e;margin-top:.15rem;">Undiscovered</div>
+        <div style="font-size:.68rem;color:#7c7c7c;font-family:'Cinzel',serif;letter-spacing:.06em;">?????? ??????</div>
+        <div style="font-size:.66rem;color:#7b7b7b;margin-top:.15rem;">Undiscovered</div>
       </div>`;
   }
   return row;

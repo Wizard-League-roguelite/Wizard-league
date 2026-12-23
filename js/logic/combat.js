@@ -616,7 +616,7 @@ function renderQueue(){
       const s=document.createElement("div"); s.className="queue-slot";
       const tname = combat.enemies[a.targetIdx]?` → ${combat.enemies[a.targetIdx].name}`:'';
       const dmgHint = a.hintFn ? a.hintFn() : '';
-      s.innerHTML=`${a.label}${tname}${dmgHint?`<div style="font-size:.48rem;color:#8aaa88;opacity:.85;margin-top:1px;">${dmgHint}</div>`:''} <span class="qs-x">✕</span>`;
+      s.innerHTML=`${a.label}${tname}${dmgHint?`<div style="font-size:.63rem;color:#8aaa88;opacity:.85;margin-top:1px;">${dmgHint}</div>`:''} <span class="qs-x">✕</span>`;
       s.onclick=()=>removeFromQueue(i);
       slots.appendChild(s);
     });
@@ -1146,7 +1146,7 @@ function renderCombatInventory(){
   else {
     player.inventory.forEach((item,idx)=>{
       const b=document.createElement("button"); b.className="inv-item-btn";
-      b.innerHTML=`<span>${item.emoji} ${item.name} <span style="color:#666;font-size:.63rem;">— ${item.desc}</span></span><span style="color:#555;font-size:.63rem;">USE (1)</span>`;
+      b.innerHTML=`<span>${item.emoji} ${item.name} <span style="color:#878787;font-size:.67rem;">— ${item.desc}</span></span><span style="color:#838383;font-size:.67rem;">USE (1)</span>`;
       b.onclick=()=>useItemInCombat(idx);
       panel.appendChild(b);
     });

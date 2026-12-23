@@ -529,7 +529,7 @@ function _showAirPriorityPopup(choices, onChoose, titleText){
   });
   const cancel = document.createElement('button');
   cancel.textContent = 'Cancel';
-  cancel.style.cssText = 'padding:5px;background:transparent;border:1px solid #444;color:#666;border-radius:4px;cursor:pointer;font-size:.8rem;';
+  cancel.style.cssText = 'padding:5px;background:transparent;border:1px solid #444;color:#878787;border-radius:4px;cursor:pointer;font-size:.8rem;';
   cancel.onclick = ()=>overlay.remove();
   box.appendChild(cancel);
   overlay.appendChild(box);
@@ -573,7 +573,7 @@ function renderSpellButtons(){
       });
     } else if(player.spellbooks && player.spellbooks.length === 1){
       const lbl = document.createElement('span');
-      lbl.style.cssText = 'font-family:Cinzel,serif;font-size:.6rem;color:#6a4a20;letter-spacing:.06em;cursor:help;';
+      lbl.style.cssText = 'font-family:Cinzel,serif;font-size:.66rem;color:#ac7834;letter-spacing:.06em;cursor:help;';
       lbl.textContent = player.spellbooks[0].name;
       const _b0 = player.spellbooks[0];
       if(_b0.catalogueId && typeof SPELLBOOK_CATALOGUE !== 'undefined'){
@@ -705,13 +705,13 @@ function renderSpellButtons(){
         const stepper = document.createElement('div');
         stepper.style.cssText='display:flex;gap:2px;justify-content:center;margin-top:2px;';
         const minus = document.createElement('button');
-        minus.textContent='-'; minus.style.cssText='background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.6rem;cursor:pointer;border-radius:2px;padding:0;';
+        minus.textContent='-'; minus.style.cssText='background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.66rem;cursor:pointer;border-radius:2px;padding:0;';
         minus.onclick=(e)=>{e.stopPropagation();combat.plasmaSpendAmounts[spell.id]=Math.max(1,(combat.plasmaSpendAmounts[spell.id]||1)-1);renderSpellButtons();};
         const plus = document.createElement('button');
-        plus.textContent='+'; plus.style.cssText='background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.6rem;cursor:pointer;border-radius:2px;padding:0;';
+        plus.textContent='+'; plus.style.cssText='background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.66rem;cursor:pointer;border-radius:2px;padding:0;';
         plus.onclick=(e)=>{e.stopPropagation();combat.plasmaSpendAmounts[spell.id]=Math.min(availCharge,(combat.plasmaSpendAmounts[spell.id]||1)+1);renderSpellButtons();};
         const castBtn = document.createElement('button');
-        castBtn.textContent='Cast';castBtn.style.cssText='background:#2a1a3a;border:1px solid #6a2a8a;color:#da70d6;font-size:.54rem;padding:0 4px;border-radius:2px;cursor:pointer;font-family:Cinzel,serif;';
+        castBtn.textContent='Cast';castBtn.style.cssText='background:#2a1a3a;border:1px solid #6a2a8a;color:#da70d6;font-size:.65rem;padding:0 4px;border-radius:2px;cursor:pointer;font-family:Cinzel,serif;';
         castBtn.disabled = !isMyTurn||onCD||!canAfford||alreadyQueued;
         castBtn.onclick=(e)=>{
           e.stopPropagation();
@@ -781,7 +781,7 @@ function renderSpellButtons(){
         (BASE_DMG + (combat.tempDmgBonus||0) + (player.basicDmgFlat||0) + _elemDmgBonus) * (player.basicDmgMult||1.0)
         + attackPowerFor('player')));
       const _basicRarityBadge = _basicRarityColor
-        ? `<div style="font-size:.5rem;color:${_basicRarityColor};letter-spacing:.04em;">✦${_basicRarityInfo.label}${basicLevel>=5?' II':''}</div>`
+        ? `<div style="font-size:.64rem;color:${_basicRarityColor};letter-spacing:.04em;">✦${_basicRarityInfo.label}${basicLevel>=5?' II':''}</div>`
         : '';
       // Build elemental effect description line for the button
       const _elemEffectDescs = {
@@ -796,7 +796,7 @@ function renderSpellButtons(){
       };
       const _elemEffectFn = hasElemBasic && _elemEffectDescs[playerElement];
       const _elemEffectLine = _elemEffectFn
-        ? `<div style="font-size:.48rem;color:#a0c8a0;letter-spacing:.03em;margin-top:1px;">${_elemEffectFn(basicLevel)}</div>`
+        ? `<div style="font-size:.63rem;color:#a0c8a0;letter-spacing:.03em;margin-top:1px;">${_elemEffectFn(basicLevel)}</div>`
         : '';
       const basicPPLabel = spell.maxPP !== undefined ? '<div class="sb-spell-pp">'+(spell.currentPP||0)+'/'+spell.maxPP+' PP</div>' : '';
       cell.innerHTML =
@@ -903,10 +903,10 @@ function renderSpellButtons(){
     const rarityInfo = (typeof SPELL_RARITY !== 'undefined' && spell.rarity) ? SPELL_RARITY[spell.rarity] : null;
     const rarityColor = rarityInfo && rarityInfo.color ? rarityInfo.color : null;
     const incLabel = rarityInfo && spell.rarity && spell.rarity !== 'dim'
-      ? `<div style="font-size:.52rem;color:${rarityColor};letter-spacing:.04em;">✦${rarityInfo.label}</div>`
+      ? `<div style="font-size:.64rem;color:${rarityColor};letter-spacing:.04em;">✦${rarityInfo.label}</div>`
       : '';
     const _incStat = (typeof incantationStatDisplay === 'function') ? incantationStatDisplay(spell) : null;
-    const incStatLabel = _incStat ? `<div style="font-size:.5rem;color:#88aacc;letter-spacing:.03em;">${_incStat}</div>` : '';
+    const incStatLabel = _incStat ? `<div style="font-size:.64rem;color:#88aacc;letter-spacing:.03em;">${_incStat}</div>` : '';
     cell.innerHTML =
       '<div class="sb-spell-icon">'+spellIconSVG(spell, 22)+'</div>' +
       '<div class="sb-spell-name">'+spell.name+rankStr+freeLabel+'</div>' +
@@ -1130,7 +1130,7 @@ function _showSpellTooltip(spell, hintText, cardEl) {
   const tip = document.getElementById('spell-tooltip');
   if(!tip) return;
   const rarityInfo = (typeof SPELL_RARITY !== 'undefined' && spell.rarity) ? SPELL_RARITY[spell.rarity] : null;
-  const rarityColor = rarityInfo ? rarityInfo.color : '#8a6a30';
+  const rarityColor = rarityInfo ? rarityInfo.color : '#aa823b';
   const rarityLabel = rarityInfo ? rarityInfo.label : '';
   const elemColor = _ELEM_CARD_COLORS[spell.element] || '#a09080';
   const iconHTML = (typeof spellIconSVG === 'function') ? spellIconSVG(spell, 52) : (spell.emoji||'✦');
@@ -1189,7 +1189,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
     const items = player.inventory || [];
     if(items.length === 0) {
       const empty = document.createElement('div');
-      empty.style.cssText = 'font-size:.72rem;color:#444;padding:1.5rem;font-family:\'Cinzel\',serif;';
+      empty.style.cssText = 'font-size:.72rem;color:#7f7f7f;padding:1.5rem;font-family:\'Cinzel\',serif;';
       empty.textContent = 'No items.';
       handEl.appendChild(empty);
     } else {
@@ -1630,7 +1630,7 @@ function _showPassivePanel() {
       nameRow.appendChild(nameEl);
       if(pdef && pdef.legendary){
         const badge = document.createElement('span');
-        badge.style.cssText = 'font-size:.55rem;color:#e8a020;border:1px solid #8a5010;border-radius:3px;padding:.1rem .3rem;margin-left:auto;letter-spacing:.05em;';
+        badge.style.cssText = 'font-size:.65rem;color:#e8a020;border:1px solid #8a5010;border-radius:3px;padding:.1rem .3rem;margin-left:auto;letter-spacing:.05em;';
         badge.textContent = 'LEGENDARY';
         nameRow.appendChild(badge);
       }
@@ -1643,7 +1643,7 @@ function _showPassivePanel() {
       }
       if(pdef && pdef.detail){
         const detEl = document.createElement('div');
-        detEl.style.cssText = 'font-size:.63rem;color:#5a6a5a;margin-top:.3rem;line-height:1.35;border-top:1px solid #1a1a12;padding-top:.3rem;';
+        detEl.style.cssText = 'font-size:.67rem;color:#778c77;margin-top:.3rem;line-height:1.35;border-top:1px solid #1a1a12;padding-top:.3rem;';
         detEl.textContent = pdef.detail;
         card.appendChild(detEl);
       }

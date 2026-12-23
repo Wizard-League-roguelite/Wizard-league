@@ -3,7 +3,7 @@
 class_name GameModules
 extends RefCounted
 
-const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Staffs","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneAudio","CutsceneKit","CutsceneSets","Cutscene","CastleCutscene","DarkOneIntro","EndingCutscene","Animations","SpriteData","BattleFx","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","BattleHud","MapLogic","MapHud","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","BetweenRuns","StaffArt","PartDiscovery","StaffWorkshop","Sandbox","BookEditor","Library","Analytics","Main","MainMenu","Version","Bot"]
+const ORDER := ["Constants","Characters","Spells","Incantations","Items","Artifacts","Staffs","Spellbooks","DeckIcons","Talents","KnowledgeTree","Encounters","Passives","Music","Mp3Audio","CutsceneAudio","CutsceneKit","CutsceneSets","Cutscene","CastleCutscene","DarkOneIntro","EndingCutscene","Animations","SpriteData","BattleFx","Sprites","State","Helpers","Seeds","Surge","Duos","EnemyAbilities","Mist","Hit","Combat","SpellIcons","PassiveIcons","UI","BattleHud","MapLogic","MapHud","MapCanvas","GymRival","ShopCampfire","BattleLoad","Progression","Veil","LobbyMap","BattleReward","RunSave","BetweenRuns","StaffArt","PartDiscovery","StaffWorkshop","Sandbox","BookEditor","Library","Analytics","Main","MainMenu","Version","Bot"]
 
 const GLOBALS := {
 	"BASE_MAX_HP": ["Constants", "v", "BASE_MAX_HP"],
@@ -1068,6 +1068,20 @@ const GLOBALS := {
 	"showPassiveChoiceScreen": ["BattleReward", "f", "showPassiveChoiceScreen"],
 	"buildPassiveChoicePool": ["BattleReward", "f", "buildPassiveChoicePool"],
 	"_appendStatPad": ["BattleReward", "f", "_appendStatPad"],
+	"RUN_SAVE_KEY_BASE": ["RunSave", "v", "RUN_SAVE_KEY_BASE"],
+	"RUN_SAVE_VERSION": ["RunSave", "v", "RUN_SAVE_VERSION"],
+	"_runSaveKey": ["RunSave", "f", "_runSaveKey"],
+	"saveRun": ["RunSave", "f", "saveRun"],
+	"loadRunSave": ["RunSave", "f", "loadRunSave"],
+	"clearRunSave": ["RunSave", "f", "clearRunSave"],
+	"_restoreSpell": ["RunSave", "f", "_restoreSpell"],
+	"_restoreBook": ["RunSave", "f", "_restoreBook"],
+	"_restoreRun": ["RunSave", "f", "_restoreRun"],
+	"continueSavedRun": ["RunSave", "f", "continueSavedRun"],
+	"endSavedRun": ["RunSave", "f", "endSavedRun"],
+	"savedRunSummary": ["RunSave", "f", "savedRunSummary"],
+	"closeSavedRunPrompt": ["RunSave", "f", "closeSavedRunPrompt"],
+	"showSavedRunPrompt": ["RunSave", "f", "showSavedRunPrompt"],
 	"showBetweenRuns": ["BetweenRuns", "f", "showBetweenRuns"],
 	"lobbyStartRun": ["BetweenRuns", "f", "lobbyStartRun"],
 	"_lobbyToElementSelect": ["BetweenRuns", "f", "_lobbyToElementSelect"],

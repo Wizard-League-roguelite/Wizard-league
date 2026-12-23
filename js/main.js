@@ -438,7 +438,7 @@ function showRunBookSelectionScreen(onDone) {
     btn.innerHTML = `<div class="pc-tag">${rarityLabel} · Lv ${lvl}</div>
       <div class="pc-name" style="color:${rarityColor};">${cat.emoji} ${cat.name}</div>
       <div class="pc-desc">${cat.levelDescs ? cat.levelDescs[lvl] : cat.desc}</div>
-      <div style="font-size:.58rem;color:#6a4a3a;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
+      <div style="font-size:.66rem;color:#a7775f;margin-top:.2rem;">⚠ ${cat.negative}</div>`;
     btn.onclick = () => onDone(id);
     cont.appendChild(btn);
   });

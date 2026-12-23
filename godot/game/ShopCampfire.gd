@@ -361,7 +361,7 @@ func _renderShop():
 		var canBuy = (not JS.t(item.get("bought")) and affordable)
 		var row = document.createElement("div")
 		row.className = "shop-item-row" + (" cant-afford" if JS.t(item.get("bought")) else ("" if canBuy else " cant-afford"))
-		var statusLabel = ("<span style=\"font-size:.55rem;color:#555;margin-left:.4rem;\">SOLD</span>" if JS.t(item.get("bought")) else "")
+		var statusLabel = ("<span style=\"font-size:.65rem;color:#838383;margin-left:.4rem;\">SOLD</span>" if JS.t(item.get("bought")) else "")
 		row.innerHTML = "<div><div class=\"shop-item-name\">" + JS.s(item.get("emoji")) + " " + JS.s(item.get("label")) + statusLabel + "</div><div class=\"shop-item-desc\">[" + JS.s(item.get("tag")) + "] " + JS.s(item.get("desc")) + "</div></div><div class=\"shop-item-cost\">" + JS.s(item.get("cost")) + "g</div>"
 		if canBuy:
 			var _fn26 = func():

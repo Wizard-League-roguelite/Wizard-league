@@ -240,12 +240,12 @@ func loadBattle(enc = null):
 	if JS.t(combatZoneBar):
 		if JS.t(Constants.sandboxMode):
 			combatZoneBar.style.display = "flex"
-			combatZoneBar.innerHTML = "<span style=\"color:#888;font-size:.6rem;align-self:center;margin-right:4px;\">ZONE:</span>"
+			combatZoneBar.innerHTML = "<span style=\"color:#888;font-size:.66rem;align-self:center;margin-right:4px;\">ZONE:</span>"
 			for gym_2 in JS.iter(JS.or_(Encounters.GYM_ROSTER, [])):
 				var btn = document.createElement("button")
 				btn.textContent = JS.s(gym_2.get("emoji")) + " " + JS.s(gym_2.get("element"))
 				var isActive = JS.eq(State.combat.get("activeZoneElement"), gym_2.get("element"))
-				btn.style.cssText = "background:" + (JS.s(gym_2.get("color")) + "33" if isActive else "#111") + ";border:1px solid " + JS.s((gym_2.get("color") if isActive else "#333")) + ";color:" + JS.s((gym_2.get("color") if isActive else "#888")) + ";border-radius:4px;padding:2px 7px;font-size:.58rem;font-family:'Cinzel',serif;cursor:pointer;"
+				btn.style.cssText = "background:" + (JS.s(gym_2.get("color")) + "33" if isActive else "#111") + ";border:1px solid " + JS.s((gym_2.get("color") if isActive else "#7d7d7d")) + ";color:" + JS.s((gym_2.get("color") if isActive else "#888")) + ";border-radius:4px;padding:2px 7px;font-size:.66rem;font-family:'Cinzel',serif;cursor:pointer;"
 				btn.onclick = func(): return Sandbox.sandboxSetCombatZone(gym_2.get("element"))
 				combatZoneBar.appendChild(btn)
 		else:

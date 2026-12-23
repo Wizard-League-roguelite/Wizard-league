@@ -1604,11 +1604,11 @@ func _drawLobbyFountain(ctx = null, W = null, H = null):
 	ctx.ellipse(cx, cy, r * 1.4, r * 0.6, 0, 0, PI * 2)
 	ctx.fill()
 	# Label
-	ctx.font = JS.s(JS.round(W * 0.014)) + "px 'Cinzel', serif"
+	ctx.font = JS.s(max(10, JS.round(W * 0.014))) + "px 'Cinzel', serif"
 	ctx.textAlign = "center"
 	ctx.textBaseline = "alphabetic"
-	ctx.fillStyle = "#7060a0"
-	ctx.globalAlpha = 0.65
+	ctx.fillStyle = "#b0a0e0"
+	ctx.globalAlpha = 0.9
 	ctx.fillText("✦ Town Square ✦", cx, (cy + (r * 0.5)) + (W * 0.022))
 	ctx.globalAlpha = 1
 	ctx.restore()
@@ -2045,13 +2045,19 @@ func _drawLobbyBuilding(ctx = null, loc = null, W = null, H = null):
 		"veil":
 			_drawBuildingVeil(ctx, bx, by, bs, hovered, t)
 	# Label below
-	var fs = max(8, JS.round(W * 0.011))
+	var fs = max(11, JS.round(W * 0.011))
 	ctx.font = JS.s(fs) + "px 'Cinzel', serif"
 	ctx.textAlign = "center"
 	ctx.textBaseline = "top"
 	var _veilLocked = (loc.get("id") == "veil" and not (true and Veil._veilIsUnlocked()))
-	ctx.fillStyle = (("#9a8a90" if hovered else "#4a3a45") if _veilLocked else ("#c8a060" if hovered else "#6a5030"))
-	ctx.fillText(("Ruined Portal" if _veilLocked else loc.get("label")), bx, by + max(4, bs * 0.15))
+	ctx.fillStyle = (("#c8b8c0" if hovered else "#a8989f") if _veilLocked else ("#ffe0a0" if hovered else "#d8b878"))
+	var labelText = ("Ruined Portal" if _veilLocked else loc.get("label"))
+	# Keep labels of buildings near the edge inside the screen
+	var labelHalf = (ctx.measureText(labelText).width / 2.0) + 4
+	var labelX = min(W - labelHalf, max(labelHalf, bx))
+	ctx.shadowColor = "#000"
+	ctx.shadowBlur = 4
+	ctx.fillText(labelText, labelX, by + max(4, bs * 0.15))
 	ctx.restore()
 	# Notification dot — drawn after restore so it's always on top
 	if _lobbyBuildingHasNotif(loc.id):
@@ -2848,7 +2854,7 @@ func _drawLobbyPlayer(ctx = null, W = null, H = null):
 	# Name label
 	ctx.restore()
 	ctx.save()
-	ctx.font = "bold " + JS.s(JS.round(W * 0.018)) + "px 'Cinzel', serif"
+	ctx.font = "bold " + JS.s(max(11, JS.round(W * 0.018))) + "px 'Cinzel', serif"
 	ctx.textAlign = "center"
 	ctx.fillStyle = "#c8a060"
 	ctx.globalAlpha = 0.85
@@ -2881,12 +2887,12 @@ func _lobbyBuildColorMap():
 		"2": (outClr.get("p1") if JS.t(outClr) else "#cc8833"),
 		"3": (outClr.get("p2") if JS.t(outClr) else "#eebb55"),
 		"4": (outClr.get("p3") if JS.t(outClr) else "#ffdd88"),
-		"h": (hatClr.get("color") if JS.t(hatClr) else "#2244aa"),
+		"h": (hatClr.get("color") if JS.t(hatClr) else "#5f7dd7"),
 		"s": SpriteData.SKIN_C,
 		"e": (eyeClr.get("color") if JS.t(eyeClr) else "#ff2222"),
 		"b": SpriteData.BOOT_C,
 		"w": (beardClr.get("color") if (showBeard and JS.t(beardClr)) else null),
-		"f": (staffClr.get("color") if JS.t(staffClr) else "#8b5a2b"),
+		"f": (staffClr.get("color") if JS.t(staffClr) else "#b87739"),
 		"g": (glowClr.get("color") if JS.t(glowClr) else null),
 	})
 
@@ -3040,7 +3046,7 @@ func _openLobbyLocation(id = null):
 		if not JS.t(len(history)):
 			html += "<div class=\"brun-empty\">No runs recorded yet.</div>"
 		else:
-			html += JS.join(JS.arr(history).map(func(r = null): return "\n        <div class=\"brun-hist-row\">\n          <div class=\"brun-hist-el\">" + (JS.or_(r.get("emoji"), "⚔")) + " " + (JS.or_(r.get("element"), "?")) + " <span style=\"color:#4a6a8a;font-size:.6rem;margin-left:.3rem;\">" + ("→ " + JS.s(r.get("zone")) + " Zone" if (JS.t(r.get("zone")) and not JS.eq(r.get("zone"), r.get("element"))) else "") + "</span></div>\n          <div class=\"brun-hist-stats\">\n            <span>" + JS.s(JS.or_(r.get("battles"), 0)) + " battles</span>\n            <span style=\"color:#c8a830\">" + JS.s(JS.or_(r.get("gold"), 0)) + "g</span>\n            <span style=\"color:#a080ff\">" + JS.s(JS.or_(r.get("phos"), 0)) + "✦</span>\n          </div>\n          <div style=\"display:flex;gap:.8rem;font-size:.6rem;color:#555;margin-top:.2rem;\">\n            <span>⚔ " + JS.s(JS.or_(r.get("dmgDealt"), 0)) + " dealt</span><span>🛡 " + JS.s(JS.or_(r.get("dmgTaken"), 0)) + " taken</span>\n          </div>\n          <div class=\"brun-hist-date\">" + (JS.or_(r.get("date"), "")) + "</div>\n        </div>"), "")
+			html += JS.join(JS.arr(history).map(func(r = null): return "\n        <div class=\"brun-hist-row\">\n          <div class=\"brun-hist-el\">" + (JS.or_(r.get("emoji"), "⚔")) + " " + (JS.or_(r.get("element"), "?")) + " <span style=\"color:#688bae;font-size:.66rem;margin-left:.3rem;\">" + ("→ " + JS.s(r.get("zone")) + " Zone" if (JS.t(r.get("zone")) and not JS.eq(r.get("zone"), r.get("element"))) else "") + "</span></div>\n          <div class=\"brun-hist-stats\">\n            <span>" + JS.s(JS.or_(r.get("battles"), 0)) + " battles</span>\n            <span style=\"color:#c8a830\">" + JS.s(JS.or_(r.get("gold"), 0)) + "g</span>\n            <span style=\"color:#a080ff\">" + JS.s(JS.or_(r.get("phos"), 0)) + "✦</span>\n          </div>\n          <div style=\"display:flex;gap:.8rem;font-size:.66rem;color:#838383;margin-top:.2rem;\">\n            <span>⚔ " + JS.s(JS.or_(r.get("dmgDealt"), 0)) + " dealt</span><span>🛡 " + JS.s(JS.or_(r.get("dmgTaken"), 0)) + " taken</span>\n          </div>\n          <div class=\"brun-hist-date\">" + (JS.or_(r.get("date"), "")) + "</div>\n        </div>"), "")
 		content.innerHTML = html
 		panel.style.display = "block"
 	elif JS.eq(id, "vault"):

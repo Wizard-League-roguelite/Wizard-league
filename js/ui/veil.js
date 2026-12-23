@@ -20,10 +20,10 @@ function _renderVeilContent(content) {
     let html = `
       <div class="lobby-panel-title">Ruined Portal</div>
       <canvas id="ruined-portal-preview" style="display:block;margin:0 auto 14px;image-rendering:pixelated;border-radius:4px;"></canvas>
-      <div style="color:#5a4a6a;font-size:.72rem;margin-bottom:10px;font-style:italic;line-height:1.6;text-align:center;">
+      <div style="color:#8e7aa2;font-size:.72rem;margin-bottom:10px;font-style:italic;line-height:1.6;text-align:center;">
         An ancient archway, crumbled and still.<br>Whatever power once lived here has long since faded.
       </div>
-      <div style="text-align:center;color:#3a2844;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;">
+      <div style="text-align:center;color:#946eaa;font-size:.67rem;letter-spacing:.1em;text-transform:uppercase;">
         — nothing stirs within —
       </div>
     `;
@@ -31,9 +31,9 @@ function _renderVeilContent(content) {
       html += `
         <div style="margin-top:20px;text-align:center;">
           <button onclick="sandboxUnlockVeil()"
-            style="padding:.4rem 1.2rem;border-radius:4px;font-size:.63rem;cursor:pointer;
+            style="padding:.4rem 1.2rem;border-radius:4px;font-size:.67rem;cursor:pointer;
             font-family:'Cinzel',serif;background:#0a0614;border:1px solid #5020a0;
-            color:#9060cc;letter-spacing:.06em;transition:all .15s;">
+            color:#a179d4;letter-spacing:.06em;transition:all .15s;">
             🔬 Sandbox: Unlock Mistgate
           </button>
         </div>
@@ -50,13 +50,13 @@ function _renderVeilContent(content) {
 
   let html = `
     <div class="lobby-panel-title">The Mistgate</div>
-    <div style="color:#9070cc;font-size:.72rem;margin-bottom:12px;font-style:italic;">
+    <div style="color:#9d81d2;font-size:.72rem;margin-bottom:12px;font-style:italic;">
       Each burden you accept is another layer of Mist.
     </div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:8px;
                 background:#120020;border:1px solid #4020aa;border-radius:6px;">
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.8rem;
-                    color:${cfg.active?'#c080ff':'#776699'};">
+                    color:${cfg.active?'#c080ff':'#9082ac'};">
         <input type="checkbox" id="veil-active-toggle" ${cfg.active?'checked':''} style="accent-color:#8040cc;width:14px;height:14px;">
         <span>${cfg.active
           ? `<b style="color:#c080ff;">Mist Active</b> — <span style="color:#e0a0ff;">🌫 ${totalMist} Mist</span>`
@@ -73,11 +73,11 @@ function _renderVeilContent(content) {
                   border:1px solid ${currentTier>0?'#5030aa':'#241840'};border-radius:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
           <span style="font-size:.76rem;color:#c0a0ee;">${mod.emoji} ${mod.label}</span>
-          <span style="font-size:.65rem;color:${currentTier>0?'#a070ff':'#554477'};">
+          <span style="font-size:.67rem;color:${currentTier>0?'#a070ff':'#8b78b2'};">
             ${currentTier>0?'Tier '+currentTier+'/'+mod.tiers:'Off'}
           </span>
         </div>
-        <div style="font-size:.65rem;color:${currentTier>0?'#aa88dd':'#554477'};margin-bottom:6px;">
+        <div style="font-size:.67rem;color:${currentTier>0?'#aa88dd':'#8b78b2'};margin-bottom:6px;">
           ${currentTier>0?mod.desc(currentTier):'Inactive'}
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -86,7 +86,7 @@ function _renderVeilContent(content) {
     for (let t = 1; t <= mod.tiers; t++) {
       const cost = mod.mistCost.slice(0, t).reduce((a,b)=>a+b, 0);
       html += `<button onclick="setMistModifier('${mod.id}',${t})"
-        style="${_veilBtnStyle(currentTier===t,'tier')}">Tier ${t} <span style="color:#9060cc">(+${cost})</span></button>`;
+        style="${_veilBtnStyle(currentTier===t,'tier')}">Tier ${t} <span style="color:#a179d4">(+${cost})</span></button>`;
     }
     html += `</div></div>`;
   });
@@ -97,11 +97,11 @@ function _renderVeilContent(content) {
       <span style="font-size:.9rem;color:#c080ff;letter-spacing:.04em;">
         🌫 Total Mist: <b>${totalMist}</b>
       </span>
-      ${totalMist === 0 ? '<div style="font-size:.62rem;color:#554477;margin-top:3px;">Enter the Mist to begin</div>' : ''}
+      ${totalMist === 0 ? '<div style="font-size:.67rem;color:#8b78b2;margin-top:3px;">Enter the Mist to begin</div>' : ''}
       ${cfg.active ? `<div style="margin-top:8px;">
-        <button onclick="resetVeil()" style="padding:4px 14px;border-radius:4px;font-size:.63rem;
+        <button onclick="resetVeil()" style="padding:4px 14px;border-radius:4px;font-size:.67rem;
           cursor:pointer;font-family:'Cinzel',serif;background:#1a0010;border:1px solid #6020aa;
-          color:#886699;transition:all .15s;">Reset All</button>
+          color:#9c80aa;transition:all .15s;">Reset All</button>
       </div>` : ''}
     </div>`;
 
@@ -120,7 +120,7 @@ function _renderVeilContent(content) {
 }
 
 function _veilBtnStyle(active, type) {
-  const base = `padding:3px 9px;border-radius:4px;font-size:.63rem;cursor:pointer;
+  const base = `padding:3px 9px;border-radius:4px;font-size:.67rem;cursor:pointer;
                 font-family:'Cinzel',serif;transition:all .15s;`;
   if (active && type === 'off') {
     return base + `background:#2a0040;border:1px solid #8040cc;color:#c080ff;`;
@@ -128,7 +128,7 @@ function _veilBtnStyle(active, type) {
   if (active) {
     return base + `background:#4020aa;border:1px solid #c080ff;color:#fff;`;
   }
-  return base + `background:#111;border:1px solid #2a1840;color:#554477;`;
+  return base + `background:#111;border:1px solid #2a1840;color:#8b78b2;`;
 }
 
 function setMistModifier(modId, tier) {

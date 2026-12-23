@@ -125,23 +125,23 @@ func _libSpellFormulaHtml(spell = null):
 		var baseDisp = fmtVal.call(base)
 		var lv2Disp = fmtVal.call(base + cfg.get("baseScale"))
 		var decayNote = (" (×" + JS.s(cfg.get("decay")) + " decay)" if cfg.get("decay") < 1 else "")
-		lines.append("<div style=\"color:#a0c0ff;font-size:.62rem;\"><span style=\"color:#6a8aaa;\">Incantation:</span> " + JS.s(label) + " — base " + JS.s(baseDisp) + ", lv2 " + JS.s(lv2Disp) + ", +" + JS.s(cfg.get("baseScale")) + decayNote + "</div>")
+		lines.append("<div style=\"color:#a0c0ff;font-size:.67rem;\"><span style=\"color:#6a8aaa;\">Incantation:</span> " + JS.s(label) + " — base " + JS.s(baseDisp) + ", lv2 " + JS.s(lv2Disp) + ", +" + JS.s(cfg.get("baseScale")) + decayNote + "</div>")
 	# Tags
 	if (JS.t(spell.get("tags")) and JS.t(len(spell.get("tags")))):
-		lines.append("<div style=\"color:#888;font-size:.58rem;\">Tags: " + JS.join(spell.get("tags"), ", ") + "</div>")
+		lines.append("<div style=\"color:#888;font-size:.66rem;\">Tags: " + JS.join(spell.get("tags"), ", ") + "</div>")
 	# CD
-	lines.append("<div style=\"color:#666;font-size:.58rem;\">Cooldown: " + JS.s(spell.get("baseCooldown")) + " turn" + ("s" if not JS.eq(spell.get("baseCooldown"), 1) else "") + "</div>")
+	lines.append("<div style=\"color:#878787;font-size:.66rem;\">Cooldown: " + JS.s(spell.get("baseCooldown")) + " turn" + ("s" if not JS.eq(spell.get("baseCooldown"), 1) else "") + "</div>")
 	if not JS.t(len(lines)):
-		return "<div style=\"color:#666;font-size:.62rem;\">No formula data.</div>"
-	return "<div style=\"font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;\">" + SpellIcons.spellIconSVG(spell, 18) + " " + JS.s(spell.get("name")) + "</div>" + JS.join(lines, "")
+		return "<div style=\"color:#878787;font-size:.67rem;\">No formula data.</div>"
+	return "<div style=\"font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;\">" + SpellIcons.spellIconSVG(spell, 18) + " " + JS.s(spell.get("name")) + "</div>" + JS.join(lines, "")
 
 # Build formula HTML for a passive
 func _libPassiveFormulaHtml(passive = null):
 	var detail = passive.detail
-	var name_ = "<div style=\"font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;\">" + PassiveIcons.passiveIconSVG(passive, 16) + " " + JS.s(passive.title) + "</div>"
+	var name_ = "<div style=\"font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.3rem;display:flex;align-items:center;gap:.3rem;\">" + PassiveIcons.passiveIconSVG(passive, 16) + " " + JS.s(passive.title) + "</div>"
 	if JS.t(detail):
-		return name_ + ("<div style=\"color:#a0c0ff;font-size:.62rem;line-height:1.5;\">" + JS.s(detail) + "</div>")
-	return name_ + "<div style=\"color:#555;font-size:.62rem;\">No additional formula data.</div>"
+		return name_ + ("<div style=\"color:#a0c0ff;font-size:.67rem;line-height:1.5;\">" + JS.s(detail) + "</div>")
+	return name_ + "<div style=\"color:#838383;font-size:.67rem;\">No additional formula data.</div>"
 
 func _libGetTabs():
 	return ((_libRoot if JS.t(_libRoot) else document.getElementById("spell-library-overlay"))).querySelector(".lib-tabs")
@@ -196,7 +196,7 @@ func _libRenderTabs():
 			"border:1px solid " + ("#c8a060" if active else "#2a2420") + ";",
 			"background:" + ("#1a1208" if active else "#0a0906") + ";",
 		], "")
-		btn.innerHTML = "\n      <span style=\"font-size:.85rem;line-height:1;\">" + emoji + "</span>\n      <span style=\"font-size:.45rem;color:" + countCol + ";font-family:'Cinzel',serif;\">" + JS.s(seen) + "/" + JS.s(total) + "</span>"
+		btn.innerHTML = "\n      <span style=\"font-size:.85rem;line-height:1;\">" + emoji + "</span>\n      <span style=\"font-size:.63rem;color:" + countCol + ";font-family:'Cinzel',serif;\">" + JS.s(seen) + "/" + JS.s(total) + "</span>"
 		btn.title = el
 		var _fn3 = func():
 			_libActiveEl = el
@@ -216,7 +216,7 @@ func _libRenderTabs():
 			"display:flex;align-items:center;justify-content:center;gap:.3rem;",
 			"border:1px solid " + ("#6a8aaa" if active else "#1e2830") + ";",
 			"background:" + ("#091420" if active else "#060c14") + ";",
-			"color:#6a9ac0;font-size:.6rem;font-family:'Cinzel',serif;letter-spacing:.04em;",
+			"color:#6a9ac0;font-size:.66rem;font-family:'Cinzel',serif;letter-spacing:.04em;",
 		], "")
 		btn.innerHTML = "<span style=\"font-size:.75rem;\">" + emoji + "</span><span>" + JS.s(tab) + "</span>"
 		var _fn4 = func():
@@ -287,7 +287,7 @@ func _libRenderContent():
 			cont.appendChild(_libPassiveRow(p, seenPassives.has(p.id)))
 	if not JS.t(len(cont.children)):
 		var empty = document.createElement("div")
-		empty.style.cssText = "color:#444;font-size:.7rem;padding:1.5rem;text-align:center;"
+		empty.style.cssText = "color:#7f7f7f;font-size:.7rem;padding:1.5rem;text-align:center;"
 		empty.textContent = "Nothing recorded for this element yet."
 		cont.appendChild(empty)
 
@@ -451,12 +451,12 @@ func _libCombatPreviewHtml(spell = null):
 	var healEvents = JS.arr(events).filter(func(e = null): return e.get("type") == "heal")
 	var totalDmg = JS.reduce(dmgEvents, func(s = null, e = null): return s + e.get("total"), 0) + JS.reduce(meltEvents, func(s = null, e = null): return s + (JS.or_(e.get("hpDmg"), 0)), 0)
 	var effectEmojiMap = {"burn": "🔥", "frost": "❄️", "stun": "💫", "shock": "⚡", "root": "🌿", "foam": "🫧", "block": "🛡️"}
-	html[0] = "<div style=\"font-family:'Cinzel',serif;font-size:.65rem;color:#c8a060;margin-bottom:.35rem;padding-bottom:.25rem;border-bottom:1px solid #2a2010;\">\n    ⚔️ " + JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " — Combat Preview\n  </div>"
-	html[0] += "<div style=\"font-size:.52rem;color:#6a4a20;margin-bottom:.3rem;\">vs. Dummy Enemy &nbsp;·&nbsp; 50 HP &nbsp;·&nbsp; 50 Armor</div>"
-	html[0] += "<div style=\"font-size:.58rem;line-height:1.75;color:#c0a870;\">"
-	html[0] += "<div style=\"color:#7080a0;margin-bottom:.2rem;\">🧙 You cast the spell...</div>"
+	html[0] = "<div style=\"font-family:'Cinzel',serif;font-size:.67rem;color:#c8a060;margin-bottom:.35rem;padding-bottom:.25rem;border-bottom:1px solid #2a2010;\">\n    ⚔️ " + JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " — Combat Preview\n  </div>"
+	html[0] += "<div style=\"font-size:.64rem;color:#ac7834;margin-bottom:.3rem;\">vs. Dummy Enemy &nbsp;·&nbsp; 50 HP &nbsp;·&nbsp; 50 Armor</div>"
+	html[0] += "<div style=\"font-size:.66rem;line-height:1.75;color:#c0a870;\">"
+	html[0] += "<div style=\"color:#808eab;margin-bottom:.2rem;\">🧙 You cast the spell...</div>"
 	if ((len(dmgEvents) == 0 and len(meltEvents) == 0) and len(healEvents) == 0):
-		html[0] += "<div style=\"color:#6a5a40;font-style:italic;\">No direct damage — buff / effect spell</div>"
+		html[0] += "<div style=\"color:#98815c;font-style:italic;\">No direct damage — buff / effect spell</div>"
 	for ev in JS.iter(dmgEvents):
 		var simEfx = State.player.get("effectPower")
 		# Build breakdown suffix
@@ -468,11 +468,11 @@ func _libCombatPreviewHtml(spell = null):
 			var base = max(0, ev.get("dmgPerHit") - simAtk)
 			breakdown = "(" + JS.s(base) + " base + " + JS.s(simAtk) + " ATK)"
 		if JS.t(ev.get("isAOE")):
-			html[0] += "<div>💥 AoE hit → <span style=\"color:#ffcc88;font-weight:bold;\">" + JS.s(ev.get("dmgPerHit")) + " dmg</span> <span style=\"color:#443a28;font-size:.5rem;\">each · " + breakdown + "</span></div>"
+			html[0] += "<div>💥 AoE hit → <span style=\"color:#ffcc88;font-weight:bold;\">" + JS.s(ev.get("dmgPerHit")) + " dmg</span> <span style=\"color:#917c55;font-size:.64rem;\">each · " + breakdown + "</span></div>"
 		elif ev.get("hits") > 1:
-			html[0] += "<div>⚔️ " + JS.s(ev.get("hits")) + " hits × <span style=\"color:#ffcc88;\">" + JS.s(ev.get("dmgPerHit")) + "</span> = <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("total")) + " dmg</span> <span style=\"color:#3e3020;font-size:.5rem;\">" + breakdown + "</span></div>"
+			html[0] += "<div>⚔️ " + JS.s(ev.get("hits")) + " hits × <span style=\"color:#ffcc88;\">" + JS.s(ev.get("dmgPerHit")) + "</span> = <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("total")) + " dmg</span> <span style=\"color:#99774f;font-size:.64rem;\">" + breakdown + "</span></div>"
 		else:
-			html[0] += "<div>⚔️ <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("total")) + " dmg</span> <span style=\"color:#3e3020;font-size:.5rem;\">" + breakdown + "</span></div>"
+			html[0] += "<div>⚔️ <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("total")) + " dmg</span> <span style=\"color:#99774f;font-size:.64rem;\">" + breakdown + "</span></div>"
 		# Effects from this hit — multiply per-hit stacks by number of hits
 		var efGrp = {}
 		for ef in JS.iter(JS.or_(ev.get("effects"), [])):
@@ -487,7 +487,7 @@ func _libCombatPreviewHtml(spell = null):
 		if (ev.get("armorDestroyed") > 0 and ev.get("hpDmg") > 0):
 			html[0] += "<div>⚒️ Melt → strips <span style=\"color:#aaddff;\">" + JS.s(ev.get("armorDestroyed")) + " armor</span>, then <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("hpDmg")) + " HP dmg</span></div>"
 		elif ev.get("armorDestroyed") > 0:
-			html[0] += "<div>⚒️ Melt → strips <span style=\"color:#aaddff;\">" + JS.s(ev.get("armorDestroyed")) + " armor</span> <span style=\"color:#3e3020;font-size:.5rem;\">(no HP dmg — not enough pts)</span></div>"
+			html[0] += "<div>⚒️ Melt → strips <span style=\"color:#aaddff;\">" + JS.s(ev.get("armorDestroyed")) + " armor</span> <span style=\"color:#99774f;font-size:.64rem;\">(no HP dmg — not enough pts)</span></div>"
 		else:
 			html[0] += "<div>⚒️ Melt → <span style=\"color:#ffdd99;font-weight:bold;\">" + JS.s(ev.get("hpDmg")) + " HP dmg</span></div>"
 	for ev in JS.iter(healEvents):
@@ -496,7 +496,7 @@ func _libCombatPreviewHtml(spell = null):
 		html[0] += "<div style=\"margin-top:.25rem;padding-top:.25rem;border-top:1px solid #2a2010;color:#ffee99;font-weight:bold;\">Total: " + JS.s(totalDmg) + " dmg</div>"
 	html[0] += "</div>"
 	var simEfxFooter = State.player.get("effectPower")
-	html[0] += "<div style=\"font-size:.44rem;color:#3a2818;margin-top:.3rem;padding-top:.25rem;border-top:1px solid #1a1208;\">Simulated · ATK: " + JS.s(simAtk) + " &nbsp;·&nbsp; EFX: " + JS.s(simEfxFooter) + "</div>"
+	html[0] += "<div style=\"font-size:.62rem;color:#a57244;margin-top:.3rem;padding-top:.25rem;border-top:1px solid #1a1208;\">Simulated · ATK: " + JS.s(simAtk) + " &nbsp;·&nbsp; EFX: " + JS.s(simEfxFooter) + "</div>"
 	return html[0]
 
 # ─── ROW BUILDERS ──────────────────────────────────────────────────────────
@@ -504,7 +504,7 @@ func _libSectionHdr(label = null, seen = null, total = null):
 	var d = document.createElement("div")
 	var pct = (seen / float(total) if total > 0 else 0)
 	var col = ("#4aaa6a" if pct >= 1 else ("#c8a060" if pct > 0 else "#6a4a20"))
-	d.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:.56rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.65rem 0 .2rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;"
+	d.style.cssText = "display:flex;justify-content:space-between;align-items:center;font-size:.65rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.65rem 0 .2rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;"
 	d.innerHTML = "<span>" + JS.s(label) + "</span><span style=\"color:" + col + ";\">" + JS.s(seen) + " / " + JS.s(total) + "</span>"
 	return d
 
@@ -517,8 +517,8 @@ func _libSpellRow(spell = null, revealed = null):
 		var tier = JS.or_(spell.get("tier"), "secondary")
 		var tierCol = JS.or_(JS.idx(tierColors, tier), "#555")
 		var hasFormula = JS.idx(Incantations.SPELL_INCANTATION_CONFIG, spell.id)
-		var infoHint = ("<span style=\"font-size:.44rem;color:#4a6a8a;margin-left:.3rem;\" title=\"Hover for formula\">ℹ</span>" if JS.t(hasFormula) else "")
-		row.innerHTML = "\n      <span style=\"flex-shrink:0;\">" + SpellIcons.spellIconSVG(spell, 20) + "</span>\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;\">\n          <span style=\"font-size:.68rem;color:#c8a060;font-family:'Cinzel',serif;\">" + JS.s(spell.get("name")) + infoHint + "</span>\n          <span style=\"font-size:.44rem;color:" + tierCol + ";border:1px solid " + tierCol + ";border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;\">" + tier + "</span>\n          <span style=\"font-size:.46rem;color:#444;margin-left:auto;flex-shrink:0;\">CD:" + JS.s(spell.get("baseCooldown")) + "</span>\n        </div>\n        <div style=\"font-size:.6rem;color:#5a5a5a;line-height:1.5;white-space:normal;\">" + (JS.or_(spell.get("desc"), "")) + "</div>\n      </div>"
+		var infoHint = ("<span style=\"font-size:.62rem;color:#688bae;margin-left:.3rem;\" title=\"Hover for formula\">ℹ</span>" if JS.t(hasFormula) else "")
+		row.innerHTML = "\n      <span style=\"flex-shrink:0;\">" + SpellIcons.spellIconSVG(spell, 20) + "</span>\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;\">\n          <span style=\"font-size:.68rem;color:#c8a060;font-family:'Cinzel',serif;\">" + JS.s(spell.get("name")) + infoHint + "</span>\n          <span style=\"font-size:.62rem;color:" + tierCol + ";border:1px solid " + tierCol + ";border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;\">" + tier + "</span>\n          <span style=\"font-size:.63rem;color:#7f7f7f;margin-left:auto;flex-shrink:0;\">CD:" + JS.s(spell.get("baseCooldown")) + "</span>\n        </div>\n        <div style=\"font-size:.66rem;color:#848484;line-height:1.5;white-space:normal;\">" + (JS.or_(spell.get("desc"), "")) + "</div>\n      </div>"
 		var _fn15 = func():
 			var preview = _libCombatPreviewHtml(spell)
 			var formula = _libSpellFormulaHtml(spell)
@@ -527,13 +527,13 @@ func _libSpellRow(spell = null, revealed = null):
 		row.appendChild(UI.makeSpellInfoBtn(spell))
 	else:
 		row.style.opacity = "0.4"
-		row.innerHTML = "\n      <span style=\"font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);\">⬛</span>\n      <div>\n        <div style=\"font-size:.68rem;color:#252525;font-family:'Cinzel',serif;letter-spacing:.06em;\">?????? ??????</div>\n        <div style=\"font-size:.58rem;color:#1e1e1e;margin-top:.15rem;\">Undiscovered</div>\n      </div>"
+		row.innerHTML = "\n      <span style=\"font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);\">⬛</span>\n      <div>\n        <div style=\"font-size:.68rem;color:#7c7c7c;font-family:'Cinzel',serif;letter-spacing:.06em;\">?????? ??????</div>\n        <div style=\"font-size:.66rem;color:#7b7b7b;margin-top:.15rem;\">Undiscovered</div>\n      </div>"
 	return row
 
 # ─── GUIDE TABS ────────────────────────────────────────────────────────────
 func _guideSection(cont = null, title = null, emoji = null):
 	var hdr = document.createElement("div")
-	hdr.style.cssText = "display:flex;align-items:center;gap:.4rem;font-size:.6rem;color:#6a4a20;letter-spacing:.08em;text-transform:uppercase;margin:.75rem 0 .3rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;font-family:'Cinzel',serif;"
+	hdr.style.cssText = "display:flex;align-items:center;gap:.4rem;font-size:.66rem;color:#ac7834;letter-spacing:.08em;text-transform:uppercase;margin:.75rem 0 .3rem;padding-bottom:.2rem;border-bottom:1px solid #1a1512;font-family:'Cinzel',serif;"
 	hdr.innerHTML = "<span>" + JS.s(emoji) + "</span><span>" + JS.s(title) + "</span>"
 	cont.appendChild(hdr)
 
@@ -541,7 +541,7 @@ func _guideEntry(cont = null, label = null, body = null, labelColor = null):
 	var d = document.createElement("div")
 	d.style.cssText = "display:flex;flex-direction:column;gap:.15rem;padding:.28rem .42rem;background:#0d0b09;border:1px solid #1a1512;border-radius:3px;margin-bottom:.15rem;"
 	var col = JS.or_(labelColor, "#c8a060")
-	d.innerHTML = ("<div style=\"font-size:.63rem;color:" + col + ";font-family:'Cinzel',serif;\">" + JS.s(label) + "</div>") + ("<div style=\"font-size:.6rem;color:#5a5a5a;line-height:1.6;\">" + JS.s(body) + "</div>")
+	d.innerHTML = ("<div style=\"font-size:.67rem;color:" + col + ";font-family:'Cinzel',serif;\">" + JS.s(label) + "</div>") + ("<div style=\"font-size:.66rem;color:#848484;line-height:1.6;\">" + JS.s(body) + "</div>")
 	cont.appendChild(d)
 
 func _libRenderMechanics(cont = null):
@@ -618,11 +618,11 @@ func _libPassiveRow(passive = null, revealed = null):
 	var row = document.createElement("div")
 	row.style.cssText = "display:flex;align-items:flex-start;gap:.45rem;padding:.3rem .42rem;background:#0d0b09;border:1px solid #1a1512;border-radius:3px;margin-bottom:.15rem;cursor:default;"
 	if JS.t(revealed):
-		var legBadge = ("<span style=\"font-size:.44rem;color:#c8a060;border:1px solid #c8a060;border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;\">Legendary</span>" if JS.t(passive.get("legendary")) else "")
-		var infoHint = ("<span style=\"font-size:.44rem;color:#4a6a8a;margin-left:.3rem;\">ℹ</span>" if JS.t(passive.get("detail")) else "")
-		row.innerHTML = "\n      <span style=\"flex-shrink:0;display:flex;align-items:center;\">" + PassiveIcons.passiveIconSVG(passive, 20) + "</span>\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;\">\n          <span style=\"font-size:.68rem;color:#f0f0f8;font-family:'Cinzel',serif;\">" + JS.s(passive.title) + infoHint + "</span>\n          " + legBadge + "\n        </div>\n        <div style=\"font-size:.6rem;color:#5a5a5a;line-height:1.5;white-space:normal;\">" + (JS.or_(passive.get("desc"), "")) + "</div>\n      </div>"
+		var legBadge = ("<span style=\"font-size:.62rem;color:#c8a060;border:1px solid #c8a060;border-radius:2px;padding:.04rem .22rem;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;\">Legendary</span>" if JS.t(passive.get("legendary")) else "")
+		var infoHint = ("<span style=\"font-size:.62rem;color:#688bae;margin-left:.3rem;\">ℹ</span>" if JS.t(passive.get("detail")) else "")
+		row.innerHTML = "\n      <span style=\"flex-shrink:0;display:flex;align-items:center;\">" + PassiveIcons.passiveIconSVG(passive, 20) + "</span>\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.18rem;\">\n          <span style=\"font-size:.68rem;color:#f0f0f8;font-family:'Cinzel',serif;\">" + JS.s(passive.title) + infoHint + "</span>\n          " + legBadge + "\n        </div>\n        <div style=\"font-size:.66rem;color:#848484;line-height:1.5;white-space:normal;\">" + (JS.or_(passive.get("desc"), "")) + "</div>\n      </div>"
 		_libTip(row, func(): return _libPassiveFormulaHtml(passive))
 	else:
 		row.style.opacity = "0.4"
-		row.innerHTML = "\n      <span style=\"font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);\">⬛</span>\n      <div>\n        <div style=\"font-size:.68rem;color:#252525;font-family:'Cinzel',serif;letter-spacing:.06em;\">?????? ??????</div>\n        <div style=\"font-size:.58rem;color:#1e1e1e;margin-top:.15rem;\">Undiscovered</div>\n      </div>"
+		row.innerHTML = "\n      <span style=\"font-size:.9rem;line-height:1.4;flex-shrink:0;filter:blur(3px);\">⬛</span>\n      <div>\n        <div style=\"font-size:.68rem;color:#7c7c7c;font-family:'Cinzel',serif;letter-spacing:.06em;\">?????? ??????</div>\n        <div style=\"font-size:.66rem;color:#7b7b7b;margin-top:.15rem;\">Undiscovered</div>\n      </div>"
 	return row

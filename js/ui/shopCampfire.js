@@ -170,7 +170,7 @@ function _renderShop() {
     row.className = 'shop-item-row' + (item.bought ? ' cant-afford' : canBuy ? '' : ' cant-afford');
 
     const statusLabel = item.bought
-      ? '<span style="font-size:.55rem;color:#555;margin-left:.4rem;">SOLD</span>'
+      ? '<span style="font-size:.65rem;color:#838383;margin-left:.4rem;">SOLD</span>'
       : '';
     row.innerHTML = `<div><div class="shop-item-name">${item.emoji} ${item.label}${statusLabel}</div><div class="shop-item-desc">[${item.tag}] ${item.desc}</div></div><div class="shop-item-cost">${item.cost}g</div>`;
 

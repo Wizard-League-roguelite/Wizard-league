@@ -32,9 +32,9 @@ func sandboxOpenEnemyPicker():
 		return
 	content.innerHTML = ""
 	var sectionStyle = "margin-bottom:.8rem;"
-	var headStyle = "font-family:\"Cinzel\",serif;font-size:.65rem;color:#666;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.35rem;"
+	var headStyle = "font-family:\"Cinzel\",serif;font-size:.67rem;color:#878787;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.35rem;"
 	var gridStyle = "display:flex;flex-wrap:wrap;gap:.3rem;"
-	var btnBase = "border-radius:4px;padding:3px 8px;font-size:.6rem;font-family:\"Cinzel\",serif;cursor:pointer;border-width:1px;border-style:solid;"
+	var btnBase = "border-radius:4px;padding:3px 8px;font-size:.66rem;font-family:\"Cinzel\",serif;cursor:pointer;border-width:1px;border-style:solid;"
 	# ── Target Dummy ──
 	var dummyDiv = document.createElement("div")
 	dummyDiv.style.cssText = sectionStyle
@@ -155,9 +155,9 @@ func sandboxOpenSpellPicker():
 	if not JS.t(content):
 		return
 	content.innerHTML = ""
-	var headStyle = "font-family:\"Cinzel\",serif;font-size:.62rem;color:#4aaa6a;letter-spacing:.1em;text-transform:uppercase;margin:.7rem 0 .3rem;"
+	var headStyle = "font-family:\"Cinzel\",serif;font-size:.67rem;color:#4aaa6a;letter-spacing:.1em;text-transform:uppercase;margin:.7rem 0 .3rem;"
 	var gridStyle = "display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.4rem;"
-	var btnBase = "border-radius:4px;padding:4px 9px;font-size:.6rem;font-family:\"Cinzel\",serif;cursor:pointer;border-width:1px;border-style:solid;"
+	var btnBase = "border-radius:4px;padding:4px 9px;font-size:.66rem;font-family:\"Cinzel\",serif;cursor:pointer;border-width:1px;border-style:solid;"
 	# Group all spells for player's element by tier
 	var tiers = ["primary", "secondary", "legendary"]
 	var tierLabels = {"primary": "Primary", "secondary": "Secondary", "legendary": "Legendary"}
@@ -180,10 +180,10 @@ func sandboxOpenSpellPicker():
 			btn.title = JS.or_(spell.get("desc"), "")
 			if owned:
 				btn.style.cssText = btnBase + "background:#0a2a0a;border-color:#4aaa6a;color:#4aaa6a;"
-				btn.innerHTML = JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " <span style=\"font-size:.5rem;opacity:.7;\">✓ Remove</span>"
+				btn.innerHTML = JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " <span style=\"font-size:.64rem;opacity:.7;\">✓ Remove</span>"
 			else:
 				btn.style.cssText = btnBase + "background:#0d0b09;border-color:#2a5a3a;color:#7ac09a;"
-				btn.innerHTML = JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " <span style=\"font-size:.5rem;opacity:.55;\">+ Add</span>"
+				btn.innerHTML = JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " <span style=\"font-size:.64rem;opacity:.55;\">+ Add</span>"
 			var _fn6 = func():
 				sandboxToggleSpell(spell.id)
 				sandboxOpenSpellPicker()
@@ -205,10 +205,10 @@ func sandboxOpenSpellPicker():
 			btn.title = JS.or_(spell.get("desc"), "")
 			if owned:
 				btn.style.cssText = btnBase + "background:#0a2a0a;border-color:#4aaa6a;color:#4aaa6a;"
-				btn.innerHTML = JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " <span style=\"font-size:.5rem;opacity:.7;\">✓ Remove</span>"
+				btn.innerHTML = JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " <span style=\"font-size:.64rem;opacity:.7;\">✓ Remove</span>"
 			else:
 				btn.style.cssText = btnBase + "background:#0d0b09;border-color:#555;color:#aaa;"
-				btn.innerHTML = JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " <span style=\"font-size:.5rem;opacity:.55;\">+ Add</span>"
+				btn.innerHTML = JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " <span style=\"font-size:.64rem;opacity:.55;\">+ Add</span>"
 			var _fn7 = func():
 				sandboxToggleSpell(spell.id)
 				sandboxOpenSpellPicker()
@@ -248,16 +248,16 @@ func sandboxOpenBookPicker():
 	if not JS.t(content):
 		return
 	content.innerHTML = ""
-	var headStyle = "font-family:\"Cinzel\",serif;font-size:.62rem;color:#aa6aff;letter-spacing:.1em;text-transform:uppercase;margin:.7rem 0 .3rem;"
+	var headStyle = "font-family:\"Cinzel\",serif;font-size:.67rem;color:#aa6aff;letter-spacing:.1em;text-transform:uppercase;margin:.7rem 0 .3rem;"
 	var gridStyle = "display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.4rem;"
-	var btnBase = "border-radius:4px;padding:4px 9px;font-size:.6rem;font-family:\"Cinzel\",serif;cursor:pointer;border-width:1px;border-style:solid;text-align:left;"
+	var btnBase = "border-radius:4px;padding:4px 9px;font-size:.66rem;font-family:\"Cinzel\",serif;cursor:pointer;border-width:1px;border-style:solid;text-align:left;"
 	var currentIds = JSSet.new(JS.filter(JS.arr(JS.or_(State.player.get("spellbooks"), [])).map(func(b = null): return b.get("catalogueId")), JS.t))
 	var rarityOrder = ["element", "generic", "legendary"]
 	var rarityLabels = {"element": "Element Books", "generic": "Generic Books", "legendary": "Legendary Books"}
 	var rarityColors = {"element": "#c8a060", "generic": "#80c8ff", "legendary": "#d4a0ff"}
 	# Note: only 1 book active at start of sandbox
 	var noteEl = document.createElement("div")
-	noteEl.style.cssText = "font-size:.58rem;color:#555;margin-bottom:.6rem;"
+	noteEl.style.cssText = "font-size:.66rem;color:#838383;margin-bottom:.6rem;"
 	noteEl.textContent = "Active books in your run are highlighted. Max 3 books per run."
 	content.appendChild(noteEl)
 	for rarity in JS.iter(rarityOrder):
@@ -276,10 +276,10 @@ func sandboxOpenBookPicker():
 			var btn = document.createElement("button")
 			if active:
 				btn.style.cssText = btnBase + ("background:#1a0a2a;border-color:" + JS.s(col) + ";color:" + JS.s(col) + ";")
-				btn.innerHTML = JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + " <span style=\"font-size:.5rem;opacity:.7;\">✓ Remove</span>"
+				btn.innerHTML = JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + " <span style=\"font-size:.64rem;opacity:.7;\">✓ Remove</span>"
 			else:
 				btn.style.cssText = btnBase + ("background:#0d0b09;border-color:" + JS.s(col) + "55;color:" + JS.s(col) + "88;")
-				btn.innerHTML = JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + " <span style=\"font-size:.5rem;opacity:.55;\">+ Add</span>"
+				btn.innerHTML = JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + " <span style=\"font-size:.64rem;opacity:.55;\">+ Add</span>"
 			var _fn8 = func():
 				sandboxToggleBook(cat.id)
 				sandboxOpenBookPicker()
@@ -348,7 +348,7 @@ func sandboxSetCombatZone(element = null):
 				continue
 			var isActive = JS.eq(element, gym.get("element"))
 			btn.style.background = (JS.s(gym.get("color")) + "33" if isActive else "#111")
-			btn.style.borderColor = (gym.get("color") if isActive else "#333")
+			btn.style.borderColor = (gym.get("color") if isActive else "#7d7d7d")
 			btn.style.color = (gym.get("color") if isActive else "#888")
 
 func sandboxUnlockVeil():

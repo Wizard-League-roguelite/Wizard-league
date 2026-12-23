@@ -17,11 +17,11 @@ function showMap(){
   if(sandboxBar){
     if(typeof sandboxMode !== 'undefined' && sandboxMode){
       sandboxBar.style.display = 'flex';
-      sandboxBar.innerHTML = '<span style="color:#888;font-size:.6rem;align-self:center;margin-right:4px;">ZONE:</span>';
+      sandboxBar.innerHTML = '<span style="color:#888;font-size:.66rem;align-self:center;margin-right:4px;">ZONE:</span>';
       (GYM_ROSTER||[]).forEach((gym, i) => {
         const btn = document.createElement('button');
         btn.textContent = gym.emoji + ' ' + gym.element;
-        btn.style.cssText = `background:${i===currentGymIdx?gym.color+'33':'#111'};border:1px solid ${i===currentGymIdx?gym.color:'#333'};color:${i===currentGymIdx?gym.color:'#888'};border-radius:4px;padding:2px 7px;font-size:.58rem;font-family:'Cinzel',serif;cursor:pointer;`;
+        btn.style.cssText = `background:${i===currentGymIdx?gym.color+'33':'#111'};border:1px solid ${i===currentGymIdx?gym.color:'#7d7d7d'};color:${i===currentGymIdx?gym.color:'#888'};border-radius:4px;padding:2px 7px;font-size:.66rem;font-family:'Cinzel',serif;cursor:pointer;`;
         btn.onclick = () => {
           currentGymIdx = i;
           gymDefeated = false;
@@ -80,19 +80,19 @@ function showMap(){
     const remaining = GYM_ZONE_FORCE - zoneBattleCount;
     if(gymIsForced()){
       banner.innerHTML = `⚠ ${gym.name} — FORCED FIGHT`;
-      banner.style.cssText = 'display:block;background:#1a0a0a;border-color:#6a1a1a;color:#aa4444;border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;';
+      banner.style.cssText = 'display:block;background:#1a0a0a;border-color:#6a1a1a;color:#c56e6e;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;';
     } else if(gymShouldAppear() && remaining <= 3){
       banner.innerHTML = `⚠ ${gym.name} — ${remaining} battle${remaining===1?'':'s'} until forced`;
-      banner.style.cssText = 'display:block;background:#1a0a0a;border-color:#6a1a1a;color:#aa4444;border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;';
+      banner.style.cssText = 'display:block;background:#1a0a0a;border-color:#6a1a1a;color:#c56e6e;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;';
     } else if(gymShouldAppear()){
       banner.innerHTML = `🏛 ${gym.name} is ready`;
-      banner.style.cssText = `display:block;background:${gym.color}11;border-color:${gym.color}44;color:${gym.color};border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;`;
+      banner.style.cssText = `display:block;background:${gym.color}11;border-color:${gym.color}44;color:${gym.color};border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;`;
     } else {
       banner.style.display = 'none';
     }
   } else if(gymDefeated){
     banner.innerHTML = '✦ All 8 Gym Leaders defeated.';
-    banner.style.cssText = 'display:block;background:#0a0820;border-color:#4a3a8a;color:#9a7aff;border-radius:6px;padding:.35rem .7rem;font-size:.65rem;text-align:center;width:100%;max-width:640px;';
+    banner.style.cssText = 'display:block;background:#0a0820;border-color:#4a3a8a;color:#9a7aff;border-radius:6px;padding:.35rem .7rem;font-size:.67rem;text-align:center;width:100%;max-width:640px;';
   } else {
     banner.style.display = 'none';
   }
@@ -459,7 +459,7 @@ function makeCombatCard(enc){
   card.innerHTML = `
     <div style="line-height:1;animation:${cfg.anim};">${_nodeIcon(cfg.iconType, cfg.color, 48)}</div>
     <div style="font-family:'Cinzel',serif;font-size:.78rem;color:${cfg.color};letter-spacing:.08em;margin-top:.1rem;">${cfg.label}</div>
-    <div style="font-size:.58rem;color:#444;margin-top:.1rem;">⚔ Battle · ${gold}g</div>
+    <div style="font-size:.66rem;color:#7f7f7f;margin-top:.1rem;">⚔ Battle · ${gold}g</div>
   `;
 
   card.onclick = () => loadBattle(enc);
@@ -473,7 +473,7 @@ function makeGymCard(forced){
   const bHP=gymBossDisplayHP();
   const battlesLeft = GYM_ZONE_FORCE - zoneBattleCount;
   const skipNote=gymSkips>0?` (+${gymSkips*GYM_SKIP_BONUS} skip HP)`:"";
-  card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:${forced?"#cc4444":gym.color}">🏛 Gym ${currentGymIdx+1} — ${gym.name}</div><div class="enc-desc" style="color:${forced?"#7a2a2a":"#888"}">${gym.element} · HP:${bHP}${skipNote} · Dmg:${gymBossDisplayDmg()} · ${forced?"MUST FIGHT NOW":"zone battle "+zoneBattleCount+"/"+GYM_ZONE_FORCE}</div><div style="font-size:.57rem;color:#555;margin-top:2px;">${gym.signature}</div></div><div class="enc-right" style="color:${forced?"#cc4444":gym.color};font-family:'Cinzel',serif;font-size:.62rem;">${forced?"FORCED":"BOSS"}</div>`;
+  card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:${forced?"#d66969":gym.color}">🏛 Gym ${currentGymIdx+1} — ${gym.name}</div><div class="enc-desc" style="color:${forced?"#c86060":"#888"}">${gym.element} · HP:${bHP}${skipNote} · Dmg:${gymBossDisplayDmg()} · ${forced?"MUST FIGHT NOW":"zone battle "+zoneBattleCount+"/"+GYM_ZONE_FORCE}</div><div style="font-size:.65rem;color:#838383;margin-top:2px;">${gym.signature}</div></div><div class="enc-right" style="color:${forced?"#d66969":gym.color};font-family:'Cinzel',serif;font-size:.67rem;">${forced?"FORCED":"BOSS"}</div>`;
   card.onclick=()=>showGymIntro(forced);
   return card;
 }
@@ -482,16 +482,16 @@ function makeSpecialCard(type){
   const card=document.createElement("div"); card.className="special-card";
   if(type==="campfire"){
     card.classList.add("card-campfire");
-    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#d4822a">🔥 Campfire</div><div class="enc-desc" style="color:#7a5a2a">Recover 50% HP</div></div><div class="enc-right" style="color:#7a5a2a">REST</div>`;
+    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#d4822a">🔥 Campfire</div><div class="enc-desc" style="color:#a97d3a">Recover 50% HP</div></div><div class="enc-right" style="color:#a97d3a">REST</div>`;
     card.onclick=()=>enterCampfire();
   } else if(type==="rival"){
     const rHP=rivalHP(), rDmg=rivalDmg();
     card.style.borderColor='#3a1a6a';
-    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#9a6aee">🧢 Rival ${RIVAL.name}</div><div class="enc-desc" style="color:#6a4a90">${playerElement} · HP:${rHP} · Dmg:${rDmg}/turn</div><div style="font-size:.57rem;color:#4a3a60;margin-top:2px;">Reward: ✦ Passive Ability</div></div><div class="enc-right" style="color:#9a6aee;font-family:'Cinzel',serif;font-size:.62rem;">RIVAL</div>`;
+    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#9a6aee">🧢 Rival ${RIVAL.name}</div><div class="enc-desc" style="color:#9577b9">${playerElement} · HP:${rHP} · Dmg:${rDmg}/turn</div><div style="font-size:.65rem;color:#8c75ac;margin-top:2px;">Reward: ✦ Passive Ability</div></div><div class="enc-right" style="color:#9a6aee;font-family:'Cinzel',serif;font-size:.67rem;">RIVAL</div>`;
     card.onclick=()=>showRivalIntro();
   } else {
     card.classList.add("card-shop");
-    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#2aaa7a">🏪 Shop</div><div class="enc-desc" style="color:#2a6a4a">Spend gold on items</div></div><div class="enc-right" style="color:#2a6a4a">SHOP</div>`;
+    card.innerHTML=`<div class="enc-left"><div class="enc-name" style="color:#2aaa7a">🏪 Shop</div><div class="enc-desc" style="color:#3b9468">Spend gold on items</div></div><div class="enc-right" style="color:#3b9468">SHOP</div>`;
     card.onclick=()=>enterShop();
   }
   return card;
@@ -853,7 +853,7 @@ function drawZoneMap(){
 }
 
 function _znNodeCfg(node, gym){
-  const zoneColor = gym ? gym.color : '#7060b0';
+  const zoneColor = gym ? gym.color : '#8c7fc0';
   switch(node.type){
     case 'gym':      return {iconType:'crown',   label: gym ? gym.name : 'Gym Leader', color: zoneColor};
     case 'rival':    return {iconType:'crossed', label:'Rival',    color:'#9a6aee'};

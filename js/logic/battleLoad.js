@@ -202,12 +202,12 @@ function loadBattle(enc){
   if(combatZoneBar){
     if(typeof sandboxMode !== 'undefined' && sandboxMode){
       combatZoneBar.style.display = 'flex';
-      combatZoneBar.innerHTML = '<span style="color:#888;font-size:.6rem;align-self:center;margin-right:4px;">ZONE:</span>';
+      combatZoneBar.innerHTML = '<span style="color:#888;font-size:.66rem;align-self:center;margin-right:4px;">ZONE:</span>';
       (GYM_ROSTER||[]).forEach(gym => {
         const btn = document.createElement('button');
         btn.textContent = gym.emoji + ' ' + gym.element;
         const isActive = combat.activeZoneElement === gym.element;
-        btn.style.cssText = `background:${isActive?gym.color+'33':'#111'};border:1px solid ${isActive?gym.color:'#333'};color:${isActive?gym.color:'#888'};border-radius:4px;padding:2px 7px;font-size:.58rem;font-family:'Cinzel',serif;cursor:pointer;`;
+        btn.style.cssText = `background:${isActive?gym.color+'33':'#111'};border:1px solid ${isActive?gym.color:'#7d7d7d'};color:${isActive?gym.color:'#888'};border-radius:4px;padding:2px 7px;font-size:.66rem;font-family:'Cinzel',serif;cursor:pointer;`;
         btn.onclick = () => sandboxSetCombatZone(gym.element);
         combatZoneBar.appendChild(btn);
       });

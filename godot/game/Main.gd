@@ -58,6 +58,7 @@ func saveSlot(slot = null, data = null):
 
 func deleteSlot(slot = null):
 	localStorage.removeItem(_slotKey(slot))
+	RunSave.clearRunSave(slot)
 
 func getActiveSlotData():
 	return JS.or_(loadSlot(Constants.activeSaveSlot), {})
@@ -69,8 +70,9 @@ func patchActiveSlot(patch = null):
 
 # ── SAVE SELECT SCREEN ────────────────────────────────────────────────────────
 # A save file with something in it. play and sandbox are the calls their buttons make.
-func _slotHTML(name_ = null, stats = null, play = null, sandbox = null, corner = null):
-	return "<div class=\"save-slot-head\"><div class=\"save-slot-name\">" + JS.s(name_) + "</div>" + JS.s(corner) + "</div>\n    <div class=\"save-slot-stats\">" + JS.s(stats) + "</div>\n    <div class=\"save-slot-btns\">\n      <button class=\"hud-btn\" onclick=\"event.stopPropagation();" + JS.s(play) + "\">⚔ Play</button>\n      <button class=\"hud-btn sandbox\" onclick=\"event.stopPropagation();" + JS.s(sandbox) + "\">🔬 Sandbox</button>\n    </div>"
+# run is the line about a run in progress, if there is one.
+func _slotHTML(name_ = null, stats = null, play = null, sandbox = null, corner = null, run = null):
+	return "<div class=\"save-slot-head\"><div class=\"save-slot-name\">" + JS.s(name_) + "</div>" + JS.s(corner) + "</div>\n    <div class=\"save-slot-stats\">" + JS.s(stats) + "</div>" + JS.s(run) + "\n    <div class=\"save-slot-btns\">\n      <button class=\"hud-btn\" onclick=\"event.stopPropagation();" + JS.s(play) + "\">⚔ Play</button>\n      <button class=\"hud-btn sandbox\" onclick=\"event.stopPropagation();" + JS.s(sandbox) + "\">🔬 Sandbox</button>\n    </div>"
 
 func showSaveSelect():
 	var container = document.getElementById("save-slots")
@@ -84,12 +86,13 @@ func showSaveSelect():
 		var meta = (_fn1).call()
 		var card = document.createElement("div")
 		var hasData = (not (not (JS.t(data) and JS.t(data.get("playerName")))))
+		var savedRun = (RunSave.loadRunSave(i) if hasData else null)
 		card.className = "save-slot-card " + ("has-data" if hasData else "empty")
 		if hasData:
 			var runs = (JS.or_(meta.get("totalRuns"), 0) if JS.t(meta) else 0)
 			var best = (JS.or_(meta.get("bestLevel"), 0) if JS.t(meta) else 0)
 			var gyms = (JS.or_(meta.get("gymsBeaten"), 0) if JS.t(meta) else 0)
-			card.innerHTML = _slotHTML(data.get("playerName"), JS.s(runs) + " " + ("run" if runs == 1 else "runs") + ", best level " + JS.s(best) + ", " + JS.s(gyms) + " " + ("gym" if gyms == 1 else "gyms") + " beaten", "selectSaveSlot(" + JS.s(i) + ")", "selectSaveSlotSandbox(" + JS.s(i) + ")", "<div class=\"save-slot-delete\" onclick=\"event.stopPropagation();confirmDeleteSlot(" + JS.s(i) + ")\" title=\"Delete this save\">✕</div>")
+			card.innerHTML = _slotHTML(data.get("playerName"), JS.s(runs) + " " + ("run" if runs == 1 else "runs") + ", best level " + JS.s(best) + ", " + JS.s(gyms) + " " + ("gym" if gyms == 1 else "gyms") + " beaten", "selectSaveSlot(" + JS.s(i) + ")", "selectSaveSlotSandbox(" + JS.s(i) + ")", "<div class=\"save-slot-delete\" onclick=\"event.stopPropagation();confirmDeleteSlot(" + JS.s(i) + ")\" title=\"Delete this save\">✕</div>", ("<div class=\"save-slot-run\">▶ " + RunSave.savedRunSummary(savedRun) + "</div>" if JS.t(savedRun) else ""))
 		else:
 			card.innerHTML = "<div class=\"save-slot-name\">New game</div><div class=\"save-slot-stats\">Save file " + JS.s(i + 1) + " is empty</div>"
 		card.onclick = func(): return selectSaveSlot(i)
@@ -97,7 +100,7 @@ func showSaveSelect():
 	# Slot 3: always-unlocked full master save
 	var masterCard = document.createElement("div")
 	masterCard.className = "save-slot-card has-data master"
-	masterCard.innerHTML = _slotHTML("Full Unlock", "Every spell, deck, talent and staff", "selectFullUnlockSlot(false)", "selectFullUnlockSlot(true)", "")
+	masterCard.innerHTML = _slotHTML("Full Unlock", "Every spell, deck, talent and staff", "selectFullUnlockSlot(false)", "selectFullUnlockSlot(true)", "", "")
 	masterCard.onclick = func(): return selectFullUnlockSlot(false)
 	container.appendChild(masterCard)
 	UI.showScreen("save-select-screen")
@@ -124,6 +127,7 @@ func selectSaveSlot(slot = null):
 		Constants.sandboxMode = false
 		MainMenu.noteLastSlot(slot)
 		BetweenRuns.showBetweenRuns()
+		RunSave.showSavedRunPrompt()
 	else:
 		# New slot — need name entry
 		showHub()
@@ -207,6 +211,8 @@ func selectFullUnlockSlot(sandbox = null):
 	State.playerName = "Full Unlock"
 	Constants.sandboxMode = (not (not JS.t(sandbox)))
 	BetweenRuns.showBetweenRuns()
+	if not JS.t(Constants.sandboxMode):
+		RunSave.showSavedRunPrompt()
 
 # ── HUB SCREEN ───────────────────────────────────────────────────────────────
 func showHub():
@@ -403,7 +409,7 @@ func showRunBookSelectionScreen(onDone = null):
 		var rarityLabel = ("⚡ Generic Deck" if cat.get("rarity") == "generic" else (JS.or_(cat.get("element"), "")) + " Deck")
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn"
-		btn.innerHTML = "<div class=\"pc-tag\">" + rarityLabel + " · Lv " + JS.s(lvl) + "</div>\n      <div class=\"pc-name\" style=\"color:" + rarityColor + ";\">" + JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + "</div>\n      <div class=\"pc-desc\">" + JS.s((JS.idx(cat.get("levelDescs"), lvl) if JS.t(cat.get("levelDescs")) else cat.get("desc"))) + "</div>\n      <div style=\"font-size:.58rem;color:#6a4a3a;margin-top:.2rem;\">⚠ " + JS.s(cat.get("negative")) + "</div>"
+		btn.innerHTML = "<div class=\"pc-tag\">" + rarityLabel + " · Lv " + JS.s(lvl) + "</div>\n      <div class=\"pc-name\" style=\"color:" + rarityColor + ";\">" + JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + "</div>\n      <div class=\"pc-desc\">" + JS.s((JS.idx(cat.get("levelDescs"), lvl) if JS.t(cat.get("levelDescs")) else cat.get("desc"))) + "</div>\n      <div style=\"font-size:.66rem;color:#a7775f;margin-top:.2rem;\">⚠ " + JS.s(cat.get("negative")) + "</div>"
 		btn.onclick = func(): return onDone.call(id)
 		cont.appendChild(btn)
 	UI.showScreen("bookselect-screen")

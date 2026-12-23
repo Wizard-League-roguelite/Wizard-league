@@ -632,7 +632,7 @@ func renderQueue():
 			s.className = "queue-slot"
 			var tname = (" → " + JS.s(JS.idx(State.combat.get("enemies"), a.get("targetIdx")).get("name")) if JS.t(JS.idx(State.combat.get("enemies"), a.get("targetIdx"))) else "")
 			var dmgHint = (JS.callm(a, "hintFn", []) if JS.t(a.get("hintFn")) else "")
-			s.innerHTML = JS.s(a.get("label")) + tname + ("<div style=\"font-size:.48rem;color:#8aaa88;opacity:.85;margin-top:1px;\">" + JS.s(dmgHint) + "</div>" if JS.t(dmgHint) else "") + " <span class=\"qs-x\">✕</span>"
+			s.innerHTML = JS.s(a.get("label")) + tname + ("<div style=\"font-size:.63rem;color:#8aaa88;opacity:.85;margin-top:1px;\">" + JS.s(dmgHint) + "</div>" if JS.t(dmgHint) else "") + " <span class=\"qs-x\">✕</span>"
 			s.onclick = func(): return removeFromQueue(i)
 			slots.appendChild(s)
 	UI.renderEnemyCards()
@@ -1224,7 +1224,7 @@ func renderCombatInventory():
 			var item = _arr38[idx]
 			var b = document.createElement("button")
 			b.className = "inv-item-btn"
-			b.innerHTML = "<span>" + JS.s(item.get("emoji")) + " " + JS.s(item.get("name")) + " <span style=\"color:#666;font-size:.63rem;\">— " + JS.s(item.get("desc")) + "</span></span><span style=\"color:#555;font-size:.63rem;\">USE (1)</span>"
+			b.innerHTML = "<span>" + JS.s(item.get("emoji")) + " " + JS.s(item.get("name")) + " <span style=\"color:#878787;font-size:.67rem;\">— " + JS.s(item.get("desc")) + "</span></span><span style=\"color:#838383;font-size:.67rem;\">USE (1)</span>"
 			b.onclick = func(): return useItemInCombat(idx)
 			panel.appendChild(b)
 

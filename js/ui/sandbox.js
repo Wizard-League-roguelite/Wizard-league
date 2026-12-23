@@ -27,9 +27,9 @@ function sandboxOpenEnemyPicker(){
   content.innerHTML = '';
 
   const sectionStyle = 'margin-bottom:.8rem;';
-  const headStyle    = 'font-family:"Cinzel",serif;font-size:.65rem;color:#666;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.35rem;';
+  const headStyle    = 'font-family:"Cinzel",serif;font-size:.67rem;color:#878787;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.35rem;';
   const gridStyle    = 'display:flex;flex-wrap:wrap;gap:.3rem;';
-  const btnBase      = 'border-radius:4px;padding:3px 8px;font-size:.6rem;font-family:"Cinzel",serif;cursor:pointer;border-width:1px;border-style:solid;';
+  const btnBase      = 'border-radius:4px;padding:3px 8px;font-size:.66rem;font-family:"Cinzel",serif;cursor:pointer;border-width:1px;border-style:solid;';
 
   // ── Target Dummy ──
   const dummyDiv = document.createElement('div');
@@ -137,9 +137,9 @@ function sandboxOpenSpellPicker(){
   if(!content) return;
   content.innerHTML = '';
 
-  const headStyle    = 'font-family:"Cinzel",serif;font-size:.62rem;color:#4aaa6a;letter-spacing:.1em;text-transform:uppercase;margin:.7rem 0 .3rem;';
+  const headStyle    = 'font-family:"Cinzel",serif;font-size:.67rem;color:#4aaa6a;letter-spacing:.1em;text-transform:uppercase;margin:.7rem 0 .3rem;';
   const gridStyle    = 'display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.4rem;';
-  const btnBase      = 'border-radius:4px;padding:4px 9px;font-size:.6rem;font-family:"Cinzel",serif;cursor:pointer;border-width:1px;border-style:solid;';
+  const btnBase      = 'border-radius:4px;padding:4px 9px;font-size:.66rem;font-family:"Cinzel",serif;cursor:pointer;border-width:1px;border-style:solid;';
 
   // Group all spells for player's element by tier
   const tiers = ['primary','secondary','legendary'];
@@ -169,10 +169,10 @@ function sandboxOpenSpellPicker(){
       btn.title = spell.desc || '';
       if(owned){
         btn.style.cssText = btnBase + 'background:#0a2a0a;border-color:#4aaa6a;color:#4aaa6a;';
-        btn.innerHTML = spell.emoji + ' ' + spell.name + ' <span style="font-size:.5rem;opacity:.7;">✓ Remove</span>';
+        btn.innerHTML = spell.emoji + ' ' + spell.name + ' <span style="font-size:.64rem;opacity:.7;">✓ Remove</span>';
       } else {
         btn.style.cssText = btnBase + 'background:#0d0b09;border-color:#2a5a3a;color:#7ac09a;';
-        btn.innerHTML = spell.emoji + ' ' + spell.name + ' <span style="font-size:.5rem;opacity:.55;">+ Add</span>';
+        btn.innerHTML = spell.emoji + ' ' + spell.name + ' <span style="font-size:.64rem;opacity:.55;">+ Add</span>';
       }
       btn.onclick = () => { sandboxToggleSpell(spell.id); sandboxOpenSpellPicker(); };
       grid.appendChild(btn);
@@ -196,10 +196,10 @@ function sandboxOpenSpellPicker(){
       btn.title = spell.desc || '';
       if(owned){
         btn.style.cssText = btnBase + 'background:#0a2a0a;border-color:#4aaa6a;color:#4aaa6a;';
-        btn.innerHTML = spell.emoji + ' ' + spell.name + ' <span style="font-size:.5rem;opacity:.7;">✓ Remove</span>';
+        btn.innerHTML = spell.emoji + ' ' + spell.name + ' <span style="font-size:.64rem;opacity:.7;">✓ Remove</span>';
       } else {
         btn.style.cssText = btnBase + 'background:#0d0b09;border-color:#555;color:#aaa;';
-        btn.innerHTML = spell.emoji + ' ' + spell.name + ' <span style="font-size:.5rem;opacity:.55;">+ Add</span>';
+        btn.innerHTML = spell.emoji + ' ' + spell.name + ' <span style="font-size:.64rem;opacity:.55;">+ Add</span>';
       }
       btn.onclick = () => { sandboxToggleSpell(spell.id); sandboxOpenSpellPicker(); };
       grid.appendChild(btn);
@@ -238,9 +238,9 @@ function sandboxOpenBookPicker(){
   if(!content) return;
   content.innerHTML = '';
 
-  const headStyle    = 'font-family:"Cinzel",serif;font-size:.62rem;color:#aa6aff;letter-spacing:.1em;text-transform:uppercase;margin:.7rem 0 .3rem;';
+  const headStyle    = 'font-family:"Cinzel",serif;font-size:.67rem;color:#aa6aff;letter-spacing:.1em;text-transform:uppercase;margin:.7rem 0 .3rem;';
   const gridStyle    = 'display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.4rem;';
-  const btnBase      = 'border-radius:4px;padding:4px 9px;font-size:.6rem;font-family:"Cinzel",serif;cursor:pointer;border-width:1px;border-style:solid;text-align:left;';
+  const btnBase      = 'border-radius:4px;padding:4px 9px;font-size:.66rem;font-family:"Cinzel",serif;cursor:pointer;border-width:1px;border-style:solid;text-align:left;';
 
   const currentIds = new Set((player.spellbooks||[]).map(b=>b.catalogueId).filter(Boolean));
   const rarityOrder  = ['element','generic','legendary'];
@@ -249,7 +249,7 @@ function sandboxOpenBookPicker(){
 
   // Note: only 1 book active at start of sandbox
   const noteEl = document.createElement('div');
-  noteEl.style.cssText = 'font-size:.58rem;color:#555;margin-bottom:.6rem;';
+  noteEl.style.cssText = 'font-size:.66rem;color:#838383;margin-bottom:.6rem;';
   noteEl.textContent = 'Active books in your run are highlighted. Max 3 books per run.';
   content.appendChild(noteEl);
 
@@ -272,10 +272,10 @@ function sandboxOpenBookPicker(){
       const btn = document.createElement('button');
       if(active){
         btn.style.cssText = btnBase + `background:#1a0a2a;border-color:${col};color:${col};`;
-        btn.innerHTML = `${cat.emoji} ${cat.name} <span style="font-size:.5rem;opacity:.7;">✓ Remove</span>`;
+        btn.innerHTML = `${cat.emoji} ${cat.name} <span style="font-size:.64rem;opacity:.7;">✓ Remove</span>`;
       } else {
         btn.style.cssText = btnBase + `background:#0d0b09;border-color:${col}55;color:${col}88;`;
-        btn.innerHTML = `${cat.emoji} ${cat.name} <span style="font-size:.5rem;opacity:.55;">+ Add</span>`;
+        btn.innerHTML = `${cat.emoji} ${cat.name} <span style="font-size:.64rem;opacity:.55;">+ Add</span>`;
       }
       btn.onclick = () => { sandboxToggleBook(cat.id); sandboxOpenBookPicker(); };
       grid.appendChild(btn);
@@ -345,7 +345,7 @@ function sandboxSetCombatZone(element){
       if(!gym) return;
       const isActive = element === gym.element;
       btn.style.background = isActive ? gym.color+'33' : '#111';
-      btn.style.borderColor = isActive ? gym.color : '#333';
+      btn.style.borderColor = isActive ? gym.color : '#7d7d7d';
       btn.style.color       = isActive ? gym.color : '#888';
     });
   }
