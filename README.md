@@ -51,4 +51,4 @@ The game is a web app (PWA), so it can be added to the home screen, opens full s
 
 Updates arrive by themselves the next time the game is opened online. Each music track is available offline once it has been played.
 
-For development: `sw.js` stores the game for offline use, `js/pwa.js` handles installing, rotation and background music, and `css/mobile.css` holds the phone layout. Offline storage is off on localhost unless you add `?sw` to the address.
+For development: `sw.js` stores the game for offline use, `js/pwa.js` handles installing, rotation and background music, `css/mobile.css` holds the phone layout, and `js/phoneApp.js` with `css/phone-app.css` adds the tabs, pause menu, back button and vibration on touch screens. Offline storage is off on localhost unless you add `?sw` to the address.

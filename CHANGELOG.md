@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Feels like a phone app
+- On phones, the lobby has tabs along the bottom: Decks, Staffs, Play, Talents and More
+- The installed game fills the whole screen, with no status or address bar
+- Android's back button goes back one step in the game instead of closing it
+- A pause button with music, vibration, Save and leave, and Abandon run. It replaces the floating volume slider
+- The library, deck editor and battle stats slide up from the bottom, and swipe down to close
+- The phone vibrates lightly on taps and hits (Android), and the screen stays on during a run
+- Bigger text and buttons when choosing rewards, passives and shop items
+
 ### New look for the main menu, map and battle
 - Main menu: a moving night scene with the castle, and one Continue button that opens your last save. Save files and the start screen match it
 - Map: every zone has its own landscape, with mountains, pools and trees around the paths. A bar shows how far the leader is

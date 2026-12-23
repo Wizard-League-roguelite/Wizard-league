@@ -202,7 +202,7 @@ function _addStaffLootCards(cards, loot) {
   card.className = 'pbl-card pbl-card-reward pbl-card-staff';
   card.innerHTML = `<div class="pbl-card-icon">${part ? _partPictureHTML(part.id, partHome(part.id), false) : '🪄'}</div><div class="pbl-card-body">
     <div class="pbl-card-label">${part ? part.name : 'Staff Part'}</div>
-    <div class="pbl-card-sub">${part ? 'It fell from their staff. Click to pick it up' : 'Click to choose'}</div></div><div class="pbl-card-arrow">›</div>`;
+    <div class="pbl-card-sub">${part ? 'It fell from their staff. Tap to pick it up' : 'Tap to choose'}</div></div><div class="pbl-card-arrow">›</div>`;
   card.onclick = () => {
     if (part) {
       showPartFound(loot.won, () => _claimPblCard(card, () => { _lootPartClaimed = true; _checkPblAllClaimed(); }));
@@ -234,7 +234,7 @@ function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId, staffLo
   // Gold card (interactive — click to collect)
   const goldCard = document.createElement('div');
   goldCard.className = 'pbl-card pbl-card-gold pbl-card-reward';
-  goldCard.innerHTML = `<div class="pbl-card-icon">💰</div><div class="pbl-card-body"><div class="pbl-card-label">+${gold} Gold</div><div class="pbl-card-sub">Click to collect</div></div><div class="pbl-card-arrow">›</div>`;
+  goldCard.innerHTML = `<div class="pbl-card-icon">💰</div><div class="pbl-card-body"><div class="pbl-card-label">+${gold} Gold</div><div class="pbl-card-sub">Tap to collect</div></div><div class="pbl-card-arrow">›</div>`;
   goldCard.onclick = () => _claimPblCard(goldCard, () => { _lootGoldClaimed = true; _checkPblAllClaimed(); });
   cards.appendChild(goldCard);
 
@@ -243,7 +243,7 @@ function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId, staffLo
     const cat = ITEM_CATALOGUE[itemId];
     const itemCard = document.createElement('div');
     itemCard.className = 'pbl-card pbl-card-item pbl-card-reward';
-    itemCard.innerHTML = `<div class="pbl-card-icon">${cat.emoji}</div><div class="pbl-card-body"><div class="pbl-card-label">${cat.name}</div><div class="pbl-card-sub">Click to collect</div></div><div class="pbl-card-arrow">›</div>`;
+    itemCard.innerHTML = `<div class="pbl-card-icon">${cat.emoji}</div><div class="pbl-card-body"><div class="pbl-card-label">${cat.name}</div><div class="pbl-card-sub">Tap to collect</div></div><div class="pbl-card-arrow">›</div>`;
     itemCard.onclick = () => _claimPblCard(itemCard, () => { _lootItemClaimed = true; _checkPblAllClaimed(); });
     cards.appendChild(itemCard);
   }
@@ -257,7 +257,7 @@ function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId, staffLo
   const rewardCard = document.createElement('div');
   rewardCard.className = 'pbl-card pbl-card-reward';
   rewardCard.id = 'pbl-reward-card';
-  rewardCard.innerHTML = `<div class="pbl-card-icon" style="color:${cfg.color}">${cfg.emoji}</div><div class="pbl-card-body"><div class="pbl-card-label" style="color:${cfg.color}">${cfg.label}</div><div class="pbl-card-sub">Click to choose</div></div><div class="pbl-card-arrow">›</div>`;
+  rewardCard.innerHTML = `<div class="pbl-card-icon" style="color:${cfg.color}">${cfg.emoji}</div><div class="pbl-card-body"><div class="pbl-card-label" style="color:${cfg.color}">${cfg.label}</div><div class="pbl-card-sub">Tap to choose</div></div><div class="pbl-card-arrow">›</div>`;
   rewardCard.onclick = () => {
     rewardCard.style.opacity = '0.5';
     rewardCard.style.cursor = 'default';

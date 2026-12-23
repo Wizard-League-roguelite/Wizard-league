@@ -1,0 +1,116 @@
+/* ===== phone-app.css =====
+   Touch screens and the installed app. Loaded last; js/phoneApp.js adds .app to <html>.
+   Browser-only: the Godot port does not read this file. */
+
+.app { --tabs: calc(62px + env(safe-area-inset-bottom)); --edge: #8a6430; }
+.app .screen.active { animation: appFade .2s ease-out; }
+@keyframes appFade { from { opacity:0; } to { opacity:1; } }
+
+/* Buttons give way under the finger, and never stay lit after it lifts */
+.app button:active:not(:disabled), .app .prog-choice-btn:active, .app .choice-btn:active,
+.app .save-slot-card:active, .app .pbl-card-reward:active, .app .element-card:active { transform:scale(.965); filter:brightness(1.2); }
+.app :focus:not(:focus-visible) { outline:none; }
+
+/* Volume lives in the settings sheet, and quitting in the pause sheet */
+.app #vol-widget, .app .hud-btn[onclick="promptAbandon()"] { display:none !important; }
+.app #version-label { bottom:calc(4px + env(safe-area-inset-bottom)) !important; }
+
+/* ── Settings / pause button ── */
+.app #app-gear { position:fixed; z-index:240; top:calc(10px + env(safe-area-inset-top)); right:calc(10px + env(safe-area-inset-right)); width:46px; height:46px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:12px; border:1px solid #6a4a24; background:rgba(24,16,11,.86); color:#ecd4a0; }
+.app #app-gear.hud-btn { position:static; }
+.app #app-gear svg, #app-tabs svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.app .hud-btn, .app #app-gear.hud-btn { width:44px; height:40px; padding:0; justify-content:center; font-size:1rem; border-radius:9px; }
+.app .hud-btn .hud-word { display:none; }
+.app #combat-screen.deck-mode-active .combat-topbar { height:50px; }
+.app #combat-screen.deck-mode-active #played-card-row { top:calc(52px + env(safe-area-inset-top)); }
+
+/* A lobby tab uses the whole width; settings are under More there */
+.app body:has(#lobby-panel[style*="block"]) #app-gear { display:none; }
+.app .map-topbar { box-sizing:border-box; width:100%; border-radius:0; }
+
+/* ── Sheets ── */
+#app-sheet { position:fixed; inset:0; z-index:9990; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.62); animation:appFade .16s; }
+.sheet { width:100%; max-width:520px; max-height:calc(94dvh - env(safe-area-inset-top)); overflow-y:auto; overscroll-behavior:contain; padding:0 18px calc(18px + env(safe-area-inset-bottom)); background:linear-gradient(180deg, #2c1e14, #140d09); border:1px solid var(--edge, #8a6430); border-bottom:none; border-radius:20px 20px 0 0; animation:sheetUp .24s cubic-bezier(.2,.8,.3,1); }
+@keyframes sheetUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+.sheet-head { position:sticky; top:0; z-index:1; padding:22px 0 12px; touch-action:none; background:#2c1e14; }
+.sheet-head::before, .app .sheet-grip::before { content:''; position:absolute; top:9px; left:50%; width:44px; height:4px; margin-left:-22px; border-radius:2px; background:#8a6c44; }
+.sheet h2 { margin:0; text-align:center; font-family:'Cinzel',serif; font-size:1.2rem; color:#ffe2a0; }
+.sheet p { margin:0 0 16px; text-align:center; font-size:1rem; line-height:1.45; color:#dcc8a4; }
+.sheet-btn { display:block; width:100%; min-height:54px; margin-top:10px; padding:8px 14px; border-radius:12px; border:1px solid #6a4a24; background:#38281a; color:#f4e0b4; font-family:'Cinzel',serif; font-weight:700; font-size:1rem; }
+.sheet-btn small { display:block; margin-top:2px; font-family:Georgia,serif; font-weight:400; font-size:.8rem; color:#c4ae88; }
+.sheet-btn.main { border-color:#ffe2a0; background:linear-gradient(180deg, #ffd878, #d08a28); color:#2a1404; }
+.sheet-btn.danger { border-color:#8a3a30; background:#3a1815; color:#ffb4a4; }
+.sheet-btn.news::after { content:''; display:inline-block; width:9px; height:9px; margin-left:9px; border-radius:50%; background:#ff6a4a; }
+.sheet-row { display:flex; align-items:center; justify-content:space-between; min-height:54px; font-size:1.05rem; color:#f0e0bc; }
+.sheet-row input { appearance:none; -webkit-appearance:none; position:relative; width:54px; height:32px; margin:0; border-radius:16px; border:1px solid #6a4a24; background:#120b08; transition:background .15s; }
+.sheet-row input::after { content:''; position:absolute; left:3px; top:3px; width:24px; height:24px; border-radius:50%; background:#a08a68; transition:transform .15s, background .15s; }
+.sheet-row input:checked { background:#c8872c; }
+.sheet-row input:checked::after { transform:translateX(22px); background:#fff4d8; }
+.sheet-slider { display:block; width:100%; height:44px; margin:0; accent-color:#e0a040; }
+.sheet-slider:disabled { opacity:.35; }
+.ios .sheet-slider { display:none; }
+
+/* The game's own panels, in the same shape */
+.app .as-sheet { padding:0 !important; align-items:flex-end !important; overflow:hidden !important; background:rgba(0,0,0,.62) !important; }
+.app .as-sheet[style*="block"] { display:flex !important; justify-content:center; }
+.app .as-sheet > div:first-child { box-sizing:border-box; width:100% !important; max-width:620px !important; height:calc(92dvh - env(safe-area-inset-top)); max-height:none !important; margin:0 !important; display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain; padding-bottom:calc(14px + env(safe-area-inset-bottom)) !important; border:1px solid var(--edge) !important; border-bottom:none !important; border-radius:20px 20px 0 0 !important; background:#17100b !important; animation:sheetUp .24s cubic-bezier(.2,.8,.3,1); }
+.app #passive-panel-overlay > div:first-child { height:auto; max-height:80dvh !important; }
+.app .sheet-grip { position:sticky; top:0; z-index:2; flex-shrink:0; margin:0 !important; padding:22px 4px 8px !important; touch-action:none; background:#17100b !important; }
+.app .sheet-grip > button { width:44px; height:44px; font-size:1.3rem !important; color:#e0c48c !important; }
+.app .sheet-grip > span { font-size:1.15rem !important; }
+.app #lib-content { max-height:none !important; }
+.app #battle-info-overlay .sheet-grip, .app #passive-panel-overlay .sheet-grip { padding:20px 12px 6px !important; }
+.app .bip-tab { min-height:44px; font-size:.86rem; }
+
+/* Yes/no boxes */
+.app .modal-overlay { z-index:9980; }
+.app .modal-box { padding:1.4rem 1.2rem; border-radius:16px; border-color:var(--edge); background:#1c130d; }
+.app .modal-box button { min-height:46px; }
+
+/* ── Lobby tabs ── */
+#app-tabs { position:absolute; left:0; right:0; bottom:0; z-index:12; display:flex; align-items:flex-end; height:var(--tabs); padding:0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left)); background:linear-gradient(180deg, #2c1e14, #140d09); border-top:2px solid #6a4a24; }
+#app-tabs button { position:relative; flex:1; height:58px; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:none; background:none; color:#bfa67c; font-family:'Cinzel',serif; font-weight:700; font-size:.72rem; }
+#app-tabs button.on { color:#ffd878; }
+#app-tabs button.news::after { content:''; position:absolute; top:8px; left:calc(50% + 10px); width:9px; height:9px; border-radius:50%; background:#ff6a4a; }
+#app-tabs button[data-tab="play"] { flex:1.25; height:66px; margin:0 5px 9px; border-radius:16px; border:2px solid #ffe2a0; background:linear-gradient(180deg, #ffd878, #d08a28); color:#2a1404; font-size:1.12rem; box-shadow:0 4px 0 #6a3e10, 0 6px 16px rgba(0,0,0,.5); }
+.app #between-runs-screen.active { height:100dvh; min-height:0; }
+#lobby-map-box { position:absolute; inset:0 0 var(--tabs) 0; }
+.app #between-runs-screen > button[onclick="showSaveSelect()"] { display:none; }
+.app #lobby-panel { inset:0 0 var(--tabs) 0 !important; z-index:10; box-sizing:border-box; padding:calc(14px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 24px max(14px, env(safe-area-inset-left)) !important; background:#120c09 !important; overscroll-behavior:contain; animation:appFade .16s; }
+.app #lobby-panel > button { display:none; }
+.app .lobby-panel-title { padding:6px 0 8px; font-size:1.25rem; letter-spacing:.04em; color:#ffe2a0; }
+
+/* ── Choosing rewards, cards and passives ── */
+.app .prog-sub, .app .screen .subtitle { font-size:1rem; letter-spacing:.01em; color:#d0bc98; }
+.app .prog-choices { box-sizing:border-box; max-width:520px; }
+.app .prog-choice-btn, .app .choice-btn, .app .pbl-card { border-radius:14px; min-height:68px; }
+.app .prog-choice-btn:not(.spell-btn-el):not(.neutral-btn), .app .choice-btn, .app .pbl-card, .app .shop-item-row { border:1px solid #7a5830; background:linear-gradient(180deg, #33241a, #1a110c); }
+.app .prog-choices, .app #passive-choices-screen { background:none; border:none; box-shadow:none; }
+.app #passive-choices-screen { display:flex; flex-direction:column; gap:.65rem; }
+.app .choice-btn[style*="translateY(-1px)"] { border-color:#ffd070 !important; box-shadow:0 0 0 1px #ffd070; }
+.app .prog-choice-btn .pc-name { font-size:1.08rem; }
+.app .prog-choice-btn .pc-desc { font-size:.92rem; color:#d4c4a4; }
+.app .prog-choice-btn .pc-tag { font-size:.7rem; color:#b89c6c; }
+.app #passive-screen > .btn-main:not(#passive-start-btn) { border-color:#a87c3c; background:linear-gradient(180deg, #3e2b1a, #20150d); color:#f0d8a4; box-shadow:none; }
+.app .choice-title, .app .pbl-card-label { font-size:1.05rem; }
+.app .choice-desc { font-size:.95rem; line-height:1.4; color:#cbbda4; }
+.app .pbl-card-sub { font-size:.85rem; color:#b8a684; }
+
+.app .shop-items { max-width:520px; padding:0; background:none; }
+.app .shop-item-row { min-height:62px; border-radius:14px; text-align:left; }
+.app .shop-item-row.cant-afford { opacity:.6; }
+.app .shop-item-name { font-size:.98rem; color:#f0d8a4; }
+.app .shop-item-desc { font-size:.85rem; color:#c4b08c; }
+.app .shop-item-cost { font-size:.98rem; }
+
+/* ── Short messages ── */
+#app-toast { position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); z-index:9995; transform:translateX(-50%); width:max-content; max-width:86vw; padding:12px 18px; border-radius:24px; border:1px solid #6a4a24; background:#20150d; color:#f4e0b4; font-size:.95rem; animation:appFade .2s; pointer-events:none; }
+
+@media (max-height:500px) {
+  .app { --tabs: calc(50px + env(safe-area-inset-bottom)); }
+  #app-tabs button { height:46px; flex-direction:row; gap:7px; }
+  #app-tabs button[data-tab="play"] { height:48px; margin-bottom:6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .screen.active, .sheet, #app-sheet, .app .as-sheet > div:first-child, .app #lobby-panel { animation:none; }
+}
