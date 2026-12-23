@@ -962,6 +962,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 	var q = []
 	# Clear previous intent
 	e.intentQueue = []
+	e._plan = null
 	# Target dummy: never attacks, just stands still
 	if JS.t(e.get("isTargetDummy")):
 		for j in range(ceili(count)):
@@ -1045,7 +1046,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 				q.append({"label": chargeLabel, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry, "fn": _fn33})
 			else:
 				# Try to use an ability this action (blocked if silenced)
-				var ability = (null if JS.un(e.get("_silenced")) > 0 else EnemyAbilities.pickEnemyAbility(e, State.currentGymIdx))
+				var ability = (null if JS.un(e.get("_silenced")) > 0 else EnemyAbilities.pickEnemyAbility(e, State.currentGymIdx, true, (count - 1) - j))
 				if JS.t(ability):
 					ability.cd = ability.get("baseCd")
 					var snapAbility = ability
@@ -1107,7 +1108,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 		else:
 			# Basic attack on cooldown — try to use an ability instead of waiting
 			var snapIdx = idx
-			var ability2 = (null if JS.un(e.get("_silenced")) > 0 else EnemyAbilities.pickEnemyAbility(e, State.currentGymIdx))
+			var ability2 = (null if JS.un(e.get("_silenced")) > 0 else EnemyAbilities.pickEnemyAbility(e, State.currentGymIdx, false, (count - 1) - j))
 			if JS.t(ability2):
 				ability2.cd = ability2.get("baseCd")
 				var snapAbility2 = ability2

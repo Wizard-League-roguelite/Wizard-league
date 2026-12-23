@@ -49,7 +49,7 @@ func makeEnemyObj(enc = null):
 				incantLvl += 1
 	# Build ability list based on element + zone depth + bonus actions + incantation level
 	var _difficulty = (enc.get("difficulty") if JS.t(enc.get("difficulty")) else ("hard" if enc.get("enemyMaxHP") > 120 else ("medium" if enc.get("enemyMaxHP") > 100 else "easy")))
-	var abilities = ([] if (JS.t(enc.get("isGym")) or JS.t(enc.get("isTargetDummy"))) else EnemyAbilities.buildEnemyAbilities(el, State.currentGymIdx, _difficulty, bonusActions, incantLvl))
+	var abilities = ([] if (JS.t(enc.get("isGym")) or JS.t(enc.get("isTargetDummy"))) else EnemyAbilities.buildEnemyAbilities(el, State.currentGymIdx, _difficulty, bonusActions, incantLvl, enc.get("isRival")))
 	# Mist: extra passives for non-dummy enemies
 	var extraPassives = []
 	if (not JS.t(enc.get("isTargetDummy")) and (JS.or_(State.player.get("_mistExtraPassives"), 0)) > 0):

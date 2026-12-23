@@ -15,6 +15,7 @@ const ENEMY_SPELL_VALUES = {
   ember_storm:   { baseDmg:5,  hits:3, effects:[{type:'burn',stacks:3}],  baseCd:3 },
   flame_wave:    { baseDmg:12, hits:1, effects:[{type:'burn',stacks:7}],  baseCd:3 },
   forge_blast:   { baseDmg:8,  hits:1, effects:[{type:'burn',stacks:8}],  baseCd:3 },
+  white_heat:    { baseDmg:40, hits:1, effects:[], crackArmor:15, baseCd:5 },
   // ─── Water ────────────────────────────────────────────────────────────────
   tidal_surge:   { baseDmg:20, hits:1, effects:[], heal:10, baseCd:2 },
   riptide:       { baseDmg:8,  hits:3, effects:[], baseCd:3 },
@@ -152,6 +153,10 @@ function maxAbilityTierForZone(gymIdx){
   return 2;                   // zones 5-8: legendaries available
 }
 
+function enemyBraceBlock(e){
+  return Math.round((5 + Math.floor((e.statDef||0)/5)) * 1.625);
+}
+
 // ── ABILITY CATALOGUE ─────────────────────────────────────────────────────────
 // Each fn receives (enemyIdx) and should call log/performHit/applyDirectDamage etc.
 // Uses combat.enemies[enemyIdx] for the enemy, status.player for player status.
@@ -161,7 +166,7 @@ const ENEMY_ABILITY_CATALOGUE = {
   // ═══ UNIVERSAL ═══
   brace: { id:'brace', name:'Brace', emoji:'🛡️', tier:0, baseCd:2,
     fn(i){ const e=combat.enemies[i];
-      const armor = Math.round((5 + Math.floor((e.statDef||0)/5)) * 1.625);
+      const armor = enemyBraceBlock(e);
       e.status.block = (e.status.block||0) + armor;
       log(`🛡️ ${e.name} braces! (+${armor} Block)`, 'enemy');
       renderStatusTags();
@@ -547,7 +552,7 @@ const ENEMY_ABILITY_POOL = {
 };
 
 const ENEMY_SPELL_POOL_BY_ELEMENT = {
-  Fire:      { 0:['ignite','ember_storm'],                  1:['flame_wave','forge_blast'],              2:[] },
+  Fire:      { 0:['ignite','ember_storm'],                  1:['flame_wave','forge_blast'],              2:['white_heat'] },
   Water:     { 0:['tidal_surge','riptide'],                 1:['whirlpool','healing_tide'],              2:['tsunami'] },
   Ice:       { 0:['frost_bolt','glacial_spike','snowstorm'],1:['flash_freeze'],                          2:['ice_age'] },
   Lightning: { 0:['zap','chain_lightning'],                 1:['thunder_strike','megavolt'],             2:['thunderclap'] },
@@ -557,9 +562,11 @@ const ENEMY_SPELL_POOL_BY_ELEMENT = {
   Air:       { 0:['quintuple_hit','tornado'],               1:['windy_takedown','slipcut'],              2:['storm_rush'] },
 };
 
+const RIVAL_LEGENDARY_FROM_ZONE_IDX = 3;
+
 // Build ability list for an enemy based on element + zone depth
 // incantLvl: number of failed bonus-action rolls — boosts the priority ability's _scaleMult
-function buildEnemyAbilities(element, gymIdx, difficulty, bonusActions, incantLvl){
+function buildEnemyAbilities(element, gymIdx, difficulty, bonusActions, incantLvl, isRival){
   const pool = ENEMY_SPELL_POOL_BY_ELEMENT[element];
   if(!pool) return [];
 
@@ -585,6 +592,12 @@ function buildEnemyAbilities(element, gymIdx, difficulty, bonusActions, incantLv
   remaining.sort((a,b)=>b.tier-a.tier);
   while(chosen.length < count && remaining.length){
     chosen.push(remaining.shift());
+  }
+
+  // From zone 4 the rival always brings one legendary spell
+  if(isRival && gymIdx >= RIVAL_LEGENDARY_FROM_ZONE_IDX && !chosen.some(c=>c.tier===2)){
+    const legendary = pickRandom(pool[2]||[], 1);
+    if(legendary.length) chosen.push({id:legendary[0], tier:2});
   }
 
   // Build live ability objects from SPELL_CATALOGUE + ENEMY_SPELL_VALUES
@@ -619,12 +632,200 @@ function tickEnemyAbilityCDs(){
   });
 }
 
-// Pick an ability for this enemy to use (returns ability obj or null)
-function pickEnemyAbility(e, gymIdx){
-  if(!e.abilities || e.abilities.length===0) return null;
-  const ready = e.abilities.filter(a=>a.cd<=0);
-  if(!ready.length) return null;
+// ── MOVE CHOICE ──────────────────────────────────────────────────────────────
+// Enemies plan a whole turn at round start. For each action they either look for the best move
+// (chance below, by zone) or pick with _pickRandomAbility, which lands on the best move about
+// 30% of the time. Together that is roughly 40 / 55 / 70 / 85% best moves in zones 1 to 4+.
+// Move values are in rough HP: damage dealt, damage prevented, or HP restored.
+const ENEMY_SMART_CHANCE_BY_ZONE = [0.15, 0.35, 0.55, 0.80];
 
+const ENEMY_AI_STATUS_ROUNDS = 3;     // how many rounds a lasting status is expected to matter
+const ENEMY_AI_FOLLOW_UP     = 0.9;   // weight of the best follow-up move (this is what sets up combos)
+const ENEMY_AI_LETHAL        = 1000;  // bonus for a move that should defeat the player
+
+function enemySmartChance(gymIdx){
+  const last = ENEMY_SMART_CHANCE_BY_ZONE.length - 1;
+  return ENEMY_SMART_CHANCE_BY_ZONE[Math.max(0, Math.min(last, gymIdx||0))];
+}
+
+// Snapshot of the fight as this enemy sees it. Updated move by move while it plans its turn.
+function _enemyPlanState(e){
+  const prevIdx = combat.activeEnemyIdx;
+  combat.activeEnemyIdx = combat.enemies.indexOf(e);
+  const p   = status.player;
+  const el  = primaryElement(e.element||'');
+  const efx = effectPowerFor('enemy');
+  const conduction = enemyHasPassive('lightning_conduction') ? 0.02 : 0;
+  const playerEfx  = effectPowerFor('player');
+  const shockCut   = Math.min(0.75, (e.status.shockStacks||0) * ((3 + playerEfx/10)/100 + conduction));
+  const st = {
+    element: el,
+    efx: efx,
+    pow: attackPowerFor('enemy', 'player'),
+    def: defenseFor('player'),
+    dmgMult: (combat.activeZoneElement === el ? 1.2 : 1) * (1 - shockCut),
+    hitChance: 1 - Math.min(1, dodgeChanceFor('player')),
+    doubleChance: enemyHasPassive('lightning_double') ? Math.min(1, (30 + Math.floor(efx/2))/100) : 0,
+    burnPerStack: burnDmgPerStack('enemy', efx),
+    combustion: enemyHasPassive('fire_combustion'),
+    pyromaniac: enemyHasPassive('fire_pyromaniac'),
+    seaFoam: enemyHasPassive('water_sea_foam'),
+    thorns: enemyHasPassive('nature_thorned_strikes'),
+    // rough damage the player can deal in a turn
+    threat: (BASE_DMG + attackPowerFor('player', 'enemy')) * (BASE_ACTIONS_PER_TURN + (player.bonusActions||0)),
+    playerHP: player.hp,
+    block: effectiveArmor('player'),
+    burn: p.burnStacks||0,
+    frost: p.frostStacks||0,
+    frozen: !!p.frozen,
+    root: p.rootStacks||0,
+    growth: p.overgrowthStacks||0,
+    immune: (p.debuffImmune||0) > 0,
+    stunned: (p.stunned||0) > 0,
+    hp: e.hp,
+    maxHP: e.enemyMaxHP,
+    selfBlock: e.status.block||0,
+  };
+  combat.activeEnemyIdx = prevIdx;
+  return st;
+}
+
+// What a move does, in one shape for spells, Brace and the basic attack
+function _enemyMoveSpec(e, ability){
+  if(!ability){
+    const el = primaryElement(e.element||'');
+    return { base:e.enemyDmg, hits:1, effects:enemyElementalEffects(el), frost:el==='Ice'?2:0, foam:el==='Water'?1:0,
+      root:0, shock:0, heal:0, armor:0, crack:el==='Earth'?5:0 };
+  }
+  if(ability.id === 'brace'){
+    return { base:0, hits:0, effects:[], frost:0, foam:0, root:0, shock:0, heal:0, armor:enemyBraceBlock(e), crack:0 };
+  }
+  const v = ENEMY_SPELL_VALUES[ability.id] || {};
+  return { base:Math.round((v.baseDmg||0) * (ability._scaleMult||0.6)), hits:v.hits||0, effects:v.effects||[],
+    frost:v.frost||0, foam:v.foam||0, root:v.root||0, shock:v.shock||0, heal:v.heal||0, armor:v.armor||0, crack:v.crackArmor||0 };
+}
+
+// Returns the value of a move and changes st to what the fight should look like afterwards
+function _enemyApplyMove(st, m){
+  let value = 0;
+  let damage = 0;
+  const rootBonus = ROOT_POWER_PER_STACK + Math.floor(st.efx/10);
+
+  const swings = (m.base > 0 || m.effects.length > 0) ? Math.max(1, m.hits) * (1 + st.doubleChance) * st.hitChance : 0;
+  for(let left = swings; left > 0; left--){
+    const part = Math.min(1, left);
+    if(m.base > 0){
+      let dmg = Math.max(0, (m.base + st.pow) * st.dmgMult - Math.max(0, st.def));
+      if(st.frozen && st.element === 'Ice'){ dmg *= 1.5; st.frozen = false; st.frost = Math.max(0, st.frost - 10); }
+      const absorbed = Math.min(st.block, dmg);   // negative block means extra damage
+      dmg -= absorbed;
+      if(st.block > 0) st.block = Math.max(0, st.block - absorbed * part);
+      if(st.thorns) dmg += (st.root + st.growth) * 5;
+      damage += dmg * part;
+    }
+    if(!st.immune){
+      m.effects.forEach(eff => {
+        if(st.root > 0){ st.root--; st.pow = Math.max(0, st.pow - rootBonus); return; }  // Root soaks one effect
+        if(eff.type === 'burn'){
+          let stacks = eff.stacks + Math.floor(st.efx * 0.2) + (st.pyromaniac ? 3 : 0);
+          if(st.combustion && st.burn > 0) stacks += 1 + Math.floor(st.burn / 5);
+          st.burn += stacks * part;
+          value += stacks * part * st.burnPerStack * ENEMY_AI_STATUS_ROUNDS;
+        } else if(eff.type === 'stun' && !st.stunned){
+          st.stunned = true;
+          value += st.threat * 0.6;
+        }
+      });
+    }
+    if(st.element === 'Nature' && m.base > 0){
+      st.root += ROOT_PROC_CHANCE * part;
+      st.pow  += rootBonus * ROOT_PROC_CHANCE * part;
+      value   += rootBonus * ROOT_PROC_CHANCE * part;
+    }
+  }
+
+  const statusScale = 1 + st.efx/50;
+  const foam = (m.foam + (st.seaFoam ? swings : 0)) * statusScale;
+  if(foam > 0){
+    st.def -= foam * 1.5;
+    st.pow += foam * 1.5;
+    value  += foam * 1.5 * ENEMY_AI_STATUS_ROUNDS;
+  }
+  if(m.frost > 0){
+    const frost = m.frost * statusScale;
+    const before = st.frost;
+    st.frost += frost;
+    st.block -= frost;
+    value += frost * ENEMY_AI_STATUS_ROUNDS;
+    if(before < 10 && st.frost >= 10 && !st.frozen){ st.frozen = true; value += st.threat * 0.4; }
+  }
+  if(m.root > 0){
+    st.root += m.root;
+    st.pow  += m.root * rootBonus;
+    value   += m.root * rootBonus * 2;
+  }
+  if(m.shock > 0) value += Math.min(0.75, m.shock * (3 + st.efx/10)/100) * st.threat * 2;
+  if(m.crack > 0 && st.block > 0){
+    const crack = Math.min(st.block, m.crack);
+    st.block -= crack;
+    value += crack;
+  }
+  if(m.heal > 0){
+    const healed = Math.min(m.heal, st.maxHP - st.hp);
+    st.hp += healed;
+    value += healed * (st.hp < st.maxHP * 0.5 ? 1.4 : 1);
+  }
+  if(m.armor > 0){
+    // Block only helps up to what the player can deal in a turn
+    const useful = Math.min(m.armor, Math.max(0, st.threat - st.selfBlock));
+    st.selfBlock += m.armor;
+    value += useful * (st.hp < st.maxHP * 0.5 ? 1.3 : 0.8);
+  }
+
+  value += Math.min(damage, st.playerHP);
+  if(damage > 0 && damage >= st.playerHP) value += ENEMY_AI_LETHAL;
+  st.playerHP = Math.max(0, st.playerHP - damage);
+  return value;
+}
+
+// Best move now, counting the best follow-up if another action is left. null means basic attack.
+function _pickBestAbility(e, ready, st, canBasic, slotsLeft){
+  const moves = canBasic ? [null, ...ready] : [...ready];
+  let best = null;
+  let bestScore = -1;
+  moves.forEach(move => {
+    const after = { ...st };
+    let score = _enemyApplyMove(after, _enemyMoveSpec(e, move));
+    if(slotsLeft > 0){
+      let follow = 0;
+      const nextMoves = move ? [null, ...ready] : [...ready];
+      nextMoves.forEach(next => {
+        if(next && move && next.id === move.id) return;
+        follow = Math.max(follow, _enemyApplyMove({ ...after }, _enemyMoveSpec(e, next)));
+      });
+      score += follow * ENEMY_AI_FOLLOW_UP;
+    }
+    if(score > bestScore){ bestScore = score; best = move; }
+  });
+  return best;
+}
+
+// Pick an ability for this enemy to use. Returns null for a basic attack
+// (or for no action, when canBasic is false because the basic attack is on cooldown).
+function pickEnemyAbility(e, gymIdx, canBasic, slotsLeft){
+  const ready = (e.abilities||[]).filter(a=>a.cd<=0);
+  if(!ready.length) return null;
+  if(!e._plan) e._plan = _enemyPlanState(e);
+
+  const choice = Math.random() < enemySmartChance(gymIdx)
+    ? _pickBestAbility(e, ready, e._plan, canBasic, slotsLeft)
+    : _pickRandomAbility(e, ready);
+  if(choice || canBasic) _enemyApplyMove(e._plan, _enemyMoveSpec(e, choice));
+  return choice;
+}
+
+// The "mistake" pick: reacts to its own health and Block, otherwise random
+function _pickRandomAbility(e, ready){
   const hpPct = e.hp / e.enemyMaxHP;
   const hasNoBlock = (e.status.block||0) === 0;
 

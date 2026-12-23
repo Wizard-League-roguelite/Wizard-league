@@ -50,7 +50,7 @@ function makeEnemyObj(enc){
 
   // Build ability list based on element + zone depth + bonus actions + incantation level
   const _difficulty = enc.difficulty || (enc.enemyMaxHP > 120 ? 'hard' : enc.enemyMaxHP > 100 ? 'medium' : 'easy');
-  const abilities = (enc.isGym || enc.isTargetDummy) ? [] : buildEnemyAbilities(el, currentGymIdx, _difficulty, bonusActions, incantLvl);
+  const abilities = (enc.isGym || enc.isTargetDummy) ? [] : buildEnemyAbilities(el, currentGymIdx, _difficulty, bonusActions, incantLvl, enc.isRival);
 
   // Mist: extra passives for non-dummy enemies
   let extraPassives = [];
