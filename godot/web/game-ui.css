@@ -128,7 +128,7 @@
   .combat-topbar .element-badge { display:none; }
   #combat-screen.deck-mode-active #played-card-row { left:0; right:0; padding:12px 12px 8px; }
   .played-card { width:54px; height:68px; }
-  #battle-dock { left:8px; bottom:calc(158px + env(safe-area-inset-bottom, 0px)); width:236px; }
+  #battle-dock { left:8px; bottom:calc(158px + env(safe-area-inset-bottom, 0px)); width:236px; max-width:calc(100vw - 148px); }
   .arena-player-hud { gap:7px; padding:6px 7px; }
   #hud-portrait { width:44px; height:48px; }
   .hud-stat { font-size:.68rem; }

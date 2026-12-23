@@ -1,6 +1,7 @@
 /* ===== mobile.css =====
    Fonts, installed-app and phone/tablet rules. Loaded after styles.css.
-   Browser-only: the Godot port reads styles.css, not this file. */
+   Browser-only: the Godot port reads styles.css and game-ui.css, not this file.
+   The battle, map and menu layouts for phones are in game-ui.css. */
 
 /* Bundled so the title font works offline (was Google Fonts) */
 @font-face { font-family: 'Cinzel'; font-weight: 400; font-display: swap; src: url('../fonts/Cinzel-Regular.woff2') format('woff2'); }
@@ -73,12 +74,6 @@ body { -webkit-tap-highlight-color: transparent; }
 
   /* The build stamp sat on top of the player's HP */
   body:not(:has(#title-screen.active)) #version-label { display: none; }
-
-  .map-topbar { gap: .4rem; padding: .3rem .7rem; }
-  .map-topbar button { min-height: 32px; }
-
-  /* Battle buttons */
-  #combat-screen .combat-topbar > div:last-child > button { min-height: 30px; }
 }
 
 /* ══ Portrait phones ══ */
@@ -88,36 +83,6 @@ body { -webkit-tap-highlight-color: transparent; }
   #between-runs-screen.active { padding: 0 !important; }
 
   .char-screen-title { letter-spacing: .04em; font-size: 1.2rem; }
-
-  /* Battle top bar: everything on screen. Sandbox adds more buttons, so let the row scroll. */
-  #combat-screen.deck-mode-active .combat-topbar { gap: .3rem; padding: .25rem .4rem; justify-content: flex-start; }
-  #combat-screen.deck-mode-active .combat-topbar .combat-header { display: none; }
-  #combat-screen.deck-mode-active .combat-topbar .element-badge { padding: .25rem .45rem; font-size: .6rem; letter-spacing: .02em; margin: 0; }
-  #combat-screen.deck-mode-active .combat-topbar > div:last-child { gap: .25rem !important; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  #combat-screen.deck-mode-active .combat-topbar > div:last-child > button { flex-shrink: 0; padding: .25rem .4rem !important; letter-spacing: .02em !important; }
-
-  /* Map top bar: full width, wrapped onto two rows */
-  .map-topbar { width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; border-radius: 12px; row-gap: 0; }
-  .map-topbar-sep { display: none; }
-  .map-topbar { column-gap: .9rem; }
-  .map-topbar button { font-size: .75rem !important; }
-  #map-screen .map-stats-strip { top: 82px; }
-
-  /* Hand: larger cards with text that can be read */
-  #combat-screen.deck-mode-active .spell-card { width: 84px; height: 122px; }
-  #combat-screen.deck-mode-active .spell-card + .spell-card { margin-left: -34px; }
-  #combat-screen.deck-mode-active .spell-card .card-name { font-size: .54rem; letter-spacing: 0; }
-  #combat-screen.deck-mode-active .spell-card .card-hint { font-size: .5rem; line-height: 1.25; }
-  #combat-screen.deck-mode-active .spell-card .card-cd,
-  #combat-screen.deck-mode-active .spell-card .card-pp { font-size: .46rem; }
-  #combat-screen.deck-mode-active #card-hand-row { padding-right: 14px; }
-  #combat-screen.deck-mode-active #card-hand-area {
-    height: calc(162px + env(safe-area-inset-bottom)); min-height: calc(162px + env(safe-area-inset-bottom));
-  }
-  #combat-screen .dsp-row { font-size: .6rem; }
-
-  /* Volume sits below the two-row map bar */
-  #map-screen.active ~ #vol-widget { top: calc(80px + env(safe-area-inset-top)) !important; }
 }
 
 /* ══ Landscape phones ══ */
@@ -126,10 +91,4 @@ body { -webkit-tap-highlight-color: transparent; }
   #between-runs-screen.active { padding: 0 !important; }
   #title-screen h1 { font-size: 2.8rem; letter-spacing: .14em; }
   #title-screen p { margin-bottom: .5rem; }
-
-  /* Stats beside the deck slots instead of on top of them */
-  #combat-screen.deck-mode-active #deck-stats-panel { left: 74px; top: 46px; bottom: auto !important; }
-  #combat-screen.deck-mode-active #arena-endturn-panel { top: 37%; }
-  /* Queued cards between the two wizards, clear of the enemy's HP panel */
-  #combat-screen.deck-mode-active #played-card-row { margin-left: 160px; margin-right: 50%; width: auto; }
 }
