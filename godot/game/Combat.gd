@@ -1008,12 +1008,9 @@ func buildEnemyQueueFor(idx = null, count = null):
 			q.append({"label": "Stand Still", "intentIdx": j, "fn": _fn30})
 			e.get("intentQueue").append({"label": "Stand Still", "hidden": false})
 		return q
-	# A wind-up or a Hex takes the last action, an unleash the first
+	# A Hex or a Barrier takes the last action
 	var choice = BattleChoices.pickEnemyChoice(e, count)
 	if JS.t(choice):
-		count -= 1
-	if (JS.t(e.get("_charged")) and count > 0):
-		BattleChoices.queueUnleash(idx, q)
 		count -= 1
 	var cdPenalty = Helpers.enemyCooldownPenaltyFor(idx)
 	var cd = e.get("basicCD")
@@ -1224,9 +1221,6 @@ func executeOneEnemyAction(idx = null):
 		e.get("status").stunned -= 1
 		UI.log_(JS.s(e.get("emoji")) + " " + JS.s(e.get("name")) + " is stunned!", "status")
 		UI.renderStatusTags()
-		return
-	if JS.t(e.get("_charged")):
-		BattleChoices.unleash(idx)
 		return
 	if e.get("basicCD") <= 0:
 		e.basicCD = 1 + Helpers.enemyCooldownPenalty()

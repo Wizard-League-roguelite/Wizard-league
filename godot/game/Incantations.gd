@@ -331,12 +331,6 @@ func _boot():
 			"name": "Hex",
 			"text": "Attack damage is damage from hits and spells that gets past Armor. Burn, Frost and zone effects do not count.",
 		},
-		"windup": {
-			"icon": "🌀",
-			"name": "Wind-up",
-			"text": "Only damage from hits and spells counts, after Armor. Hexing or stunning the enemy stops it too.",
-		},
-		"unleash": {"icon": "☄️", "name": "Unleash", "text": "Armor and Defense reduce it like any other hit."},
 		"barrier": {
 			"icon": "🔷",
 			"name": "Barrier",

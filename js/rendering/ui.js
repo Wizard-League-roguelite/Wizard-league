@@ -109,7 +109,6 @@ function renderEnemyCards(){
     if(s.burnStacks>0)       { const v=Math.round(s.burnStacks); row.appendChild(tag(`🔥${v}`,'tag-burn',`Burn ×${v} — deals ${v} dmg/turn`)); }
     if(s.barrier)            row.appendChild(tag('🔷','tag-block','Barrier — the next hit does nothing'));
     if(e._hexed || e._hexedNow) row.appendChild(tag('🕸️','tag-phase','Hexed — loses this turn'));
-    if(e._charged)           row.appendChild(tag('🌀','tag-burn','Charged — unleashes a far bigger hit on its next turn'));
     if(s.stunned>0)          row.appendChild(tag(`❄${s.stunned}t`,'tag-stun',`Stunned — skips ${s.stunned} turn(s)`));
     const silencedTurns = (e._silenced||0) + (e._silencedNow ? 1 : 0); // counts the turn in progress
     if(silencedTurns>0)      row.appendChild(tag(`🤫${silencedTurns}t`,'tag-stun',`Silenced — no abilities for ${silencedTurns} turn(s)`));

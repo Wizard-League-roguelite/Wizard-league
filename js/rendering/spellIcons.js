@@ -807,20 +807,6 @@ const SPELL_ICON_DATA = {
      <polygon points="8,1 14,4.5 14,11.5 8,15 2,11.5 2,4.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
      <polygon points="8,4.5 11,6.2 11,9.8 8,11.5 5,9.8 5,6.2" fill="currentColor" opacity=".7"/>`,
 
-  gather_power:
-    `<circle cx="8" cy="8" r="3" fill="currentColor"/>
-     <path d="M8 1 Q14 2 14 8" fill="none" stroke="currentColor" stroke-width="1.5"/>
-     <path d="M8 15 Q2 14 2 8" fill="none" stroke="currentColor" stroke-width="1.5"/>
-     <circle cx="3" cy="3" r="1" fill="currentColor" opacity=".7"/>
-     <circle cx="13" cy="13" r="1" fill="currentColor" opacity=".7"/>`,
-
-  unleash:
-    `<circle cx="5.5" cy="10.5" r="4" fill="currentColor"/>
-     <circle cx="5.5" cy="10.5" r="1.8" fill="#fff" opacity=".4"/>
-     <polygon points="8,6 15,1 10,8" fill="currentColor" opacity=".8"/>
-     <polygon points="5,6 9,1 7.5,6.5" fill="currentColor" opacity=".55"/>
-     <polygon points="10,11 15,7 9.5,8.5" fill="currentColor" opacity=".55"/>`,
-
   // ── MERGED ────────────────────────────────────────────────────────────────
   plasma_arc:
     `<path d="M2 12 Q2 4 8 4 Q14 4 14 12" fill="none" stroke="currentColor" stroke-width="2.5"/>

@@ -151,8 +151,6 @@ func renderEnemyCards():
 			row.appendChild(tag("🔷", "tag-block", "Barrier — the next hit does nothing"))
 		if (JS.t(e.get("_hexed")) or JS.t(e.get("_hexedNow"))):
 			row.appendChild(tag("🕸️", "tag-phase", "Hexed — loses this turn"))
-		if JS.t(e.get("_charged")):
-			row.appendChild(tag("🌀", "tag-burn", "Charged — unleashes a far bigger hit on its next turn"))
 		if s.get("stunned") > 0:
 			row.appendChild(tag("❄" + JS.s(s.get("stunned")) + "t", "tag-stun", "Stunned — skips " + JS.s(s.get("stunned")) + " turn(s)"))
 		var silencedTurns = (JS.or_(e.get("_silenced"), 0)) + (1 if JS.t(e.get("_silencedNow")) else 0)

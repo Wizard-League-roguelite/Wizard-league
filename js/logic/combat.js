@@ -983,10 +983,9 @@ function buildEnemyQueueFor(idx, count){
     return q;
   }
 
-  // A wind-up or a Hex takes the last action, an unleash the first
+  // A Hex or a Barrier takes the last action
   const choice = pickEnemyChoice(e, count);
   if(choice) count--;
-  if(e._charged && count > 0){ queueUnleash(idx, q); count--; }
 
   const cdPenalty=enemyCooldownPenaltyFor(idx);
   let cd=e.basicCD;
@@ -1146,7 +1145,6 @@ function executeOneEnemyAction(idx){
     renderStatusTags();
     return;
   }
-  if(e._charged){ unleash(idx); return; }
   if(e.basicCD<=0){
     e.basicCD=1+enemyCooldownPenalty();
     const el = primaryElement(e.element||'');
