@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Real decisions in battle
+- Hex: every wizard can cast it. Take no attack damage that turn and the target loses its next turn
+- Barrier: every wizard can raise one. It stops the next hit completely, so it also keeps a Hex safe
+- Wind-ups: some enemies gather power. Break it with enough damage that turn, or take a far bigger hit next turn
+- From the second zone on, enemies use Hex and Barrier too
+- A line under the turn order says what is at stake, and tapping an enemy's card explains what it does
+
 ### Feels like a phone app
 - On phones, the lobby has tabs along the bottom: Decks, Staffs, Play, Talents and More
 - The installed game fills the whole screen, with no status or address bar

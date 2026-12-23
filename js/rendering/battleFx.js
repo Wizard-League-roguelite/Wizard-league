@@ -124,6 +124,9 @@ function battleFxTick(ctx, W, H) {
     if (e.alive) _fxDrain(seen, Math.max(0, e.hp / e.enemyMaxHP * 100), 'foe-trail-' + i, now);
   });
 
+  if (status.player.barrier) _fxBarrier(ctx, playerSpritePos(W, H));
+  foes.forEach((e, i) => { if (e.alive && e.status.barrier) _fxBarrier(ctx, enemySpritePos(i, foes, W, H)); });
+
   ctx.save();
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';
@@ -144,6 +147,22 @@ function battleFxTick(ctx, W, H) {
   });
   ctx.restore();
   _fxPops = _fxPops.filter(p => now - p.at < 1100);
+}
+
+// ── Barrier: a six-sided pane in front of the wizard ──────────────────────────
+function _fxBarrier(ctx, r) {
+  const x = r.x + r.w / 2, y = r.y + r.h / 2, w = r.w * 0.72, h = r.h * 0.62;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, y - h); ctx.lineTo(x + w, y - h / 2); ctx.lineTo(x + w, y + h / 2);
+  ctx.lineTo(x, y + h); ctx.lineTo(x - w, y + h / 2); ctx.lineTo(x - w, y - h / 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(120,190,255,0.16)';
+  ctx.strokeStyle = 'rgba(170,220,255,0.85)';
+  ctx.lineWidth = 3;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 // ── Target marker ─────────────────────────────────────────────────────────────

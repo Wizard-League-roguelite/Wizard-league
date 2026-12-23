@@ -25,7 +25,7 @@
 .played-card:first-child { margin-left:auto; }
 .played-card:last-child { margin-right:auto; }
 .played-card.mine { background:linear-gradient(180deg, #223a5e, #101c30); border-color:#6aa2e4; }
-.played-card.theirs { background:linear-gradient(180deg, #5a2020, #260d0d); border-color:#c8564a; cursor:default; }
+.played-card.theirs { background:linear-gradient(180deg, #5a2020, #260d0d); border-color:#c8564a; cursor:help; }
 .played-card .pc-emoji { font-size:1.25rem; height:28px; display:flex; align-items:center; justify-content:center; }
 .played-card .pc-name { font-family:'Cinzel',serif; font-size:.62rem; line-height:1.08; color:#f4e8d0; word-break:normal; max-height:28px; overflow:hidden; }
 .pc-order { position:absolute; left:-6px; top:-8px; width:19px; height:19px; border-radius:50%; background:#1a100a; border:1px solid #c8a060; color:#f4dca4; font-family:'Cinzel',serif; font-weight:700; font-size:.62rem; line-height:17px; text-align:center; }
@@ -33,6 +33,11 @@
 .pc-priority { position:absolute; right:3px; bottom:2px; font-size:.66rem; font-weight:700; color:#ffe080; }
 .played-card.now { transform:translateY(5px) scale(1.14); border-color:#ffe08a; box-shadow:0 0 18px rgba(255,210,110,.85); z-index:2; }
 .played-card.past { opacity:.32; }
+
+/* ── Battle: what is at stake this turn, under the turn order ────────────────── */
+#battle-tip { position:fixed; top:146px; left:0; right:0; z-index:12; display:flex; flex-direction:column; align-items:center; gap:4px; padding:0 12px; pointer-events:none; }
+.bt-line { max-width:620px; padding:5px 14px; border-radius:6px; background:#2a120e; border:1px solid #c8564a; color:#ffdcc8; font-size:.86rem; line-height:1.3; text-align:center; }
+.bt-line.good { background:#14210f; border-color:#6aa04a; color:#dcf0c8; }
 
 /* ── Battle: enemy plates ───────────────────────────────────────────────────── */
 .arena-enemy-card { background:linear-gradient(180deg, rgba(44,28,20,.95), rgba(18,11,9,.95)); border:1px solid #6a4a30; border-radius:7px; padding:5px 8px 6px; box-shadow:0 4px 12px rgba(0,0,0,.55); overflow:visible; }
@@ -128,6 +133,8 @@
   .combat-topbar .element-badge { display:none; }
   #combat-screen.deck-mode-active #played-card-row { left:0; right:0; padding:12px 12px 8px; }
   .played-card { width:54px; height:68px; }
+  #battle-tip { top:130px; }
+  .bt-line { font-size:.8rem; padding:4px 10px; }
   #battle-dock { left:8px; bottom:calc(158px + env(safe-area-inset-bottom, 0px)); width:236px; max-width:calc(100vw - 148px); }
   .arena-player-hud { gap:7px; padding:6px 7px; }
   #hud-portrait { width:44px; height:48px; }
@@ -150,6 +157,8 @@
 @media (max-height:519px) {
   #combat-screen.deck-mode-active #played-card-row { padding:10px 10px 4px; }
   .played-card { height:56px; }
+  #battle-tip { top:112px; left:8px; right:auto; padding:0; align-items:flex-start; }
+  .bt-line { max-width:330px; font-size:.74rem; padding:3px 10px; text-align:left; }
   .played-card .pc-name { max-height:12px; white-space:nowrap; font-size:.56rem; }
   #battle-dock { width:236px; bottom:8px; left:8px; }
   #hud-portrait { display:none; }

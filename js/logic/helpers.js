@@ -523,7 +523,7 @@ function resetStatusForBattle(){
     foamStacks:0, shockStacks:0,
     frostStacks:0, frozen:false, frozenIceHitPending:false,
     block:0, stoneStacks:0, stoneStanceThisTurn:false, firewallStacks:0,
-    phaseTurns:0, lightningMult:2.0,
+    barrier:false, phaseTurns:0, lightningMult:2.0,
     greasefirePending:false, tidalShieldActive:false,
     deepCurrentActive:false, cryostasisActive:false,
     frozenGroundTurns:0, spreadingVinesTurns:0,

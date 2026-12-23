@@ -13,6 +13,8 @@
 // Tick player CDs once per round (called at end of round, not start).
 function _tickPlayerCDs(){
   if(combat.basicCD>0) combat.basicCD--;
+  if(combat.hexCD>0) combat.hexCD--;
+  if(combat.barrierCD>0) combat.barrierCD--;
   // Tick all books' spells so CDs advance regardless of which book is active
   (player.spellbooks||[]).forEach(book => {
     book.spells.forEach(s=>{ if(s.currentCD>0) s.currentCD--; });
@@ -272,7 +274,7 @@ function startRound(){
   // Player stunned: skip planning, all enemies act
   if(status.player.stunned>0){
     status.player.stunned--;
-    log(`${playerEmoji} You are stunned — skip your turn!`,'status');
+    log(`${playerEmoji} You cannot act this turn!`,'status');
     renderStatusTags();
     setPlayerTurnUI(false);
     _tickPlayerCDs(); // stun = lost turn, still tick CDs
@@ -383,8 +385,10 @@ function startRound(){
   combat._echoReady = true;  // reset echo for this turn
 
   // Pre-build enemy queues now so intents are visible during player planning
+  resetTurnChoices();
   combat.prebuiltEnemyQueues = combat.enemies.map((e, i) => {
     if (!e.alive) return [];
+    if (takeHexedTurn(e)) { e.intentQueue = []; return []; }
     let actions = actionsPerTurnFor('enemy') + (e.bonusActions||0);
     const penalty = e.status.nextTurnActionPenalty || 0;
     if (penalty > 0) {
@@ -602,6 +606,7 @@ function renderQueue(){
       }
     }
     if(typeof renderEnemyCards === 'function') renderEnemyCards();
+    renderBattleTip();
     // Sync the arena end-turn panel (deck mode)
     if(typeof _renderArenaEndTurn === 'function') _renderArenaEndTurn(combat.playerTurn && !combat.over);
     // Keep the hidden #end-turn-btn in sync (other code reads its state)
@@ -830,6 +835,7 @@ function resolveFlat(flatActions, idx, chainGen){
       return;
     }
     if(combat.over) return;
+    settleTurnChoices();
     _tickPlayerCDs(); // round fully resolved — tick CDs now
     if(!combat.enemies[combat.targetIdx]||!combat.enemies[combat.targetIdx].alive)
       combat.targetIdx=firstAliveIdx();
@@ -977,6 +983,11 @@ function buildEnemyQueueFor(idx, count){
     return q;
   }
 
+  // A wind-up or a Hex takes the last action, an unleash the first
+  const choice = pickEnemyChoice(e, count);
+  if(choice) count--;
+  if(e._charged && count > 0){ queueUnleash(idx, q); count--; }
+
   const cdPenalty=enemyCooldownPenaltyFor(idx);
   let cd=e.basicCD;
   for(let j=0;j<count;j++){
@@ -1118,6 +1129,7 @@ function buildEnemyQueueFor(idx, count){
       cd--;
     }
   }
+  if(choice) queueEnemyChoice(idx, choice, q);
   e.basicCD=Math.max(0,cd);
   return q;
 }
@@ -1127,12 +1139,14 @@ function executeOneEnemyAction(idx){
   const e=combat.enemies[idx];
   if(!e||!e.alive) return;
   setActiveEnemy(idx);
+  if(takeHexedTurn(e)) return;
   if(e.status.stunned>0){
     e.status.stunned--;
     log(`${e.emoji} ${e.name} is stunned!`,'status');
     renderStatusTags();
     return;
   }
+  if(e._charged){ unleash(idx); return; }
   if(e.basicCD<=0){
     e.basicCD=1+enemyCooldownPenalty();
     const el = primaryElement(e.element||'');

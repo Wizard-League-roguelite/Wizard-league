@@ -141,6 +141,13 @@ func battleFxTick(ctx = null, W = null, H = null):
 			seen.deadAt = now
 		if JS.t(e.get("alive")):
 			_fxDrain(seen, max(0, (e.get("hp") / float(e.get("enemyMaxHP"))) * 100), "foe-trail-" + JS.s(i), now)
+	if JS.t(State.status.get("player").get("barrier")):
+		_fxBarrier(ctx, Sprites.playerSpritePos(W, H))
+	var _arr3 = JS.iter(foes)
+	for i in range(len(_arr3)):
+		var e = _arr3[i]
+		if (JS.t(e.get("alive")) and JS.t(e.get("status").get("barrier"))):
+			_fxBarrier(ctx, Sprites.enemySpritePos(i, foes, W, H))
 	ctx.save()
 	ctx.textAlign = "center"
 	ctx.lineJoin = "round"
@@ -162,6 +169,28 @@ func battleFxTick(ctx = null, W = null, H = null):
 		ctx.fillText(p.get("text"), x, y)
 	ctx.restore()
 	_fxPops = JS.arr(_fxPops).filter(func(p = null): return (now - p.get("at")) < 1100)
+
+# ── Barrier: a six-sided pane in front of the wizard ──────────────────────────
+func _fxBarrier(ctx = null, r = null):
+	var x = r.get("x") + (r.get("w") / 2.0)
+	var y = r.get("y") + (r.get("h") / 2.0)
+	var w = r.get("w") * 0.72
+	var h = r.get("h") * 0.62
+	ctx.save()
+	ctx.beginPath()
+	ctx.moveTo(x, y - h)
+	ctx.lineTo(x + w, y - (h / 2.0))
+	ctx.lineTo(x + w, y + (h / 2.0))
+	ctx.lineTo(x, y + h)
+	ctx.lineTo(x - w, y + (h / 2.0))
+	ctx.lineTo(x - w, y - (h / 2.0))
+	ctx.closePath()
+	ctx.fillStyle = "rgba(120,190,255,0.16)"
+	ctx.strokeStyle = "rgba(170,220,255,0.85)"
+	ctx.lineWidth = 3
+	ctx.fill()
+	ctx.stroke()
+	ctx.restore()
 
 # ── Target marker ─────────────────────────────────────────────────────────────
 func battleFxTarget(ctx = null, x = null, top = null):
@@ -210,9 +239,9 @@ func battleFxGround(ctx = null, W = null, H = null):
 	ctx.fillRect(0, JS.round(H * 0.5), W, H)
 	var pp = Sprites.playerSpritePos(W, H)
 	_fxPool(ctx, pp.get("x") + (pp.get("w") / 2.0), pp.get("y") + pp.get("h"), pp.get("w") * 1.05, "#ffd890")
-	var _arr3 = JS.iter(JS.or_(State.combat.get("enemies"), []))
-	for i in range(len(_arr3)):
-		var e = _arr3[i]
+	var _arr4 = JS.iter(JS.or_(State.combat.get("enemies"), []))
+	for i in range(len(_arr4)):
+		var e = _arr4[i]
 		if not JS.t(e.get("alive")):
 			continue
 		var ep = Sprites.enemySpritePos(i, State.combat.get("enemies"), W, H)

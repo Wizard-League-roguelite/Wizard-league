@@ -106,6 +106,7 @@ func loadBattle(enc = null):
 	State.combat._staffPart = JS.or_(enc.get("_staffPart"), null)
 	# the part this wizard carries
 	Staffs.staffBattleStart()
+	BattleChoices.resetBattleChoices()
 	State.combat.activeZoneElement = (null if JS.eq(State.battleNumber, 1) else ((JS.or_(Encounters.currentGymDef(), {})).get("element") if (Encounters.inGymZone() and not JS.t(enc.get("isGym"))) else null))
 	State.combat._echoReady = false
 	# will be set true in startRound

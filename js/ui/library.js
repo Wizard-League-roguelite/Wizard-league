@@ -584,6 +584,19 @@ function _libRenderMechanics(cont) {
   _guideEntry(cont, 'Block',
     'Flat damage reduction per hit — reusable, never depleted. Also applies to Burn and Frost damage. Currently granted by the Earth Hard Shell passive (10 flat reduction per hit).');
 
+  _guideSection(cont, 'Battle Choices', '⚖️');
+  _guideEntry(cont, '🕸️ Hex',
+    'Cast it on an enemy. If no <b>attack damage</b> reaches your HP that turn, the target loses its whole next turn. Hits that your Armor or a Barrier stops completely are fine, and so are Burn, Frost and zone effects. Cooldown ' + HEX_COOLDOWN + '.<br>'
+    + 'From the second zone on, enemies cast it on you. Get a hit past the caster\'s Armor that turn, or you lose your next turn.',
+    '#b48ad0');
+  _guideEntry(cont, '🔷 Barrier',
+    'Stops <b>one hit</b> completely, however big. It stays until something hits it, and you can hold one at a time. Spells with several hits break it with the first one. Cooldown ' + BARRIER_COOLDOWN + '.<br>'
+    + 'From the second zone on, enemies raise them too. Break one with a small hit before you use a big one.',
+    '#70b0e0');
+  _guideEntry(cont, '🌀 Wind-up',
+    'Some enemies give up an action to gather power. Deal the attack damage shown under the turn order that turn to break it. Otherwise the enemy unleashes <b>' + UNLEASH_MULT + '× its basic attack</b> next turn. A Hex or a Stun stops it, and a Barrier takes the whole blow.',
+    '#d08050');
+
   _guideSection(cont, 'Status Effects', '💥');
   _guideEntry(cont, '🔥 Burn',
     'Stacks accumulate on a target. Each turn, deals <b>stacks × damage-per-stack</b> to HP, bypassing armor.<br>'

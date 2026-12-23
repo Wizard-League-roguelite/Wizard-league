@@ -931,6 +931,7 @@ func _enemyPlanState(e = null):
 		"threat": (Constants.BASE_DMG + Helpers.attackPowerFor("player", "enemy")) * (Constants.BASE_ACTIONS_PER_TURN + (JS.or_(State.player.get("bonusActions"), 0))),
 		"playerHP": State.player.get("hp"),
 		"block": Helpers.effectiveArmor("player"),
+		"barrier": (not (not JS.t(p.get("barrier")))),
 		"burn": JS.or_(p.get("burnStacks"), 0),
 		"frost": JS.or_(p.get("frostStacks"), 0),
 		"frozen": (not (not JS.t(p.get("frozen")))),
@@ -1006,6 +1007,11 @@ func _enemyApplyMove(st = null, m = null):
 	var left = swings
 	while left > 0:
 		var part = min(1, left)
+		if JS.t(st.get("barrier")):
+			st.barrier = false
+			left -= 1
+			continue
+		# the first hit only breaks it
 		if m.get("base") > 0:
 			var dmg = max(0, ((m.get("base") + st.get("pow")) * st.get("dmgMult")) - max(0, st.get("def")))
 			if (JS.t(st.get("frozen")) and st.get("element") == "Ice"):

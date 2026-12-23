@@ -20,6 +20,10 @@ func _boot():
 func _tickPlayerCDs():
 	if State.combat.get("basicCD") > 0:
 		State.combat.basicCD -= 1
+	if JS.un(State.combat.get("hexCD")) > 0:
+		State.combat.hexCD -= 1
+	if JS.un(State.combat.get("barrierCD")) > 0:
+		State.combat.barrierCD -= 1
 	# Tick all books' spells so CDs advance regardless of which book is active
 	for book in JS.iter(JS.or_(State.player.get("spellbooks"), [])):
 		for s in JS.iter(book.get("spells")):
@@ -260,7 +264,7 @@ func startRound():
 	if State.status.get("player").get("stunned") > 0:
 		var delay = [null]
 		State.status.get("player").stunned -= 1
-		UI.log_(JS.s(State.playerEmoji) + " You are stunned — skip your turn!", "status")
+		UI.log_(JS.s(State.playerEmoji) + " You cannot act this turn!", "status")
 		UI.renderStatusTags()
 		UI.setPlayerTurnUI(false)
 		_tickPlayerCDs()
@@ -369,8 +373,12 @@ func startRound():
 	State.combat._echoReady = true
 	# reset echo for this turn
 	# Pre-build enemy queues now so intents are visible during player planning
+	BattleChoices.resetTurnChoices()
 	var _fn4 = func(e = null, i = null):
 		if not JS.t(e.get("alive")):
+			return []
+		if JS.t(BattleChoices.takeHexedTurn(e)):
+			e.intentQueue = []
 			return []
 		var actions = Helpers.actionsPerTurnFor("enemy") + (JS.or_(e.get("bonusActions"), 0))
 		var penalty = JS.or_(e.get("status").get("nextTurnActionPenalty"), 0)
@@ -621,6 +629,7 @@ func renderQueue():
 						_dragSrcQIdx[0] = null
 				handArea.ondrop = _fn16
 		UI.renderEnemyCards()
+		BattleChoices.renderBattleTip()
 		# Sync the arena end-turn panel (deck mode)
 		UI._renderArenaEndTurn(((not JS.t(State.combat.get("over"))) if JS.t(State.combat.get("playerTurn")) else State.combat.get("playerTurn")))
 		# Keep the hidden #end-turn-btn in sync (other code reads its state)
@@ -844,6 +853,7 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 			return
 		if JS.t(State.combat.get("over")):
 			return
+		BattleChoices.settleTurnChoices()
 		_tickPlayerCDs()
 		# round fully resolved — tick CDs now
 		if (not JS.t(JS.idx(State.combat.get("enemies"), State.combat.get("targetIdx"))) or not JS.t(JS.idx(State.combat.get("enemies"), State.combat.get("targetIdx")).get("alive"))):
@@ -998,6 +1008,13 @@ func buildEnemyQueueFor(idx = null, count = null):
 			q.append({"label": "Stand Still", "intentIdx": j, "fn": _fn30})
 			e.get("intentQueue").append({"label": "Stand Still", "hidden": false})
 		return q
+	# A wind-up or a Hex takes the last action, an unleash the first
+	var choice = BattleChoices.pickEnemyChoice(e, count)
+	if JS.t(choice):
+		count -= 1
+	if (JS.t(e.get("_charged")) and count > 0):
+		BattleChoices.queueUnleash(idx, q)
+		count -= 1
 	var cdPenalty = Helpers.enemyCooldownPenaltyFor(idx)
 	var cd = e.get("basicCD")
 	for j in range(ceili(count)):
@@ -1189,6 +1206,8 @@ func buildEnemyQueueFor(idx = null, count = null):
 				q.append({"label": abilLabel2, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry2, "fn": _fn37})
 			# else: no action available — slot consumed silently (no "Wait" shown)
 			cd -= 1
+	if JS.t(choice):
+		BattleChoices.queueEnemyChoice(idx, choice, q)
 	e.basicCD = max(0, cd)
 	return q
 
@@ -1199,10 +1218,15 @@ func executeOneEnemyAction(idx = null):
 	if (not JS.t(e) or not JS.t(e.get("alive"))):
 		return
 	State.setActiveEnemy(idx)
+	if JS.t(BattleChoices.takeHexedTurn(e)):
+		return
 	if e.get("status").get("stunned") > 0:
 		e.get("status").stunned -= 1
 		UI.log_(JS.s(e.get("emoji")) + " " + JS.s(e.get("name")) + " is stunned!", "status")
 		UI.renderStatusTags()
+		return
+	if JS.t(e.get("_charged")):
+		BattleChoices.unleash(idx)
 		return
 	if e.get("basicCD") <= 0:
 		e.basicCD = 1 + Helpers.enemyCooldownPenalty()

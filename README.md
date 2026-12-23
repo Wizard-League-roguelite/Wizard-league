@@ -19,6 +19,7 @@ Every run is different. Every death teaches you something new.
 - **8 Elements** — Fire, Water, Ice, Lightning, Earth, Nature, Plasma, and Air. Each plays completely differently with its own spell mechanics and status effects.
 - **Build your spellbook** — choose spells after each battle, swap out weak ones, and craft a combo that snowballs into something terrifying.
 - **Turn-based action queue** — plan your moves, manage cooldowns, and time your spells to chain devastating combos.
+- **Hex, Barrier and wind-ups** — stay unhurt to steal an enemy's turn, block one hit of any size, and break big attacks before they land.
 - **Passives** — pick up powerful passive abilities as you go.
 - **Build your staff** — fit red, blue and yellow parts into its five components. Win parts from League leaders and from wizards who carry staffs, and keep them between runs.
 - **New game plus** — plant your staff after the final boss and it grows into a tree that gives you new staffs, against tougher enemies.

@@ -787,6 +787,7 @@ function _enemyPlanState(e){
     threat: (BASE_DMG + attackPowerFor('player', 'enemy')) * (BASE_ACTIONS_PER_TURN + (player.bonusActions||0)),
     playerHP: player.hp,
     block: effectiveArmor('player'),
+    barrier: !!p.barrier,
     burn: p.burnStacks||0,
     frost: p.frostStacks||0,
     frozen: !!p.frozen,
@@ -832,6 +833,7 @@ function _enemyApplyMove(st, m){
   const swings = (m.base > 0 || m.effects.length > 0) ? Math.max(1, m.hits) * (1 + st.doubleChance) * st.hitChance : 0;
   for(let left = swings; left > 0; left--){
     const part = Math.min(1, left);
+    if(st.barrier){ st.barrier = false; continue; }   // the first hit only breaks it
     if(m.base > 0){
       let dmg = Math.max(0, (m.base + st.pow) * st.dmgMult - Math.max(0, st.def));
       if(st.frozen && st.element === 'Ice'){ dmg *= 1.5; st.frozen = false; st.frost = Math.max(0, st.frost - 10); }

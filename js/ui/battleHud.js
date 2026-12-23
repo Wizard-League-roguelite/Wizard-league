@@ -26,9 +26,19 @@ function turnCard(isPlayer, action, enemy, order, revealed) {
   card.innerHTML = `<div class="pc-order">${order}</div><div class="pc-emoji">${icon}</div><div class="pc-name">${name}</div>` +
     (dmg && Number(dmg[1]) > 0 ? `<div class="pc-dmg">${dmg[1]}</div>` : '') +
     (pri !== 0 ? `<div class="pc-priority">${pri > 0 ? '↑' : '↓'}${Math.abs(pri)}</div>` : '');
+  if (!isPlayer && intent && !hidden) card.onclick = () => showEnemyMoveInfo(enemy, intent, name, hint);
   card.title = isPlayer ? 'Tap to take this back. Drag to reorder.'
     : `${enemy ? enemy.name : 'Enemy'}: ${name}${hint ? '\n' + hint : ''}`;
   return card;
+}
+
+// Tapping an enemy's card opens the same panel as the ℹ button on a spell
+function showEnemyMoveInfo(enemy, intent, name, hint) {
+  showSpellInfo({
+    id: intent.id || 'power_strike', name: name, element: (enemy && enemy.element) || 'Neutral', isEnemyMove: true,
+    desc: `${enemy ? enemy.name : 'The enemy'} does this when you end your turn.${hint ? ' ' + hint : ''}`,
+    effectLines: intent.lines || [],
+  });
 }
 
 // While the turn plays out, the same row stays up and marks the action that is happening

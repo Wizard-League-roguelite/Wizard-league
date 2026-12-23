@@ -23,6 +23,8 @@
 .app .hud-btn .hud-word { display:none; }
 .app #combat-screen.deck-mode-active .combat-topbar { height:50px; }
 .app #combat-screen.deck-mode-active #played-card-row { top:calc(52px + env(safe-area-inset-top)); }
+.app #battle-tip { top:calc(138px + env(safe-area-inset-top)); }
+@media (max-height:519px) { .app #battle-tip { top:calc(116px + env(safe-area-inset-top)); } }
 
 /* A lobby tab uses the whole width; settings are under More there */
 .app body:has(#lobby-panel[style*="block"]) #app-gear { display:none; }

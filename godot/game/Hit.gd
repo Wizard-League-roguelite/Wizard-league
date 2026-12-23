@@ -183,6 +183,8 @@ func performHit(attackerSide = null, defenderSide = null, pkg = null):
 					State.status.get("enemy").momentumStacks = max(0, (JS.or_(State.status.get("enemy").get("momentumStacks"), 0)) - lost)
 					UI.renderStatusTags()
 				continue
+		if BattleChoices.barrierStops(defenderSide):
+			continue
 		# ── Base damage ──
 		var dmg = applyOutgoingDamageMods(attackerSide, defenderSide, pkg.get("baseDamage"), {"consumeLightningAmp": true, "_noAtk": (not (not JS.t(pkg.get("_noAtk")))), "apMult": pkg.get("apMult")})
 		# Hard Shell (Earth defender): flat damage reduction per hit
@@ -436,11 +438,15 @@ func applyDirectDamage(attackerSide = null, defenderSide = null, dmg = null, lab
 		var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
 		if (not JS.t(e) or not JS.t(e.get("alive"))):
 			return
+		if ((JS.eq(attackerSide, "player") and not (JS.t(opts) and JS.t(opts.get("noSurge")))) and BattleChoices.barrierStops("enemy")):
+			return
 		e.hp = max(0, e.get("hp") - dmg)
 		if JS.eq(attackerSide, "player"):
 			State._runDmgDealt += dmg
 		UI.log_(JS.s(label) + " deals " + JS.s(dmg) + " to " + JS.s(e.get("name")) + ". (" + JS.s(e.get("hp")) + "/" + JS.s(e.get("enemyMaxHP")) + ")", ("player" if JS.eq(attackerSide, "player") else "enemy"))
 		Sprites.triggerHitFlash("enemy", State.combat.get("activeEnemyIdx"))
+		if (JS.eq(attackerSide, "player") and not (JS.t(opts) and JS.t(opts.get("noSurge")))):
+			BattleChoices.noteAttackOnEnemy(e, dmg)
 		# Surge meter: direct player damage feeds the meter (effect/DOT damage skipped via opts.noSurge)
 		if (JS.eq(attackerSide, "player") and not (JS.t(opts) and JS.t(opts.get("noSurge")))):
 			Surge._addToSurgeMeter("enemy", dmg)
@@ -459,6 +465,10 @@ func applyDirectDamage(attackerSide = null, defenderSide = null, dmg = null, lab
 			State.combat.targetIdx = Helpers.firstAliveIdx()
 			State.setActiveEnemy(State.combat.get("targetIdx"))
 	else:
+		# Damage from the player's own spells comes through here too. It is not an attack.
+		var _isAttack = (((JS.eq(attackerSide, "enemy") and not (JS.t(opts) and JS.t(opts.get("noSurge")))) and not JS.includes(label, "Recoil")) and not JS.includes(label, "Sacrifice"))
+		if (_isAttack and BattleChoices.barrierStops("player")):
+			return
 		# ── Plasma: Stall immunity ──
 		if (JS.eq(State.playerElement, "Plasma") and JS.t(State.status.get("player").get("stallActive"))):
 			UI.log_("🫧 Stall! " + JS.s(label) + " blocked.", "status")
@@ -486,6 +496,8 @@ func applyDirectDamage(attackerSide = null, defenderSide = null, dmg = null, lab
 			State._runDmgTaken += dmg
 		UI.log_(JS.s(label) + " deals " + JS.s(dmg) + " to you. (" + JS.s(max(0, State.player.get("hp"))) + "/" + JS.s(Helpers.maxHPFor("player")) + ")", "enemy")
 		Sprites.triggerHitFlash("player")
+		if _isAttack:
+			BattleChoices.noteAttackOnPlayer(dmg)
 		if (State.player.get("hp") > 0 and not (JS.t(opts) and JS.t(opts.get("noSurge")))):
 			Surge._chargeLeaderSurge(dmg)
 		# ── Plasma: Charge gain on damage received ──
@@ -540,6 +552,8 @@ func applyMelt(attackerSide = null, targetSide = null, meltPoints = null, label 
 	if JS.hooks.has("applyMelt"):
 		return JS.run_hook("applyMelt", [attackerSide, targetSide, meltPoints, label])
 	if meltPoints <= 0:
+		return
+	if BattleChoices.barrierStops(targetSide):
 		return
 	label = JS.or_(label, "🔥 Melt")
 	# ── Temper: consume multiplier on next melt hit ──

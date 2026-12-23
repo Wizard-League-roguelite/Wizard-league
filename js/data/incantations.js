@@ -325,6 +325,10 @@ const SPELL_EFFECT_GLOSSARY = {
   protect:  { icon:'🌀', name:'Protection',  text:'' },
   actions:  { icon:'➕', name:'Actions',     text:'' },
   cooldown: { icon:'⏳', name:'Cooldown',    text:'' },
+  hex:      { icon:'🕸️', name:'Hex',        text:'Attack damage is damage from hits and spells that gets past Armor. Burn, Frost and zone effects do not count.' },
+  windup:   { icon:'🌀', name:'Wind-up',     text:'Only damage from hits and spells counts, after Armor. Hexing or stunning the enemy stops it too.' },
+  unleash:  { icon:'☄️', name:'Unleash',     text:'Armor and Defense reduce it like any other hit.' },
+  barrier:  { icon:'🔷', name:'Barrier',    text:'Stops one hit completely, with any Burn or Stun it carries. Each strike of a spell with several hits counts as one hit. It stays until something hits it. Burn and Frost already on you go through it.' },
   special:  { icon:'✦',  name:'Special',     text:'' },
 };
 

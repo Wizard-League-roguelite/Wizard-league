@@ -543,6 +543,7 @@ func resetStatusForBattle():
 		"stoneStacks": 0,
 		"stoneStanceThisTurn": false,
 		"firewallStacks": 0,
+		"barrier": false,
 		"phaseTurns": 0,
 		"lightningMult": 2.0,
 		"greasefirePending": false,
