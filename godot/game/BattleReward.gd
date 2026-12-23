@@ -246,7 +246,7 @@ func _addStaffLootCards(cards = null, loot = null):
 	var part = (JS.idx(Staffs.STAFF_PARTS, loot.get("won").id) if JS.t(loot.get("won")) else null)
 	var card = document.createElement("div")
 	card.className = "pbl-card pbl-card-reward pbl-card-staff"
-	card.innerHTML = "<div class=\"pbl-card-icon\">" + (StaffWorkshop._partPictureHTML(part.id, StaffArt.partHome(part.id), false) if JS.t(part) else "🪄") + "</div><div class=\"pbl-card-body\">\n    <div class=\"pbl-card-label\">" + JS.s((part.get("name") if JS.t(part) else "Staff Part")) + "</div>\n    <div class=\"pbl-card-sub\">" + ("It fell from their staff. Click to pick it up" if JS.t(part) else "Click to choose") + "</div></div><div class=\"pbl-card-arrow\">›</div>"
+	card.innerHTML = "<div class=\"pbl-card-icon\">" + (StaffWorkshop._partPictureHTML(part.id, StaffArt.partHome(part.id), false) if JS.t(part) else "🪄") + "</div><div class=\"pbl-card-body\">\n    <div class=\"pbl-card-label\">" + JS.s((part.get("name") if JS.t(part) else "Staff Part")) + "</div>\n    <div class=\"pbl-card-sub\">" + ("It fell from their staff. Tap to pick it up" if JS.t(part) else "Tap to choose") + "</div></div><div class=\"pbl-card-arrow\">›</div>"
 	var _fn16 = func():
 		if JS.t(part):
 			var _fn13 = func():
@@ -287,7 +287,7 @@ func showPostBattleLoot(isGym = null, isSpellBattle = null, isRival = null, gold
 	# Gold card (interactive — click to collect)
 	var goldCard = document.createElement("div")
 	goldCard.className = "pbl-card pbl-card-gold pbl-card-reward"
-	goldCard.innerHTML = "<div class=\"pbl-card-icon\">💰</div><div class=\"pbl-card-body\"><div class=\"pbl-card-label\">+" + JS.s(gold) + " Gold</div><div class=\"pbl-card-sub\">Click to collect</div></div><div class=\"pbl-card-arrow\">›</div>"
+	goldCard.innerHTML = "<div class=\"pbl-card-icon\">💰</div><div class=\"pbl-card-body\"><div class=\"pbl-card-label\">+" + JS.s(gold) + " Gold</div><div class=\"pbl-card-sub\">Tap to collect</div></div><div class=\"pbl-card-arrow\">›</div>"
 	var _fn18 = func():
 		var _fn17 = func():
 			_lootGoldClaimed = true
@@ -300,7 +300,7 @@ func showPostBattleLoot(isGym = null, isSpellBattle = null, isRival = null, gold
 		var cat = JS.idx(Items.ITEM_CATALOGUE, itemId)
 		var itemCard = document.createElement("div")
 		itemCard.className = "pbl-card pbl-card-item pbl-card-reward"
-		itemCard.innerHTML = "<div class=\"pbl-card-icon\">" + JS.s(cat.get("emoji")) + "</div><div class=\"pbl-card-body\"><div class=\"pbl-card-label\">" + JS.s(cat.get("name")) + "</div><div class=\"pbl-card-sub\">Click to collect</div></div><div class=\"pbl-card-arrow\">›</div>"
+		itemCard.innerHTML = "<div class=\"pbl-card-icon\">" + JS.s(cat.get("emoji")) + "</div><div class=\"pbl-card-body\"><div class=\"pbl-card-label\">" + JS.s(cat.get("name")) + "</div><div class=\"pbl-card-sub\">Tap to collect</div></div><div class=\"pbl-card-arrow\">›</div>"
 		var _fn20 = func():
 			var _fn19 = func():
 				_lootItemClaimed = true
@@ -316,7 +316,7 @@ func showPostBattleLoot(isGym = null, isSpellBattle = null, isRival = null, gold
 	var rewardCard = document.createElement("div")
 	rewardCard.className = "pbl-card pbl-card-reward"
 	rewardCard.id = "pbl-reward-card"
-	rewardCard.innerHTML = "<div class=\"pbl-card-icon\" style=\"color:" + JS.s(cfg.get("color")) + "\">" + JS.s(cfg.get("emoji")) + "</div><div class=\"pbl-card-body\"><div class=\"pbl-card-label\" style=\"color:" + JS.s(cfg.get("color")) + "\">" + JS.s(cfg.get("label")) + "</div><div class=\"pbl-card-sub\">Click to choose</div></div><div class=\"pbl-card-arrow\">›</div>"
+	rewardCard.innerHTML = "<div class=\"pbl-card-icon\" style=\"color:" + JS.s(cfg.get("color")) + "\">" + JS.s(cfg.get("emoji")) + "</div><div class=\"pbl-card-body\"><div class=\"pbl-card-label\" style=\"color:" + JS.s(cfg.get("color")) + "\">" + JS.s(cfg.get("label")) + "</div><div class=\"pbl-card-sub\">Tap to choose</div></div><div class=\"pbl-card-arrow\">›</div>"
 	var _fn21 = func():
 		rewardCard.style.opacity = "0.5"
 		rewardCard.style.cursor = "default"

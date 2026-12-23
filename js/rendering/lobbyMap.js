@@ -979,8 +979,8 @@ function _drawLobbyMap(ctx, W, H) {
   ctx.filter = 'none';
   ctx.restore(); // end shake transform
 
-  // ── DEV: refresh-background button (top-right corner) ────────────────────
-  {
+  // ── DEV: refresh-background button (top-right corner, not on phones) ─────
+  if (W >= 900) {
     const bw = Math.max(60, W * 0.09), bh = Math.max(18, H * 0.032);
     const bx = W - bw - 6, by = 6;
     const hov = _lobbyHoveredId === '__refreshBg__';
@@ -2636,7 +2636,7 @@ function _lobbyClick(e) {
   // Refresh-bg button
   const rbw = Math.max(60, W * 0.09), rbh = Math.max(18, H * 0.032);
   const rbx = W - rbw - 6, rby = 6;
-  if (mx >= rbx && mx <= rbx + rbw && my >= rby && my <= rby + rbh) {
+  if (r.width >= 900 && mx >= rbx && mx <= rbx + rbw && my >= rby && my <= rby + rbh) {
     _initLobbyBgZones(); return;
   }
 

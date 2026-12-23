@@ -1087,8 +1087,8 @@ func _drawLobbyMap(ctx = null, W = null, H = null):
 	ctx.filter = "none"
 	ctx.restore()
 	# end shake transform
-	# ── DEV: refresh-background button (top-right corner) ────────────────────
-	if true:
+	# ── DEV: refresh-background button (top-right corner, not on phones) ─────
+	if W >= 900:
 		var bw = max(60, W * 0.09)
 		var bh = max(18, H * 0.032)
 		var bx = (W - bw) - 6
@@ -2984,7 +2984,7 @@ func _lobbyClick(e = null):
 	var rbh = max(18, H * 0.032)
 	var rbx = (W - rbw) - 6
 	var rby = 6
-	if (((mx >= rbx and mx <= (rbx + rbw)) and my >= rby) and my <= (rby + rbh)):
+	if ((((r.width >= 900 and mx >= rbx) and mx <= (rbx + rbw)) and my >= rby) and my <= (rby + rbh)):
 		_initLobbyBgZones()
 		return
 	hit[0] = null
