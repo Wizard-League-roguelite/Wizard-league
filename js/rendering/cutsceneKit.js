@@ -243,16 +243,16 @@ const CS_HOST_HEAD = [
 ];
 const CS_DARK_COL = { h: '#d9d4e4', e: '#1d1626', c: '#f0c870', k: '#33295c', d: '#1d1738', x: '#040208', r: '#c2923e', m: '#4c3f80', s: '#d8b498' };
 
-function _csRows(id, el) {
+function _csRows(id, el, bare) {
   if (id === 'dark' || id === 'host') return (id === 'dark' ? CS_DARK_HALF : CS_HOST_HEAD.concat(CS_DARK_HALF.slice(17))).map(r => r + r.split('').reverse().join(''));
-  if (id === 'hero') return getPlayerCharSprite();
+  if (id === 'hero') return bare ? _plainCharSprite(playerCharId) : getPlayerCharSprite();
   if (id === 'young') return SPRITE_CHAR_MAGE;
   return getEnemySprite({ element: el });
 }
 function _csFigArt(id, el, look, step, bare) {
   const key = `${id}|${el}|${look.id}|${step}|${bare ? 1 : 0}`;
   if (_csFigs[key]) return _csFigs[key];
-  const rows = _csRows(id, el), pal = getElemPal(el);
+  const rows = _csRows(id, el, bare), pal = getElemPal(el);
   const robe = id === 'dark' || id === 'host'; // drawn in the Game Master's own colours
   const cols = robe ? 26 : 24, cell = 8, n = rows.length;
   // Faces have see-through gaps in the battle sprites. Close them so scene light does not shine
@@ -270,7 +270,7 @@ function _csFigArt(id, el, look, step, bare) {
     if (r < 0 || r >= n || c < 0 || c >= cols) return '.';
     if (step && r === n - 1 && (step === 1 ? c < 10 : c >= 10)) return '.';
     const ch = face[r][c] || '.';
-    return bare && 'fABCDEG'.indexOf(ch) >= 0 ? '.' : ch;
+    return bare && STAFF_CHARS.indexOf(ch) >= 0 ? '.' : ch;
   };
   const cv = document.createElement('canvas');
   cv.width = cols * cell; cv.height = n * cell;

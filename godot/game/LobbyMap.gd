@@ -2200,86 +2200,97 @@ func _drawBuildingArchive(ctx = null, bx = null, by = null, bs = null, hov = nul
 		ctx.lineWidth = 1.5
 		ctx.strokeRect(JS.round(bx - (bw / 2.0)), JS.round(by - bh), JS.round(bw), JS.round(bh))
 
-# ── Staff workshop — stone hall with a staff above the door ────────────────────────────────────
+# ── Staff workshop — a wood carver's hut, open at the front, with staffs leaning outside ───────
 func _drawBuildingVault(ctx = null, bx = null, by = null, bs = null, hov = null, t = null):
-	var bw = bs * 1.8
-	var bh = bs * 1.1
-	# Battered walls (slightly wider at base)
-	ctx.fillStyle = ("#1a1a1c" if JS.t(hov) else "#141416")
-	ctx.beginPath()
-	ctx.moveTo((bx - (bw / 2.0)) - (bs * 0.1), by)
-	ctx.lineTo(bx - (bw / 2.0), by - bh)
-	ctx.lineTo(bx + (bw / 2.0), by - bh)
-	ctx.lineTo((bx + (bw / 2.0)) + (bs * 0.1), by)
-	ctx.closePath()
-	ctx.fill()
-	_drawStoneBlocks(ctx, (bx - (bw / 2.0)) - (bs * 0.1), by - bh, bw + (bs * 0.2), bh, max(4, bs * 0.22), 13)
-	# Flat crenellated top (merlons)
-	var btX = (bx - (bw / 2.0)) - (bs * 0.1)
-	var btW = bw + (bs * 0.2)
-	var mW = max(4, bs * 0.18)
-	var mH = max(3, bs * 0.18)
-	var mGap = max(3, bs * 0.14)
-	var mx2 = btX
-	while (mx2 + mW) <= (btX + btW):
-		ctx.fillStyle = ("#1a1a1c" if JS.t(hov) else "#141416")
-		ctx.fillRect(JS.round(mx2), JS.round((by - bh) - mH), JS.round(mW), JS.round(mH))
-		_drawStoneBlocks(ctx, mx2, (by - bh) - mH, mW, mH, max(3, bs * 0.18), 13 + JS.round(mx2))
-		mx2 += mW + mGap
-	# Heavy banded door
-	var dw = bs * 0.58
-	var dh = bh * 0.68
-	ctx.fillStyle = "#1e1006"
-	# old dark wood
-	ctx.fillRect(JS.round(bx - (dw / 2.0)), JS.round(by - dh), JS.round(dw), JS.round(dh))
-	# Iron bands
+	var _fn36 = func(x = null, y = null, w = null, h = null, c = null):
+		ctx.fillStyle = c
+		ctx.fillRect(JS.round(bx + (x * bs)), JS.round(by + (y * bs)), max(1, JS.round(w * bs)), max(1, JS.round(h * bs)))
+	var box = _fn36
+	# Smoke from the chimney
 	for i in range(4):
-		ctx.fillStyle = "#252525"
-		ctx.fillRect(JS.round(bx - (dw / 2.0)), JS.round((by - dh) + ((i * dh) / 4.0)), JS.round(dw), JS.round(max(2, bs * 0.05)))
-	# Rivets on bands
-	ctx.fillStyle = "#353535"
-	for i in range(4):
-		for j in range(2):
-			ctx.beginPath()
-			ctx.arc(JS.round(((bx - (dw / 2.0)) + (bs * 0.09)) + (j * (dw - (bs * 0.18)))), JS.round(((by - dh) + ((i * dh) / 4.0)) + max(1, bs * 0.025)), max(1, bs * 0.04), 0, PI * 2)
-			ctx.fill()
-	# Door frame
-	ctx.strokeStyle = "#3a2010"
-	ctx.lineWidth = 1
-	ctx.strokeRect(JS.round(bx - (dw / 2.0)), JS.round(by - dh), JS.round(dw), JS.round(dh))
-	# Keyhole
-	ctx.fillStyle = "#0c0a08"
-	ctx.beginPath()
-	ctx.arc(JS.round(bx), JS.round(by - (dh * 0.38)), max(2, bs * 0.05), 0, PI * 2)
-	ctx.fill()
-	ctx.fillRect(JS.round(bx - (bs * 0.03)), JS.round(by - (dh * 0.38)), JS.round(bs * 0.06), JS.round(bs * 0.1))
-	# A staff mounted above the door
-	var sw = max(2, bs * 0.07)
-	var sh = bs * 1.0
-	var st = (by - bh) - (bs * 0.62)
-	ctx.fillStyle = "#7a5a34"
-	ctx.fillRect(JS.round(bx - (sw / 2.0)), JS.round(st), JS.round(sw), JS.round(sh))
-	var orbGlow = 0.25 + (0.12 * sin(t * 0.05))
-	ctx.fillStyle = "rgba(90,154,232," + JS.s(orbGlow) + ")"
-	ctx.beginPath()
-	ctx.arc(bx, st, bs * 0.26, 0, PI * 2)
-	ctx.fill()
-	ctx.fillStyle = "#7ab4f4"
-	ctx.beginPath()
-	ctx.arc(bx, st, max(2, bs * 0.11), 0, PI * 2)
-	ctx.fill()
-	ctx.fillStyle = "#e0605a"
-	ctx.fillRect(JS.round(bx - sw), JS.round(st + (bs * 0.18)), JS.round(sw * 2), JS.round(max(2, bs * 0.07)))
-	ctx.fillStyle = "#e8c050"
-	ctx.fillRect(JS.round(bx - sw), JS.round(st + (bs * 0.42)), JS.round(sw * 2), JS.round(max(2, bs * 0.07)))
+		var k = JS.mod((t * 0.004) + (i / 4.0), 1)
+		ctx.fillStyle = "rgba(150,140,150," + JS.s(0.16 * (1 - k)) + ")"
+		ctx.beginPath()
+		ctx.arc(bx + (bs * (0.52 + (sin((k * 5) + i) * 0.08))), by - (bs * (1.66 + (k * 0.7))), bs * (0.06 + (k * 0.12)), 0, PI * 2)
+		ctx.fill()
+	box.call(0.42, -1.6, 0.2, 0.5, "#1e1d1e")
+	box.call(0.39, -1.64, 0.26, 0.07, "#262426")
+	# Plank walls on a stone footing
+	for i in range(12):
+		box.call((-0.9) + (i * 0.15), -0.95, 0.15, 0.95, JS.idx(["#271a0e", "#23160c", "#2c1d10", "#1f140a"], JS.mod(i * 7, 4)))
+	for i in range(1, 12):
+		box.call((-0.9) + (i * 0.15), -0.95, 0.02, 0.85, "#140c06")
+	for i in range(9):
+		box.call((-0.94) + (i * 0.21), (-0.12) + ((JS.mod(i, 2)) * 0.02), 0.19, 0.13, ("#292729" if JS.t(JS.mod(i, 2)) else "#211f21"))
+	# The open front, lit from inside, with a bench and a staff being carved
+	var lit = 0.85 + (0.15 * sin(t * 0.07))
+	box.call(-0.42, -0.82, 0.84, 0.82, "#120a05")
+	var glow = ctx.createRadialGradient(bx, by - (bs * 0.5), 0, bx, by - (bs * 0.4), bs * 0.62)
+	glow.addColorStop(0, "rgba(255,186,90," + JS.s(0.75 * lit) + ")")
+	glow.addColorStop(1, "rgba(160,80,24,0.12)")
+	ctx.fillStyle = glow
+	ctx.fillRect(JS.round(bx - (bs * 0.42)), JS.round(by - (bs * 0.82)), JS.round(bs * 0.84), JS.round(bs * 0.82))
+	box.call(-0.32, -0.3, 0.64, 0.07, "#321f0f")
+	box.call(-0.28, -0.24, 0.06, 0.24, "#26170a")
+	box.call(0.22, -0.24, 0.06, 0.24, "#26170a")
+	box.call(-0.26, -0.36, 0.44, 0.05, "#5e3f21")
+	box.call(0.16, -0.4, 0.09, 0.1, "#4b839e")
+	box.call(-0.02, -0.82, 0.02, 0.12, "#120a05")
+	box.call(-0.05, -0.71, 0.08, 0.1, "#ffd890")
+	# Corner posts and beam, cut from whole logs
+	for x in JS.iter([-0.94, -0.5, 0.42, 0.86]):
+		box.call(x, -0.98, 0.09, 0.98, "#3a2714")
+		box.call(x, -0.98, 0.03, 0.98, "#4b341d")
+	box.call(-1.0, -1.02, 2.0, 0.09, "#3a2714")
+	box.call(-1.0, -1.02, 2.0, 0.03, "#4b341d")
+	# Shingle roof, sagging a little, with moss on it
+	for r in range(5):
+		var half = 1.12 - (r * 0.17)
+		var y = (-1.06) - (r * 0.115)
+		var n = JS.round((half * 2) / 0.16)
+		for i in range(ceili(n)):
+			var u = (((i + 0.5) / float(n)) * 2) - 1
+			var sag = (1 - (u * u)) * 0.035
+			var pick = JS.mod((i * 5) + (r * 3), 7)
+			box.call((-half) + (((i * half) * 2) / float(n)), y + sag, (half * 2) / float(n), 0.13, ("#29321a" if pick == 2 else JS.idx(["#322116", "#2a1b11", "#392715"], JS.mod(pick, 3))))
+			box.call((-half) + (((i * half) * 2) / float(n)), (y + sag) + 0.11, (half * 2) / float(n), 0.03, "#160e08")
+	# Staffs leaning by the door, and a stack of wood waiting to be carved
+	for s in JS.iter([
+		[-0.86, -0.72, "#533821", "#984c41"],
+		[-0.74, -0.64, "#482e1a", "#9e8336"],
+		[-0.63, -0.76, "#574129", "#4872a3"],
+	]):
+		ctx.strokeStyle = JS.idx(s, 2)
+		ctx.lineWidth = max(1.5, bs * 0.05)
+		ctx.beginPath()
+		ctx.moveTo(bx + (JS.un(JS.idx(s, 0)) * bs), by + (bs * 0.02))
+		ctx.lineTo(bx + ((JS.un(JS.idx(s, 0)) + 0.07) * bs), by + (JS.un(JS.idx(s, 1)) * bs))
+		ctx.stroke()
+		ctx.fillStyle = JS.idx(s, 3)
+		ctx.beginPath()
+		ctx.arc(bx + ((JS.un(JS.idx(s, 0)) + 0.075) * bs), by + ((JS.un(JS.idx(s, 1)) - 0.05) * bs), max(1.5, bs * 0.055), 0, PI * 2)
+		ctx.fill()
+	for l in JS.iter([[0.6, -0.07], [0.74, -0.07], [0.88, -0.07], [0.67, -0.19], [0.81, -0.19], [0.74, -0.31]]):
+		ctx.fillStyle = "#352312"
+		ctx.beginPath()
+		ctx.arc(bx + (JS.un(JS.idx(l, 0)) * bs), by + (JS.un(JS.idx(l, 1)) * bs), bs * 0.075, 0, PI * 2)
+		ctx.fill()
+		ctx.fillStyle = "#725432"
+		ctx.beginPath()
+		ctx.arc(bx + (JS.un(JS.idx(l, 0)) * bs), by + (JS.un(JS.idx(l, 1)) * bs), bs * 0.05, 0, PI * 2)
+		ctx.fill()
 	if JS.t(hov):
 		ctx.strokeStyle = "#c8a060"
 		ctx.lineWidth = 1.5
 		ctx.beginPath()
-		ctx.moveTo((bx - (bw / 2.0)) - (bs * 0.1), by)
-		ctx.lineTo(bx - (bw / 2.0), by - bh)
-		ctx.lineTo(bx + (bw / 2.0), by - bh)
-		ctx.lineTo((bx + (bw / 2.0)) + (bs * 0.1), by)
+		ctx.moveTo(bx - bs, by)
+		ctx.lineTo(bx - bs, by - (bs * 0.98))
+		ctx.lineTo(bx - (bs * 1.14), by - (bs * 0.98))
+		ctx.lineTo(bx - (bs * 0.44), by - (bs * 1.56))
+		ctx.lineTo(bx + (bs * 0.44), by - (bs * 1.56))
+		ctx.lineTo(bx + (bs * 1.14), by - (bs * 0.98))
+		ctx.lineTo(bx + bs, by - (bs * 0.98))
+		ctx.lineTo(bx + bs, by)
 		ctx.stroke()
 
 # ── Library — tall narrow spellbook shop ──────────────────────────────────
@@ -2441,11 +2452,11 @@ func _drawBuildingTalentTree(ctx = null, bx = null, by = null, bs = null, hov = 
 		[bx - (bs * 0.44), canopyY + (bs * 0.15)],
 		[bx + (bs * 0.46), canopyY + (bs * 0.18)],
 	]
-	var _arr37 = JS.iter(orbPos)
-	for i in range(len(_arr37)):
-		var _e36 = _arr37[i]
-		var ox = JS.idx(_e36, 0)
-		var oy = JS.idx(_e36, 1)
+	var _arr38 = JS.iter(orbPos)
+	for i in range(len(_arr38)):
+		var _e37 = _arr38[i]
+		var ox = JS.idx(_e37, 0)
+		var oy = JS.idx(_e37, 1)
 		var pulse = 0.55 + (0.45 * sin((t * 0.038) + (i * 1.13)))
 		var orbR = max(2, bs * 0.065)
 		var og = ctx.createRadialGradient(ox, oy, 0, ox, oy, orbR * 2.8)
@@ -2962,11 +2973,11 @@ func _lobbyHover(e = null):
 func _nearestPathNode(x = null, y = null):
 	var best = "plaza"
 	var bestDist = INF
-	for _e38 in JS.iter(JS.entries(_PNODES)):
-		var id = JS.idx(_e38, 0)
-		var _d39 = JS.idx(_e38, 1)
-		var nx = JS.idx(_d39, 0)
-		var ny = JS.idx(_d39, 1)
+	for _e39 in JS.iter(JS.entries(_PNODES)):
+		var id = JS.idx(_e39, 0)
+		var _d40 = JS.idx(_e39, 1)
+		var nx = JS.idx(_d40, 0)
+		var ny = JS.idx(_d40, 1)
 		var d = (pow(x - nx, 2)) + (pow(y - ny, 2))
 		if d < bestDist:
 			bestDist = d
@@ -2979,9 +2990,9 @@ func _bfsLobbyPath(from = null, to = null):
 	var visited = JSSet.new([from])
 	var queue = [[from, [from]]]
 	while len(queue) > 0:
-		var _d40 = queue.pop_front()
-		var node = JS.idx(_d40, 0)
-		var path = JS.idx(_d40, 1)
+		var _d41 = queue.pop_front()
+		var node = JS.idx(_d41, 0)
+		var path = JS.idx(_d41, 1)
 		for nb in JS.iter(JS.or_(JS.idx(_PEDGES, node), [])):
 			if not visited.has(nb):
 				visited.add(nb)
@@ -2995,12 +3006,12 @@ func _buildLobbyRoute(destId = null, destX = null, destY = null):
 	var destNode = ("bridge" if JS.eq(destId, "castle") else destId)
 	var startNode = _nearestPathNode(_lobbyPlayerX, _lobbyPlayerY)
 	var nodePath = _bfsLobbyPath(startNode, destNode)
-	var _fn42 = func(id = null, i = null, arr = null):
-		var _d41 = JS.idx(_PNODES, id)
-		var nx = JS.idx(_d41, 0)
-		var ny = JS.idx(_d41, 1)
+	var _fn43 = func(id = null, i = null, arr = null):
+		var _d42 = JS.idx(_PNODES, id)
+		var nx = JS.idx(_d42, 0)
+		var ny = JS.idx(_d42, 1)
 		return ({"x": nx, "y": ny, "finalDest": destId} if i == (len(arr) - 1) else {"x": nx, "y": ny})
-	return JS.map(JS.slice(nodePath, 1), _fn42)
+	return JS.map(JS.slice(nodePath, 1), _fn43)
 
 func _lobbyClick(e = null):
 	var hit = [null]

@@ -25,42 +25,41 @@ const STAFF_PART_MAX = 3;
 
 // vals: the number for levels 1, 2 and 3.   stat: added to that player field while fitted.
 // once: given the first time the part is fitted in a run (gold, rerolls, lives).
-// tint and look: how the part appears on the wizard's staff. look is a 3x3 stamp centred on the
-// staff: '#' the part's tint, '+' a highlight, '.' nothing.
+// tint: the part's color on the staff. Its shape in the workshop is in js/ui/staffArt.js.
 const STAFF_PARTS = {
   iron_will: { id:'iron_will', name:'Iron Will', color:'red', stat:'attackPower', vals:[3,5,8],
-    tint:'#d8d4e0', look:['.+.','###','.#.'], text:'+{v} Attack Power' },
+    tint:'#d8d4e0', text:'+{v} Attack Power' },
   focus_lens: { id:'focus_lens', name:'Focus Lens', color:'red', stat:'effectPower', vals:[3,5,8],
-    tint:'#d060ff', look:['###','#+#','###'], text:'+{v} Effect Power' },
+    tint:'#d060ff', text:'+{v} Effect Power' },
   storm_core: { id:'storm_core', name:'Storm Core', color:'red', stat:'basicDmgFlat', vals:[2,4,6],
-    tint:'#ffe040', look:['.##','.+.','##.'], text:'+{v} damage on your basic attack' },
+    tint:'#ffe040', text:'+{v} damage on your basic attack' },
   battle_rhythm: { id:'battle_rhythm', name:'Battle Rhythm', color:'red', vals:[5,4,3],
-    tint:'#ff8a30', look:['#.#','.+.','#.#'], text:'+1 action every {v} turns' },
+    tint:'#ff8a30', text:'+1 action every {v} turns' },
   quick_hands: { id:'quick_hands', name:'Quick Hands', color:'red', vals:[5,15,0],
-    tint:'#ff5a5a', look:['#..','#+.','#..'], text:'+1 action on turn one of your first {v} battles',
+    tint:'#ff5a5a', text:'+1 action on turn one of your first {v} battles',
     textMax:'+1 action on turn one of every battle' },
 
   hardy_soul: { id:'hardy_soul', name:'Hardy Soul', color:'blue', stat:'baseMaxHPBonus', vals:[12,20,35],
-    tint:'#ff7090', look:['#.#','#+#','.#.'], text:'+{v} max HP' },
+    tint:'#ff7090', text:'+{v} max HP' },
   iron_skin: { id:'iron_skin', name:'Iron Skin', color:'blue', stat:'defense', vals:[2,4,6],
-    tint:'#8494a8', look:['###','###','.+.'], text:'+{v} Defense' },
+    tint:'#8494a8', text:'+{v} Defense' },
   ember_heart: { id:'ember_heart', name:'Ember Heart', color:'blue', stat:'_healBonus', vals:[0.05,0.10,0.20], percent:true,
-    tint:'#ff7a40', look:['.#.','#+#','.#.'], text:'+{v}% healing' },
+    tint:'#ff7a40', text:'+{v}% healing' },
   survivors_grit: { id:'survivors_grit', name:"Survivor's Grit", color:'blue', once:'revives', vals:[1,1,1], heals:[0,25,50],
-    tint:'#60d890', look:['#.#','.#.','#+#'], text:'+1 life', textHeal:'+1 life, and heal {h} HP more on revive' },
+    tint:'#60d890', text:'+1 life', textHeal:'+1 life, and heal {h} HP more on revive' },
   bulwark: { id:'bulwark', name:'Bulwark', color:'blue', stat:'_blockStart', vals:[5,10,15],
-    tint:'#4a80e8', look:['###','#+#','.#.'], text:'Start each battle with {v} Block' },
+    tint:'#4a80e8', text:'Start each battle with {v} Block' },
 
   gold_hoard: { id:'gold_hoard', name:'Gold Hoard', color:'yellow', once:'gold', vals:[30,50,80],
-    tint:'#ffc830', look:['.#.','##+','###'], text:'Start the run with {v} gold' },
+    tint:'#ffc830', text:'Start the run with {v} gold' },
   warlords_banner: { id:'warlords_banner', name:"Warlord's Banner", color:'yellow', vals:[3,5,8],
-    tint:'#e04848', look:['.##','.##','.+.'], text:'+{v} gold for each battle you win' },
+    tint:'#e04848', text:'+{v} gold for each battle you win' },
   loaded_dice: { id:'loaded_dice', name:'Loaded Dice', color:'yellow', once:'_rerolls', vals:[1,2,3],
-    tint:'#f0ece0', look:['##.','#+.','...'], text:'Start the run with {v} rerolls', textOne:'Start the run with 1 reroll' },
+    tint:'#f0ece0', text:'Start the run with {v} rerolls', textOne:'Start the run with 1 reroll' },
   scavenger: { id:'scavenger', name:'Scavenger', color:'yellow', vals:[0.05,0.10,0.15], percent:true,
-    tint:'#a87840', look:['...','#+#','###'], text:'+{v}% chance of an item drop' },
+    tint:'#a87840', text:'+{v}% chance of an item drop' },
   keen_eye: { id:'keen_eye', name:'Keen Eye', color:'yellow', vals:[0.04,0.08,0.12], percent:true,
-    tint:'#50e0c8', look:['...','#+#','.#.'], text:'+{v}% chance that a new spell is Kindled' },
+    tint:'#50e0c8', text:'+{v}% chance that a new spell is Kindled' },
 };
 const STAFF_PART_IDS = Object.keys(STAFF_PARTS);
 
@@ -424,27 +423,49 @@ function placeStaffCarrier(nodes) {
 }
 
 // ── How the staff looks on the wizard ─────────────────────────────────────────
-// The staff in the player sprites is a column of 'f'. Each fitted part is stamped over it, using
-// one letter per component (A to E) so every component can have its own tint, and G for highlights.
-const STAFF_TINT_CHARS = ['A', 'B', 'C', 'D', 'E'];
-const STAFF_SPOTS = [[1, 2], [4, 2], [9, 2], [13, 2], [17, 2]];        // [row, column]
-const STAFF_SPOTS_ROGUE = [[1, 8], [4, 8], [7, 8], [17, 20], [27, 21]];
+// The staff in the player sprites is a line of 'f'. Each fitted part is stamped over it, using two
+// letters per component so that every component has its own color and a shaded side, G for
+// highlights and F for the grain of the wood.
+const STAFF_TINT_CHARS = ['A', 'B', 'C', 'D', 'E'];   // a component's color
+const STAFF_SHADE_CHARS = ['V', 'W', 'X', 'Y', 'Z'];  // the same in shadow
+const STAFF_CHARS = 'fgFGABCDEVWXYZ';                 // every letter that can be part of the staff
+// Where each component goes: [row, column, letters]
+const STAFF_STAMPS = [
+  [[0, 0, 'A...V'], [1, 0, 'A...V'], [2, 0, 'AA.VV'], [3, 1, 'AAV']],
+  [[0, 2, 'B'], [1, 1, 'BGW'], [2, 2, 'W']],
+  [[8, 2, 'C'], [9, 2, 'X'], [10, 2, 'C'], [11, 2, 'X'], [12, 2, 'C']],
+  [[15, 1, 'DGY'], [16, 2, 'Y']],
+  [[27, 2, 'E'], [28, 2, 'E'], [29, 2, 'Z']],
+];
+// The Hexblade's staff is slung across the back: its top is left of the hat and its foot far right
+const STAFF_STAMPS_ROGUE = [
+  [[0, 6, 'A...V'], [1, 6, 'A...V'], [2, 6, 'AA.VV'], [3, 7, 'AAV']],
+  [[0, 8, 'B'], [1, 7, 'BGW'], [2, 8, 'W']],
+  [[15, 20, 'C'], [16, 20, 'X'], [17, 20, 'C'], [18, 20, 'X']],
+  [[21, 21, 'GY'], [22, 21, 'D']],
+  [[27, 22, 'E'], [28, 21, 'EZ'], [29, 21, 'Z']],
+];
 let _staffSpriteCache = {};
 
 function staffSprite(rows, rogue) {
-  const slots = currentStaff().slots;
-  const key = (rogue ? 'r' : '') + rows.length + rows[0] + slots.join(',');
+  const slots = currentStaff().slots, on = slots.map((id, i) => !!id && isComponentOpen(i));
+  const key = (rogue ? 'r' : '') + rows[12] + rows[20] + on.join(',');
   if (_staffSpriteCache[key]) return _staffSpriteCache[key];
   const out = rows.map(r => r.split(''));
-  slots.forEach((id, i) => {
-    if (!id || !isComponentOpen(i)) return;
-    const spot = (rogue ? STAFF_SPOTS_ROGUE : STAFF_SPOTS)[i];
-    STAFF_PARTS[id].look.forEach((line, r) => {
-      for (let c = 0; c < 3; c++) {
-        const y = spot[0] - 1 + r, x = spot[1] - 1 + c, ch = line[c];
-        if (ch === '.' || '.fg'.indexOf(out[y][x]) < 0) continue;
-        out[y][x] = ch === '+' ? 'G' : STAFF_TINT_CHARS[i];
-      }
+  const col = rogue ? 8 : 2;
+  if (!rogue) {
+    // The staff stands on the ground in front of the robe, with a hand around it
+    for (let y = 0; y < out.length; y++) out[y][col] = 'f';
+    out[19][col] = 's'; out[19][col + 1] = 's'; out[20][col] = 's';
+  }
+  // The top of the pole ends in a fork
+  for (let y = 0; y < 3; y++) if (out[y][col] !== 'g') out[y][col] = '.';
+  out[2][col - 1] = 'f'; out[2][col + 1] = 'F'; out[3][col] = 'f';
+  out.forEach((r, y) => r.forEach((ch, x) => { if (ch === 'f' && y % 5 === 2 && y > 3) r[x] = 'F'; })); // grain
+  (rogue ? STAFF_STAMPS_ROGUE : STAFF_STAMPS).forEach((stamp, i) => {
+    if (!on[i]) return;
+    stamp.forEach(line => {
+      for (let c = 0; c < line[2].length; c++) if (line[2][c] !== '.') out[line[0]][line[1] + c] = line[2][c];
     });
   });
   const done = out.map(r => r.join(''));
@@ -452,16 +473,17 @@ function staffSprite(rows, rogue) {
   return done;
 }
 
-// The color of one of the letters above
-function staffTint(ch) {
+// The color of one of the letters above. wood: the color of the pole
+function staffTint(ch, wood) {
   if (ch === 'G') return '#fff4d0';
-  const id = currentStaff().slots[STAFF_TINT_CHARS.indexOf(ch)];
-  return id ? STAFF_PARTS[id].tint : null;
+  if (ch === 'F') return saShade(wood, -0.35);
+  const dark = STAFF_SHADE_CHARS.indexOf(ch);
+  const id = currentStaff().slots[dark >= 0 ? dark : STAFF_TINT_CHARS.indexOf(ch)];
+  return id ? saShade(STAFF_PARTS[id].tint, dark >= 0 ? -0.45 : -0.08) : null;
 }
 
 // Adds those letters to a wizard's color map
 function withStaffTints(map) {
-  STAFF_TINT_CHARS.forEach(ch => { map[ch] = staffTint(ch); });
-  map.G = staffTint('G');
+  STAFF_TINT_CHARS.concat(STAFF_SHADE_CHARS, ['F', 'G']).forEach(ch => { map[ch] = staffTint(ch, map.f); });
   return map;
 }

@@ -32,7 +32,8 @@ function charToColor(c, pal) {
     case 'w': return BEARD_C;   // white beard
     case 'f': return STAFF_C;   // wooden staff
     case 'g': return pal[3];    // staff glow — matches element highlight
-    case 'A': case 'B': case 'C': case 'D': case 'E': case 'G': return staffTint(c); // staff parts
+    case 'A': case 'B': case 'C': case 'D': case 'E': case 'F': case 'G':
+    case 'V': case 'W': case 'X': case 'Y': case 'Z': return staffTint(c, STAFF_C); // staff parts
     default:  return null;
   }
 }
@@ -531,13 +532,17 @@ function drawBattleBG(ctx, W, H) {
 }
 
 // ═══ CHARACTER SPRITE SELECTOR ════════════════════════════════════════════════
+// The wizard as drawn, before the staff's parts are added
+function _plainCharSprite(id) {
+  if (id === 'battlemage' || id === 'warrior') return SPRITE_CHAR_WARRIOR;
+  if (id === 'hexblade'   || id === 'rogue')   return SPRITE_CHAR_ROGUE;
+  return SPRITE_CHAR_MAGE;
+}
+
 function getPlayerCharSprite(charId) {
   const id = charId !== undefined ? charId
            : (typeof playerCharId !== 'undefined' ? playerCharId : 'arcanist');
-  // The staff's parts are stamped onto the sprite
-  if (id === 'battlemage' || id === 'warrior') return staffSprite(SPRITE_CHAR_WARRIOR, false);
-  if (id === 'hexblade'   || id === 'rogue')   return staffSprite(SPRITE_CHAR_ROGUE, true);
-  return staffSprite(SPRITE_CHAR_MAGE, false);
+  return staffSprite(_plainCharSprite(id), id === 'hexblade' || id === 'rogue');
 }
 
 // ═══ POSITIONS ════════════════════════════════════════════════════════════════
@@ -594,21 +599,25 @@ function summonSpritePos(idx, W, H) {
 }
 
 // The staff held by a wizard who carries a part you can win
-function _drawCarriedStaff(ctx, x, y, h, partId, t) {
-  const part = STAFF_PARTS[partId], s = E_SCALE, top = y + s * 4;
-  const cx = x + s;
+function _drawCarriedStaff(ctx, x, y, rows, partId, t) {
+  const part = STAFF_PARTS[partId], s = E_SCALE, h = rows.length * s;
+  // In place of the staff they already hold, if they have one
+  const own = rows[3].indexOf('f'), top = own >= 0 ? y : y + s * 4;
+  const cx = x + (own >= 0 ? own : 1) * s;
   ctx.fillStyle = STAFF_C;
-  ctx.fillRect(cx, top, s, h - s * 4);
+  ctx.fillRect(cx, top + s, s, y + h - top - s);
   ctx.save();
   ctx.globalAlpha = 0.28 + 0.12 * Math.sin(t * 0.08);
   ctx.fillStyle = STAFF_COLORS[part.color].hex;
   ctx.beginPath(); ctx.arc(cx + s / 2, top + s * 2, s * 4.5, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  part.look.forEach((line, r) => {
-    for (let c = 0; c < 3; c++) {
+  // The part sits in the wooden fork at the top
+  const colors = { B: part.tint, W: saShade(part.tint, -0.45), G: '#fff4d0', f: STAFF_C, F: saShade(STAFF_C, -0.35) };
+  ['f.B.F', 'fBGWF', 'ffWFF', '.ffF.'].forEach((line, r) => {
+    for (let c = 0; c < 5; c++) {
       if (line[c] === '.') continue;
-      ctx.fillStyle = line[c] === '+' ? '#fff4d0' : part.tint;
-      ctx.fillRect(cx + (c - 1) * s, top + (r + 0.5) * s, s, s);
+      ctx.fillStyle = colors[line[c]];
+      ctx.fillRect(cx + (c - 2) * s, top + r * s, s, s);
     }
   });
 }
@@ -1165,7 +1174,7 @@ function renderBattlefield() {
     ctx.save();
     if (!e.alive) ctx.globalAlpha = 0.15;
     drawSprite(ctx, getEnemySprite(e), ex, ey, E_SCALE, ePal, 24);
-    if (e._staffPart) _drawCarriedStaff(ctx, ex, ey, ep.h, e._staffPart, t);
+    if (e._staffPart) _drawCarriedStaff(ctx, ex, ey, getEnemySprite(e), e._staffPart, t);
     ctx.restore();
 
     if (e.alive) {

@@ -246,7 +246,7 @@ func _addStaffLootCards(cards = null, loot = null):
 	var part = (JS.idx(Staffs.STAFF_PARTS, loot.get("won").id) if JS.t(loot.get("won")) else null)
 	var card = document.createElement("div")
 	card.className = "pbl-card pbl-card-reward pbl-card-staff"
-	card.innerHTML = "<div class=\"pbl-card-icon\">" + (PassiveIcons.partIconSVG(part.id, 30) if JS.t(part) else "🪄") + "</div><div class=\"pbl-card-body\">\n    <div class=\"pbl-card-label\">" + (JS.s(part.get("name")) + " · Level " + JS.s(loot.get("won").get("level")) if JS.t(part) else "Staff Part") + "</div>\n    <div class=\"pbl-card-sub\">" + (JS.s(Staffs.partText(part.id, loot.get("won").get("level"))) + ". Click to collect" if JS.t(part) else "Click to choose") + "</div></div><div class=\"pbl-card-arrow\">›</div>"
+	card.innerHTML = "<div class=\"pbl-card-icon\">" + (StaffWorkshop._partPictureHTML(part.id, StaffArt.partHome(part.id), false) if JS.t(part) else "🪄") + "</div><div class=\"pbl-card-body\">\n    <div class=\"pbl-card-label\">" + (JS.s(part.get("name")) + " · Level " + JS.s(loot.get("won").get("level")) if JS.t(part) else "Staff Part") + "</div>\n    <div class=\"pbl-card-sub\">" + (JS.s(Staffs.partText(part.id, loot.get("won").get("level"))) + ". Click to collect" if JS.t(part) else "Click to choose") + "</div></div><div class=\"pbl-card-arrow\">›</div>"
 	var _fn15 = func():
 		if JS.t(part):
 			var _fn12 = func():
@@ -266,6 +266,7 @@ func _addStaffLootCards(cards = null, loot = null):
 		StaffWorkshop.showPartChoice(loot.get("offer"), _fn14)
 	card.onclick = _fn15
 	cards.appendChild(card)
+	StaffArt.paintStaffArt()
 
 func showPostBattleLoot(isGym = null, isSpellBattle = null, isRival = null, gold = null, itemId = null, staffLoot = null):
 	window._lastBattleWasGym = (not (not JS.t(isGym)))

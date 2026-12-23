@@ -5,7 +5,7 @@ func drawSprite(ctx = null, rows = null, x = null, y = null, scale_ = null, pal 
 	var colors = _sprite_pal_cache.get(key)
 	if colors == null:
 		colors = {}
-		for ch in ["1", "2", "3", "4", "h", "s", "e", "b", "w", "f", "g", "A", "B", "C", "D", "E", "G"]:
+		for ch in ["1", "2", "3", "4", "h", "s", "e", "b", "w", "f", "g", "A", "B", "C", "D", "E", "F", "G", "V", "W", "X", "Y", "Z"]:
 			var c = charToColor(ch, pal)
 			if JS.t(c): colors[ch] = c
 		if _sprite_pal_cache.size() > 200: _sprite_pal_cache.clear()

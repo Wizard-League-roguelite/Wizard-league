@@ -368,11 +368,11 @@ func csDial(x = null, y = null, r = null, col = null, a = null, turn = null):
 		ctx.stroke()
 	ctx.lineCap = "butt"
 
-func _csRows(id = null, el = null):
+func _csRows(id = null, el = null, bare = null):
 	if (JS.eq(id, "dark") or JS.eq(id, "host")):
 		return JS.arr((CS_DARK_HALF if JS.eq(id, "dark") else JS.concat(CS_HOST_HEAD, [JS.slice(CS_DARK_HALF, 17)]))).map(func(r = null): return JS.s(r) + JS.join(JS.reverse(JS.split(r, "")), ""))
 	if JS.eq(id, "hero"):
-		return Sprites.getPlayerCharSprite()
+		return (Sprites._plainCharSprite(Characters.playerCharId) if JS.t(bare) else Sprites.getPlayerCharSprite())
 	if JS.eq(id, "young"):
 		return SpriteData.SPRITE_CHAR_MAGE
 	return Sprites.getEnemySprite({"element": el})
@@ -381,7 +381,7 @@ func _csFigArt(id = null, el = null, look = null, step_ = null, bare = null):
 	var key = JS.s(id) + "|" + JS.s(el) + "|" + JS.s(look.id) + "|" + JS.s(step_) + "|" + JS.s((1 if JS.t(bare) else 0))
 	if JS.t(JS.idx(_csFigs, key)):
 		return JS.idx(_csFigs, key)
-	var rows = _csRows(id, el)
+	var rows = _csRows(id, el, bare)
 	var pal = Sprites.getElemPal(el)
 	var robe = (JS.eq(id, "dark") or JS.eq(id, "host"))
 	# drawn in the Game Master's own colours
@@ -408,7 +408,7 @@ func _csFigArt(id = null, el = null, look = null, step_ = null, bare = null):
 		if ((JS.t(step_) and r == (n - 1)) and (c < 10 if JS.eq(step_, 1) else c >= 10)):
 			return "."
 		var ch = JS.or_(JS.idx(JS.idx(face, r), c), ".")
-		return ("." if (JS.t(bare) and JS.indexOf("fABCDEG", ch) >= 0) else ch)
+		return ("." if (JS.t(bare) and JS.indexOf(Staffs.STAFF_CHARS, ch) >= 0) else ch)
 	var at = _fn3
 	var cv = document.createElement("canvas")
 	cv.width = cols * cell

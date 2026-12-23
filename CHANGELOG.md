@@ -13,6 +13,7 @@
 - Fixed: the chance of rarer spells from talents and cards kept adding up from run to run until the game was reloaded
 
 ### New Game Plus
+- Every staff part is drawn as a real piece of wood, metal, crystal, bone, cloth or leaf, and looks different on each component. The lobby's Staff Workshop is now a wood carver's hut
 - Beating the Game Master is now a choice: take the throne and play on as before, or plant your staff
 - Planting it grows a tree in the town square. Each run, build one of five staffs or take a random one from the tree
 - Beat Ignis, Volta, Florae and Zephyr in new game plus to unlock their staffs

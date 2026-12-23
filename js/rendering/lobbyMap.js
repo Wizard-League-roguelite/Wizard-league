@@ -2000,69 +2000,56 @@ function _drawBuildingArchive(ctx, bx, by, bs, hov, t) {
   if (hov) { ctx.strokeStyle='#c8a060'; ctx.lineWidth=1.5; ctx.strokeRect(Math.round(bx-bw/2),Math.round(by-bh),Math.round(bw),Math.round(bh)); }
 }
 
-// ── Staff workshop — stone hall with a staff above the door ────────────────────────────────────
+// ── Staff workshop — a wood carver's hut, open at the front, with staffs leaning outside ───────
 function _drawBuildingVault(ctx, bx, by, bs, hov, t) {
-  const bw = bs*1.8, bh = bs*1.1;
-  // Battered walls (slightly wider at base)
-  ctx.fillStyle = hov ? '#1a1a1c' : '#141416';
-  ctx.beginPath();
-  ctx.moveTo(bx-bw/2-bs*0.10, by);
-  ctx.lineTo(bx-bw/2, by-bh);
-  ctx.lineTo(bx+bw/2, by-bh);
-  ctx.lineTo(bx+bw/2+bs*0.10, by);
-  ctx.closePath(); ctx.fill();
-  _drawStoneBlocks(ctx, bx-bw/2-bs*0.10, by-bh, bw+bs*0.20, bh, Math.max(4, bs*0.22), 13);
-  // Flat crenellated top (merlons)
-  const btX = bx-bw/2-bs*0.10, btW = bw+bs*0.20;
-  const mW = Math.max(4, bs*0.18), mH = Math.max(3, bs*0.18), mGap = Math.max(3, bs*0.14);
-  let mx2 = btX;
-  while (mx2 + mW <= btX + btW) {
-    ctx.fillStyle = hov ? '#1a1a1c' : '#141416';
-    ctx.fillRect(Math.round(mx2), Math.round(by-bh-mH), Math.round(mW), Math.round(mH));
-    _drawStoneBlocks(ctx, mx2, by-bh-mH, mW, mH, Math.max(3, bs*0.18), 13+Math.round(mx2));
-    mx2 += mW + mGap;
+  const box = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(bx + x * bs), Math.round(by + y * bs), Math.max(1, Math.round(w * bs)), Math.max(1, Math.round(h * bs))); };
+  // Smoke from the chimney
+  for (let i = 0; i < 4; i++) {
+    const k = (t * 0.004 + i / 4) % 1;
+    ctx.fillStyle = `rgba(150,140,150,${0.16 * (1 - k)})`;
+    ctx.beginPath(); ctx.arc(bx + bs * (0.52 + Math.sin(k * 5 + i) * 0.08), by - bs * (1.66 + k * 0.7), bs * (0.06 + k * 0.12), 0, Math.PI * 2); ctx.fill();
   }
-  // Heavy banded door
-  const dw = bs*0.58, dh = bh*0.68;
-  ctx.fillStyle = '#1e1006'; // old dark wood
-  ctx.fillRect(Math.round(bx-dw/2), Math.round(by-dh), Math.round(dw), Math.round(dh));
-  // Iron bands
-  for (let i=0;i<4;i++) {
-    ctx.fillStyle = '#252525';
-    ctx.fillRect(Math.round(bx-dw/2), Math.round(by-dh+i*dh/4), Math.round(dw), Math.round(Math.max(2,bs*0.05)));
-  }
-  // Rivets on bands
-  ctx.fillStyle = '#353535';
-  for (let i=0;i<4;i++) {
-    for (let j=0;j<2;j++) {
-      ctx.beginPath();
-      ctx.arc(Math.round(bx-dw/2+bs*0.09+j*(dw-bs*0.18)), Math.round(by-dh+i*dh/4+Math.max(1,bs*0.025)), Math.max(1,bs*0.04), 0, Math.PI*2);
-      ctx.fill();
+  box(0.42, -1.6, 0.2, 0.5, '#1e1d1e'); box(0.39, -1.64, 0.26, 0.07, '#262426');
+  // Plank walls on a stone footing
+  for (let i = 0; i < 12; i++) box(-0.9 + i * 0.15, -0.95, 0.15, 0.95, ['#271a0e', '#23160c', '#2c1d10', '#1f140a'][(i * 7) % 4]);
+  for (let i = 1; i < 12; i++) box(-0.9 + i * 0.15, -0.95, 0.02, 0.85, '#140c06');
+  for (let i = 0; i < 9; i++) box(-0.94 + i * 0.21, -0.12 + (i % 2) * 0.02, 0.19, 0.13, i % 2 ? '#292729' : '#211f21');
+  // The open front, lit from inside, with a bench and a staff being carved
+  const lit = 0.85 + 0.15 * Math.sin(t * 0.07);
+  box(-0.42, -0.82, 0.84, 0.82, '#120a05');
+  const glow = ctx.createRadialGradient(bx, by - bs * 0.5, 0, bx, by - bs * 0.4, bs * 0.62);
+  glow.addColorStop(0, `rgba(255,186,90,${0.75 * lit})`); glow.addColorStop(1, 'rgba(160,80,24,0.12)');
+  ctx.fillStyle = glow; ctx.fillRect(Math.round(bx - bs * 0.42), Math.round(by - bs * 0.82), Math.round(bs * 0.84), Math.round(bs * 0.82));
+  box(-0.32, -0.3, 0.64, 0.07, '#321f0f'); box(-0.28, -0.24, 0.06, 0.24, '#26170a'); box(0.22, -0.24, 0.06, 0.24, '#26170a');
+  box(-0.26, -0.36, 0.44, 0.05, '#5e3f21'); box(0.16, -0.4, 0.09, 0.1, '#4b839e');
+  box(-0.02, -0.82, 0.02, 0.12, '#120a05'); box(-0.05, -0.71, 0.08, 0.1, '#ffd890');
+  // Corner posts and beam, cut from whole logs
+  [-0.94, -0.5, 0.42, 0.86].forEach(x => { box(x, -0.98, 0.09, 0.98, '#3a2714'); box(x, -0.98, 0.03, 0.98, '#4b341d'); });
+  box(-1.0, -1.02, 2.0, 0.09, '#3a2714'); box(-1.0, -1.02, 2.0, 0.03, '#4b341d');
+  // Shingle roof, sagging a little, with moss on it
+  for (let r = 0; r < 5; r++) {
+    const half = 1.12 - r * 0.17, y = -1.06 - r * 0.115, n = Math.round(half * 2 / 0.16);
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n * 2 - 1, sag = (1 - u * u) * 0.035, pick = (i * 5 + r * 3) % 7;
+      box(-half + i * half * 2 / n, y + sag, half * 2 / n, 0.13, pick === 2 ? '#29321a' : ['#322116', '#2a1b11', '#392715'][pick % 3]);
+      box(-half + i * half * 2 / n, y + sag + 0.11, half * 2 / n, 0.03, '#160e08');
     }
   }
-  // Door frame
-  ctx.strokeStyle = '#3a2010'; ctx.lineWidth=1;
-  ctx.strokeRect(Math.round(bx-dw/2), Math.round(by-dh), Math.round(dw), Math.round(dh));
-  // Keyhole
-  ctx.fillStyle = '#0c0a08';
-  ctx.beginPath(); ctx.arc(Math.round(bx), Math.round(by-dh*0.38), Math.max(2,bs*0.05), 0, Math.PI*2); ctx.fill();
-  ctx.fillRect(Math.round(bx-bs*0.03), Math.round(by-dh*0.38), Math.round(bs*0.06), Math.round(bs*0.10));
-  // A staff mounted above the door
-  const sw = Math.max(2, bs*0.07), sh = bs*1.0, st = by-bh-bs*0.62;
-  ctx.fillStyle = '#7a5a34';
-  ctx.fillRect(Math.round(bx-sw/2), Math.round(st), Math.round(sw), Math.round(sh));
-  const orbGlow = 0.25 + 0.12*Math.sin(t*0.05);
-  ctx.fillStyle = `rgba(90,154,232,${orbGlow})`;
-  ctx.beginPath(); ctx.arc(bx, st, bs*0.26, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#7ab4f4';
-  ctx.beginPath(); ctx.arc(bx, st, Math.max(2,bs*0.11), 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#e0605a';
-  ctx.fillRect(Math.round(bx-sw), Math.round(st+bs*0.18), Math.round(sw*2), Math.round(Math.max(2,bs*0.07)));
-  ctx.fillStyle = '#e8c050';
-  ctx.fillRect(Math.round(bx-sw), Math.round(st+bs*0.42), Math.round(sw*2), Math.round(Math.max(2,bs*0.07)));
+  // Staffs leaning by the door, and a stack of wood waiting to be carved
+  [[-0.86, -0.72, '#533821', '#984c41'], [-0.74, -0.64, '#482e1a', '#9e8336'], [-0.63, -0.76, '#574129', '#4872a3']].forEach(s => {
+    ctx.strokeStyle = s[2]; ctx.lineWidth = Math.max(1.5, bs * 0.05);
+    ctx.beginPath(); ctx.moveTo(bx + s[0] * bs, by + bs * 0.02); ctx.lineTo(bx + (s[0] + 0.07) * bs, by + s[1] * bs); ctx.stroke();
+    ctx.fillStyle = s[3];
+    ctx.beginPath(); ctx.arc(bx + (s[0] + 0.075) * bs, by + (s[1] - 0.05) * bs, Math.max(1.5, bs * 0.055), 0, Math.PI * 2); ctx.fill();
+  });
+  [[0.6, -0.07], [0.74, -0.07], [0.88, -0.07], [0.67, -0.19], [0.81, -0.19], [0.74, -0.31]].forEach(l => {
+    ctx.fillStyle = '#352312'; ctx.beginPath(); ctx.arc(bx + l[0] * bs, by + l[1] * bs, bs * 0.075, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#725432'; ctx.beginPath(); ctx.arc(bx + l[0] * bs, by + l[1] * bs, bs * 0.05, 0, Math.PI * 2); ctx.fill();
+  });
   if (hov) {
-    ctx.strokeStyle='#c8a060'; ctx.lineWidth=1.5;
-    ctx.beginPath(); ctx.moveTo(bx-bw/2-bs*0.10,by); ctx.lineTo(bx-bw/2,by-bh); ctx.lineTo(bx+bw/2,by-bh); ctx.lineTo(bx+bw/2+bs*0.10,by); ctx.stroke();
+    ctx.strokeStyle = '#c8a060'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(bx - bs, by); ctx.lineTo(bx - bs, by - bs * 0.98); ctx.lineTo(bx - bs * 1.14, by - bs * 0.98); ctx.lineTo(bx - bs * 0.44, by - bs * 1.56);
+    ctx.lineTo(bx + bs * 0.44, by - bs * 1.56); ctx.lineTo(bx + bs * 1.14, by - bs * 0.98); ctx.lineTo(bx + bs, by - bs * 0.98); ctx.lineTo(bx + bs, by); ctx.stroke();
   }
 }
 

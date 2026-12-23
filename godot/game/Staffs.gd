@@ -22,8 +22,11 @@ var GRUDGE_CAP = 3
 # ── The staff in a run ────────────────────────────────────────────────────────
 var _useTreeGift = false
 var STAFF_TINT_CHARS = null
-var STAFF_SPOTS = null
-var STAFF_SPOTS_ROGUE = null
+var STAFF_SHADE_CHARS = null
+# the same in shadow
+var STAFF_CHARS = "fgFGABCDEVWXYZ"
+var STAFF_STAMPS = null
+var STAFF_STAMPS_ROGUE = null
 var _staffSpriteCache = null
 
 func _boot():
@@ -50,8 +53,7 @@ func _boot():
 	STAFF_COMPONENTS = ["Crown", "Orb", "Grip", "Shaft", "Foot"]
 	# vals: the number for levels 1, 2 and 3.   stat: added to that player field while fitted.
 	# once: given the first time the part is fitted in a run (gold, rerolls, lives).
-	# tint and look: how the part appears on the wizard's staff. look is a 3x3 stamp centred on the
-	# staff: '#' the part's tint, '+' a highlight, '.' nothing.
+	# tint: the part's color on the staff. Its shape in the workshop is in js/ui/staffArt.js.
 	STAFF_PARTS = {
 		"iron_will": {
 			"id": "iron_will",
@@ -60,7 +62,6 @@ func _boot():
 			"stat": "attackPower",
 			"vals": [3, 5, 8],
 			"tint": "#d8d4e0",
-			"look": [".+.", "###", ".#."],
 			"text": "+{v} Attack Power",
 		},
 		"focus_lens": {
@@ -70,7 +71,6 @@ func _boot():
 			"stat": "effectPower",
 			"vals": [3, 5, 8],
 			"tint": "#d060ff",
-			"look": ["###", "#+#", "###"],
 			"text": "+{v} Effect Power",
 		},
 		"storm_core": {
@@ -80,7 +80,6 @@ func _boot():
 			"stat": "basicDmgFlat",
 			"vals": [2, 4, 6],
 			"tint": "#ffe040",
-			"look": [".##", ".+.", "##."],
 			"text": "+{v} damage on your basic attack",
 		},
 		"battle_rhythm": {
@@ -89,7 +88,6 @@ func _boot():
 			"color": "red",
 			"vals": [5, 4, 3],
 			"tint": "#ff8a30",
-			"look": ["#.#", ".+.", "#.#"],
 			"text": "+1 action every {v} turns",
 		},
 		"quick_hands": {
@@ -98,7 +96,6 @@ func _boot():
 			"color": "red",
 			"vals": [5, 15, 0],
 			"tint": "#ff5a5a",
-			"look": ["#..", "#+.", "#.."],
 			"text": "+1 action on turn one of your first {v} battles",
 			"textMax": "+1 action on turn one of every battle",
 		},
@@ -109,7 +106,6 @@ func _boot():
 			"stat": "baseMaxHPBonus",
 			"vals": [12, 20, 35],
 			"tint": "#ff7090",
-			"look": ["#.#", "#+#", ".#."],
 			"text": "+{v} max HP",
 		},
 		"iron_skin": {
@@ -119,7 +115,6 @@ func _boot():
 			"stat": "defense",
 			"vals": [2, 4, 6],
 			"tint": "#8494a8",
-			"look": ["###", "###", ".+."],
 			"text": "+{v} Defense",
 		},
 		"ember_heart": {
@@ -130,7 +125,6 @@ func _boot():
 			"vals": [0.05, 0.1, 0.2],
 			"percent": true,
 			"tint": "#ff7a40",
-			"look": [".#.", "#+#", ".#."],
 			"text": "+{v}% healing",
 		},
 		"survivors_grit": {
@@ -141,7 +135,6 @@ func _boot():
 			"vals": [1, 1, 1],
 			"heals": [0, 25, 50],
 			"tint": "#60d890",
-			"look": ["#.#", ".#.", "#+#"],
 			"text": "+1 life",
 			"textHeal": "+1 life, and heal {h} HP more on revive",
 		},
@@ -152,7 +145,6 @@ func _boot():
 			"stat": "_blockStart",
 			"vals": [5, 10, 15],
 			"tint": "#4a80e8",
-			"look": ["###", "#+#", ".#."],
 			"text": "Start each battle with {v} Block",
 		},
 		"gold_hoard": {
@@ -162,7 +154,6 @@ func _boot():
 			"once": "gold",
 			"vals": [30, 50, 80],
 			"tint": "#ffc830",
-			"look": [".#.", "##+", "###"],
 			"text": "Start the run with {v} gold",
 		},
 		"warlords_banner": {
@@ -171,7 +162,6 @@ func _boot():
 			"color": "yellow",
 			"vals": [3, 5, 8],
 			"tint": "#e04848",
-			"look": [".##", ".##", ".+."],
 			"text": "+{v} gold for each battle you win",
 		},
 		"loaded_dice": {
@@ -181,7 +171,6 @@ func _boot():
 			"once": "_rerolls",
 			"vals": [1, 2, 3],
 			"tint": "#f0ece0",
-			"look": ["##.", "#+.", "..."],
 			"text": "Start the run with {v} rerolls",
 			"textOne": "Start the run with 1 reroll",
 		},
@@ -192,7 +181,6 @@ func _boot():
 			"vals": [0.05, 0.1, 0.15],
 			"percent": true,
 			"tint": "#a87840",
-			"look": ["...", "#+#", "###"],
 			"text": "+{v}% chance of an item drop",
 		},
 		"keen_eye": {
@@ -202,7 +190,6 @@ func _boot():
 			"vals": [0.04, 0.08, 0.12],
 			"percent": true,
 			"tint": "#50e0c8",
-			"look": ["...", "#+#", ".#."],
 			"text": "+{v}% chance that a new spell is Kindled",
 		},
 	}
@@ -252,12 +239,29 @@ func _boot():
 	}
 	STAFF_ORDER = ["old", "ignis", "volta", "florae", "zephyr"]
 	# ── How the staff looks on the wizard ─────────────────────────────────────────
-	# The staff in the player sprites is a column of 'f'. Each fitted part is stamped over it, using
-	# one letter per component (A to E) so every component can have its own tint, and G for highlights.
+	# The staff in the player sprites is a line of 'f'. Each fitted part is stamped over it, using two
+	# letters per component so that every component has its own color and a shaded side, G for
+	# highlights and F for the grain of the wood.
 	STAFF_TINT_CHARS = ["A", "B", "C", "D", "E"]
-	STAFF_SPOTS = [[1, 2], [4, 2], [9, 2], [13, 2], [17, 2]]
-	# [row, column]
-	STAFF_SPOTS_ROGUE = [[1, 8], [4, 8], [7, 8], [17, 20], [27, 21]]
+	# a component's color
+	STAFF_SHADE_CHARS = ["V", "W", "X", "Y", "Z"]
+	# every letter that can be part of the staff
+	# Where each component goes: [row, column, letters]
+	STAFF_STAMPS = [
+		[[0, 0, "A...V"], [1, 0, "A...V"], [2, 0, "AA.VV"], [3, 1, "AAV"]],
+		[[0, 2, "B"], [1, 1, "BGW"], [2, 2, "W"]],
+		[[8, 2, "C"], [9, 2, "X"], [10, 2, "C"], [11, 2, "X"], [12, 2, "C"]],
+		[[15, 1, "DGY"], [16, 2, "Y"]],
+		[[27, 2, "E"], [28, 2, "E"], [29, 2, "Z"]],
+	]
+	# The Hexblade's staff is slung across the back: its top is left of the hat and its foot far right
+	STAFF_STAMPS_ROGUE = [
+		[[0, 6, "A...V"], [1, 6, "A...V"], [2, 6, "AA.VV"], [3, 7, "AAV"]],
+		[[0, 8, "B"], [1, 7, "BGW"], [2, 8, "W"]],
+		[[15, 20, "C"], [16, 20, "X"], [17, 20, "C"], [18, 20, "X"]],
+		[[21, 21, "GY"], [22, 21, "D"]],
+		[[27, 22, "E"], [28, 21, "EZ"], [29, 21, "Z"]],
+	]
 	_staffSpriteCache = {}
 
 # ── Save data ─────────────────────────────────────────────────────────────────
@@ -617,40 +621,60 @@ func placeStaffCarrier(nodes = null):
 
 func staffSprite(rows = null, rogue = null):
 	var slots = currentStaff().get("slots")
-	var key = ("r" if JS.t(rogue) else "") + JS.s(len(rows)) + JS.s(JS.idx(rows, 0)) + JS.join(slots, ",")
+	var on = JS.map(slots, func(id = null, i = null): return (not (not JS.t(id)) and isComponentOpen(i)))
+	var key = ("r" if JS.t(rogue) else "") + JS.s(JS.idx(rows, 12)) + JS.s(JS.idx(rows, 20)) + JS.join(on, ",")
 	if JS.t(JS.idx(_staffSpriteCache, key)):
 		return JS.idx(_staffSpriteCache, key)
 	var out = JS.arr(rows).map(func(r = null): return JS.split(r, ""))
-	var _arr3 = JS.iter(slots)
-	for i in range(len(_arr3)):
-		var id = _arr3[i]
-		if (not JS.t(id) or not isComponentOpen(i)):
+	var col = (8 if JS.t(rogue) else 2)
+	if not JS.t(rogue):
+		# The staff stands on the ground in front of the robe, with a hand around it
+		for y in range(len(out)):
+			out[y][col] = "f"
+		JS.idx(out, 19)[col] = "s"
+		JS.idx(out, 19)[col + 1] = "s"
+		JS.idx(out, 20)[col] = "s"
+	# The top of the pole ends in a fork
+	for y in range(3):
+		if not JS.eq(JS.idx(out[y], col), "g"):
+			out[y][col] = "."
+	JS.idx(out, 2)[col - 1] = "f"
+	JS.idx(out, 2)[col + 1] = "F"
+	JS.idx(out, 3)[col] = "f"
+	var _arr3 = JS.iter(out)
+	for y in range(len(_arr3)):
+		var r = _arr3[y]
+		var _arr4 = JS.iter(r)
+		for x in range(len(_arr4)):
+			var ch = _arr4[x]
+			if ((JS.eq(ch, "f") and (JS.mod(y, 5)) == 2) and y > 3):
+				r[x] = "F"
+	# grain
+	var _arr5 = JS.iter((STAFF_STAMPS_ROGUE if JS.t(rogue) else STAFF_STAMPS))
+	for i in range(len(_arr5)):
+		var stamp = _arr5[i]
+		if not JS.t(JS.idx(on, i)):
 			continue
-		var spot = JS.idx((STAFF_SPOTS_ROGUE if JS.t(rogue) else STAFF_SPOTS), i)
-		var _arr4 = JS.iter(JS.idx(STAFF_PARTS, id).get("look"))
-		for r in range(len(_arr4)):
-			var line = _arr4[r]
-			for c in range(3):
-				var y = (JS.un(JS.idx(spot, 0)) - 1) + r
-				var x = (JS.un(JS.idx(spot, 1)) - 1) + c
-				var ch = line[c]
-				if (JS.eq(ch, ".") or JS.indexOf(".fg", JS.idx(JS.idx(out, y), x)) < 0):
-					continue
-				JS.idx(out, y)[x] = ("G" if JS.eq(ch, "+") else JS.idx(STAFF_TINT_CHARS, i))
+		for line in JS.iter(stamp):
+			for c in range(len(JS.idx(line, 2))):
+				if not JS.eq(JS.idx(JS.idx(line, 2), c), "."):
+					JS.idx(out, JS.idx(line, 0))[JS.un(JS.idx(line, 1)) + c] = JS.idx(line, 2)[c]
 	var done = JS.arr(out).map(func(r = null): return JS.join(r, ""))
 	_staffSpriteCache[key] = done
 	return done
 
-# The color of one of the letters above
-func staffTint(ch = null):
+# The color of one of the letters above. wood: the color of the pole
+func staffTint(ch = null, wood = null):
 	if JS.eq(ch, "G"):
 		return "#fff4d0"
-	var id = JS.idx(currentStaff().get("slots"), JS.indexOf(STAFF_TINT_CHARS, ch))
-	return (JS.idx(STAFF_PARTS, id).get("tint") if JS.t(id) else null)
+	if JS.eq(ch, "F"):
+		return StaffArt.saShade(wood, -0.35)
+	var dark = JS.indexOf(STAFF_SHADE_CHARS, ch)
+	var id = JS.idx(currentStaff().get("slots"), (dark if dark >= 0 else JS.indexOf(STAFF_TINT_CHARS, ch)))
+	return (StaffArt.saShade(JS.idx(STAFF_PARTS, id).get("tint"), (-0.45 if dark >= 0 else -0.08)) if JS.t(id) else null)
 
 # Adds those letters to a wizard's color map
 func withStaffTints(map = null):
-	for ch in JS.iter(STAFF_TINT_CHARS):
-		map[ch] = staffTint(ch)
-	map.G = staffTint("G")
+	for ch in JS.iter(JS.concat(STAFF_TINT_CHARS, [STAFF_SHADE_CHARS, ["F", "G"]])):
+		map[ch] = staffTint(ch, map.get("f"))
 	return map

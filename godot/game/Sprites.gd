@@ -57,9 +57,9 @@ func charToColor(c = null, pal = null):
 		"g":
 			# wooden staff
 			return JS.idx(pal, 3)
-		"A", "B", "C", "D", "E", "G":
+		"A", "B", "C", "D", "E", "F", "G", "V", "W", "X", "Y", "Z":
 			# staff glow — matches element highlight
-			return Staffs.staffTint(c)
+			return Staffs.staffTint(c, SpriteData.STAFF_C)
 		_:
 			# staff parts
 			return null
@@ -71,7 +71,7 @@ func drawSprite(ctx = null, rows = null, x = null, y = null, scale_ = null, pal 
 	var colors = _sprite_pal_cache.get(key)
 	if colors == null:
 		colors = {}
-		for ch in ["1", "2", "3", "4", "h", "s", "e", "b", "w", "f", "g", "A", "B", "C", "D", "E", "G"]:
+		for ch in ["1", "2", "3", "4", "h", "s", "e", "b", "w", "f", "g", "A", "B", "C", "D", "E", "F", "G", "V", "W", "X", "Y", "Z"]:
 			var c = charToColor(ch, pal)
 			if JS.t(c): colors[ch] = c
 		if _sprite_pal_cache.size() > 200: _sprite_pal_cache.clear()
@@ -658,14 +658,17 @@ func drawBattleBG(ctx = null, W = null, H = null):
 			_bbEarth(ctx, W, H)
 
 # ═══ CHARACTER SPRITE SELECTOR ════════════════════════════════════════════════
+# The wizard as drawn, before the staff's parts are added
+func _plainCharSprite(id = null):
+	if (JS.eq(id, "battlemage") or JS.eq(id, "warrior")):
+		return SpriteData.SPRITE_CHAR_WARRIOR
+	if (JS.eq(id, "hexblade") or JS.eq(id, "rogue")):
+		return SpriteData.SPRITE_CHAR_ROGUE
+	return SpriteData.SPRITE_CHAR_MAGE
+
 func getPlayerCharSprite(charId = null):
 	var id = (charId if charId != null else Characters.playerCharId)
-	# The staff's parts are stamped onto the sprite
-	if (JS.eq(id, "battlemage") or JS.eq(id, "warrior")):
-		return Staffs.staffSprite(SpriteData.SPRITE_CHAR_WARRIOR, false)
-	if (JS.eq(id, "hexblade") or JS.eq(id, "rogue")):
-		return Staffs.staffSprite(SpriteData.SPRITE_CHAR_ROGUE, true)
-	return Staffs.staffSprite(SpriteData.SPRITE_CHAR_MAGE, false)
+	return Staffs.staffSprite(_plainCharSprite(id), (JS.eq(id, "hexblade") or JS.eq(id, "rogue")))
 
 # Ground line is at H * 0.55 (hf in BG functions).
 # Player stands close-left: bottom at H * 0.90 (deep foreground).
@@ -712,13 +715,16 @@ func summonSpritePos(idx = null, W = null, H = null):
 	return {"x": JS.round((W * 0.26) + (idx * (sw + 6))), "y": groundBottom - sh, "w": sw, "h": sh}
 
 # The staff held by a wizard who carries a part you can win
-func _drawCarriedStaff(ctx = null, x = null, y = null, h = null, partId = null, t = null):
+func _drawCarriedStaff(ctx = null, x = null, y = null, rows = null, partId = null, t = null):
 	var part = JS.idx(Staffs.STAFF_PARTS, partId)
 	var s = E_SCALE
-	var top = y + (s * 4)
-	var cx = x + s
+	var h = len(rows) * s
+	# In place of the staff they already hold, if they have one
+	var own = JS.indexOf(JS.idx(rows, 3), "f")
+	var top = (y if own >= 0 else y + (s * 4))
+	var cx = x + ((own if own >= 0 else 1) * s)
 	ctx.fillStyle = SpriteData.STAFF_C
-	ctx.fillRect(cx, top, s, h - (s * 4))
+	ctx.fillRect(cx, top + s, s, ((y + h) - top) - s)
 	ctx.save()
 	ctx.globalAlpha = 0.28 + (0.12 * sin(t * 0.08))
 	ctx.fillStyle = JS.idx(Staffs.STAFF_COLORS, part.get("color")).get("hex")
@@ -726,14 +732,22 @@ func _drawCarriedStaff(ctx = null, x = null, y = null, h = null, partId = null, 
 	ctx.arc(cx + (s / 2.0), top + (s * 2), s * 4.5, 0, PI * 2)
 	ctx.fill()
 	ctx.restore()
-	var _arr7 = JS.iter(part.get("look"))
+	# The part sits in the wooden fork at the top
+	var colors = {
+		"B": part.get("tint"),
+		"W": StaffArt.saShade(part.get("tint"), -0.45),
+		"G": "#fff4d0",
+		"f": SpriteData.STAFF_C,
+		"F": StaffArt.saShade(SpriteData.STAFF_C, -0.35),
+	}
+	var _arr7 = JS.iter(["f.B.F", "fBGWF", "ffWFF", ".ffF."])
 	for r in range(len(_arr7)):
 		var line = _arr7[r]
-		for c in range(3):
+		for c in range(5):
 			if JS.eq(JS.idx(line, c), "."):
 				continue
-			ctx.fillStyle = ("#fff4d0" if JS.eq(JS.idx(line, c), "+") else part.get("tint"))
-			ctx.fillRect(cx + ((c - 1) * s), top + ((r + 0.5) * s), s, s)
+			ctx.fillStyle = JS.idx(colors, line[c])
+			ctx.fillRect(cx + ((c - 2) * s), top + (r * s), s, s)
 
 # ═══ HIT FLASH ════════════════════════════════════════════════════════════════
 func triggerHitFlash(defenderSide = null, enemyIdx = null):
@@ -1338,7 +1352,7 @@ func renderBattlefield():
 			ctx.globalAlpha = 0.15
 		drawSprite(ctx, getEnemySprite(e), ex, ey, E_SCALE, ePal, 24)
 		if JS.t(e.get("_staffPart")):
-			_drawCarriedStaff(ctx, ex, ey, ep.get("h"), e.get("_staffPart"), t)
+			_drawCarriedStaff(ctx, ex, ey, getEnemySprite(e), e.get("_staffPart"), t)
 		ctx.restore()
 		if JS.t(e.get("alive")):
 			# Target arrow

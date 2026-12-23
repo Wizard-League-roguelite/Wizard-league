@@ -7,6 +7,9 @@
 // The staff being edited.
 //   mode: 'lobby' saves each change at once. 'refit' and 'swap' change the run when confirmed.
 let _ws = { mode:'lobby', staffId:'old', slots:[], start:[], pick:0 };
+// Rows of the picture that belong to each component: [top, height]
+const WS_SPOTS = [[2, 14], [16, 24], [54, 28], [83, 26], [110, 26]];
+
 let _wsBox = null;      // the element the editor is drawn in
 let _wsTitle = '';
 let _wsOnDone = null;
@@ -126,16 +129,33 @@ function _wsRender() {
 
   const color = layout.slots[_ws.pick], hex = STAFF_COLORS[color].hex;
   _wsBox.innerHTML = `${head}
-    <div class="staff-build">
-      <div class="staff-picture">${staffPictureSVG(layout.id, _ws.slots)}</div>
-      <div class="staff-components">${layout.slots.map((c, i) => _componentHTML(c, i)).join('')}</div>
-    </div>
-    ${_bonusHTML(layout)}
-    <div class="staff-parts-title" style="color:${hex};border-color:${hex}55;">${STAFF_COLORS[color].name} parts for the ${STAFF_COMPONENTS[_ws.pick]}</div>
-    <div class="staff-parts">${STAFF_PART_IDS.filter(id => STAFF_PARTS[id].color === color).map(id => _partCardHTML(id)).join('')}</div>`;
+    <div class="staff-bench">
+      <div>
+        <div class="staff-build">
+          ${_pictureHTML()}
+          <div class="staff-components">${layout.slots.map((c, i) => _componentHTML(c, i)).join('')}</div>
+        </div>
+        ${_bonusHTML(layout)}
+      </div>
+      <div class="staff-shelf">
+        <div class="staff-parts-title"><span class="staff-dot" style="background:${hex};"></span> ${STAFF_COLORS[color].name} parts for the ${STAFF_COMPONENTS[_ws.pick]}</div>
+        <div class="staff-parts">${STAFF_PART_IDS.filter(id => STAFF_PARTS[id].color === color).map(id => _partCardHTML(id)).join('')}</div>
+      </div>
+    </div>`;
+  paintStaffArt();
   _wsBox.scrollTop = top;
   const btn = document.getElementById('staff-refit-done');
   if (btn) btn.textContent = _ws.mode === 'swap' && !_wsChanged() ? 'Keep it as it is' : 'Continue';
+}
+
+// Pixels of the pictures are smaller on phones
+function _artPx() { return window.innerWidth < 560 ? 2 : 3; }
+
+// The staff on the bench. Tapping a component on it chooses that component.
+function _pictureHTML() {
+  const px = _artPx();
+  const spots = WS_SPOTS.map((s, i) => `<div class="staff-spot${isComponentOpen(i) ? '' : ' locked'}" style="top:${s[0] * px}px;height:${s[1] * px}px;" onclick="wsPickComponent(${i})"></div>`).join('');
+  return `<div class="staff-picture" style="width:${SA_W * px}px;height:${SA_H * px}px;">${staffArtHTML(_ws.slots, px, false, WS_SPOTS[_ws.pick])}${spots}</div>`;
 }
 
 function _bonusHTML(layout) {
@@ -147,10 +167,10 @@ function _componentHTML(color, i) {
   const hex = STAFF_COLORS[color].hex, id = _ws.slots[i], open = isComponentOpen(i);
   const picked = open && i === _ws.pick;
   const body = !open ? `<div class="staff-comp-text">🔒 ${componentOpensText(i)}</div>`
-    : id ? `<div class="staff-comp-part">${partIconSVG(id, 18)} ${STAFF_PARTS[id].name} ${_levelPips(_wsLevel(id), hex)}</div><div class="staff-comp-text">${partText(id, _wsLevel(id))}</div>`
+    : id ? `<div class="staff-comp-part">${STAFF_PARTS[id].name} ${_levelPips(_wsLevel(id), hex)}</div><div class="staff-comp-text">${partText(id, _wsLevel(id))}</div>`
     : `<div class="staff-comp-text">Empty. Holds a ${color} part</div>`;
-  return `<div class="staff-comp${picked ? ' picked' : ''}${open ? '' : ' locked'}" style="border-color:${hex}${picked ? '' : '55'};" onclick="wsPickComponent(${i})">
-    <div class="staff-comp-name" style="color:${hex};">${STAFF_COMPONENTS[i]}</div>${body}</div>`;
+  return `<div class="staff-comp${picked ? ' picked' : ''}${open ? '' : ' locked'}" onclick="wsPickComponent(${i})">
+    <div class="staff-comp-name"><span class="staff-dot" style="background:${hex};"></span> ${STAFF_COMPONENTS[i]}</div>${body}</div>`;
 }
 
 function _levelPips(level, hex) {
@@ -162,8 +182,8 @@ function _levelPips(level, hex) {
 function _partCardHTML(id) {
   const p = STAFF_PARTS[id], hex = STAFF_COLORS[p.color].hex, level = _wsLevel(id), at = _ws.slots.indexOf(id);
   if (!level) {
-    return `<div class="staff-part missing"><div class="staff-part-name">${partIconSVG(id, 22)} ${p.name}</div>
-      <div class="staff-part-text">${partText(id, 1)}</div><div class="staff-part-note">Not found yet</div></div>`;
+    return `<div class="staff-part missing">${_partPictureHTML(id, _ws.pick, true)}<div class="staff-part-body"><div class="staff-part-name">${p.name}</div>
+      <div class="staff-part-text">${partText(id, 1)}</div><div class="staff-part-note">Not found yet</div></div></div>`;
   }
   // At a campfire only one component can change, so parts that would change a second are blocked
   const next = _ws.slots.slice();
@@ -172,11 +192,14 @@ function _partCardHTML(id) {
   const blocked = _ws.mode === 'swap' && next.filter((x, k) => x !== _ws.start[k]).length > 1;
   const where = at === _ws.pick ? 'Fitted. Tap to take off' : at >= 0 ? 'On the ' + STAFF_COMPONENTS[at] : blocked ? 'One swap only' : 'Tap to fit';
   const fresh = staffMeta().unseenParts.indexOf(id) >= 0 ? '<span class="staff-new">NEW</span>' : '';
-  return `<div class="staff-part${at === _ws.pick ? ' fitted' : ''}${blocked ? ' missing' : ''}" style="border-color:${hex}${at === _ws.pick ? '' : '66'};" onclick="wsTogglePart('${id}')">
-    <div class="staff-part-name">${partIconSVG(id, 22)} ${p.name} ${fresh}</div>
+  return `<div class="staff-part${at === _ws.pick ? ' fitted' : ''}${blocked ? ' missing' : ''}" onclick="wsTogglePart('${id}')">
+    ${_partPictureHTML(id, _ws.pick, false)}<div class="staff-part-body"><div class="staff-part-name">${p.name} ${fresh}</div>
     <div class="staff-part-text">${partText(id, level)}</div>
-    <div class="staff-part-note">${_levelPips(level, hex)} ${where}</div></div>`;
+    <div class="staff-part-note">${_levelPips(level, hex)} ${where}</div></div></div>`;
 }
+
+// A part as it looks on component i. shadow: only its outline, for parts not found yet
+function _partPictureHTML(id, i, shadow) { return `<div class="staff-part-pic">${partArtHTML(id, i, i === 0 ? 1 : 2, shadow)}</div>`; }
 
 function _colorDots(layoutId) {
   return STAFF_LAYOUTS[layoutId].slots.map(c => `<span class="staff-dot" style="background:${STAFF_COLORS[c].hex};"></span>`).join('');
@@ -192,30 +215,6 @@ function _staffPickerHTML() {
   }).join('')}</div>`;
 }
 
-// ── Picture of a staff ────────────────────────────────────────────────────────
-// Five sections, top to bottom. Each fitted part shows as its color and icon.
-function staffPictureSVG(layoutId, slots) {
-  const wood = '#8a6238', dark = '#5c3f22', out = [];
-  const col = STAFF_LAYOUTS[layoutId].slots;
-  const tint = i => (slots[i] && isComponentOpen(i) ? STAFF_PARTS[slots[i]].tint : '#2c2622');
-  const edge = i => STAFF_COLORS[col[i]].hex;
-  // pole
-  out.push(`<rect x="37" y="34" width="6" height="250" fill="${wood}"/><rect x="41" y="34" width="2" height="250" fill="${dark}"/>`);
-  // crown
-  out.push(`<polygon points="16,38 18,10 29,24 40,4 51,24 62,10 64,38" fill="${tint(0)}" stroke="${edge(0)}" stroke-width="2"/>`);
-  // orb
-  out.push(`<circle cx="40" cy="82" r="21" fill="${edge(1)}" opacity="0.18"/><circle cx="40" cy="82" r="15" fill="${tint(1)}" stroke="${edge(1)}" stroke-width="2"/>`);
-  if (slots[1]) out.push(`<rect x="33" y="74" width="5" height="5" fill="#ffffff" opacity="0.6"/>`);
-  // grip
-  out.push(`<rect x="33" y="122" width="14" height="36" fill="${tint(2)}" stroke="${edge(2)}" stroke-width="2"/>`);
-  out.push(`<rect x="33" y="130" width="14" height="3" fill="${dark}"/><rect x="33" y="139" width="14" height="3" fill="${dark}"/><rect x="33" y="148" width="14" height="3" fill="${dark}"/>`);
-  // shaft
-  out.push(`<polygon points="40,176 50,198 40,220 30,198" fill="${tint(3)}" stroke="${edge(3)}" stroke-width="2"/>`);
-  // foot
-  out.push(`<polygon points="31,240 49,240 46,266 40,290 34,266" fill="${tint(4)}" stroke="${edge(4)}" stroke-width="2"/>`);
-  return `<svg viewBox="0 0 80 294" width="80" height="294" xmlns="http://www.w3.org/2000/svg">${out.join('')}</svg>`;
-}
-
 // ── After a gym: one of three parts ───────────────────────────────────────────
 function showPartChoice(ids, onPick) {
   const box = _staffOverlay('staff-choice-overlay');
@@ -228,14 +227,14 @@ function showPartChoice(ids, onPick) {
     const p = STAFF_PARTS[id], own = ownedPartLevel(id), hex = STAFF_COLORS[p.color].hex;
     const card = document.createElement('div');
     card.className = 'staff-part';
-    card.style.borderColor = hex;
-    card.innerHTML = `<div class="staff-part-name">${partIconSVG(id, 22)} ${p.name}</div>
+    card.innerHTML = `${_partPictureHTML(id, partHome(id), false)}<div class="staff-part-body"><div class="staff-part-name">${p.name}</div>
       <div class="staff-part-text">${partText(id, own + 1)}</div>
-      <div class="staff-part-note">${_levelPips(own + 1, hex)} ${own ? 'Level ' + own + ' to ' + (own + 1) : 'New ' + p.color + ' part'}</div>`;
+      <div class="staff-part-note">${_levelPips(own + 1, hex)} ${own ? 'Level ' + own + ' to ' + (own + 1) : 'New ' + p.color + ' part'}</div></div>`;
     card.onclick = () => { _closeStaffOverlay('staff-choice-overlay'); onPick(id); };
     list.appendChild(card);
   });
   box.appendChild(list);
+  paintStaffArt();
 }
 
 // ── Before a new game plus run: build a staff, or take one from the tree ──────
@@ -249,17 +248,19 @@ function showStaffChoice(onDone) {
     <div class="staff-sub">Enemies this run have ${up(ngHPMult())}% more HP and hit ${up(ngDmgMult())}% harder.</div>
     <div class="staff-start">
       <div class="staff-start-card" onclick="staffChoiceBuild()">
+        ${staffArtHTML(savedStaffSlots(id), 1, false)}
         <div class="staff-part-name">Build It</div>
         <div>${_colorDots(id)}</div>
         <div class="staff-part-text">Take ${STAFF_LAYOUTS[id].name === 'Your old staff' ? 'your old staff' : STAFF_LAYOUTS[id].name} with the parts you fitted in the workshop.</div>
-        <div class="staff-part-note">${savedStaffSlots(id).filter(p => !!p).map(p => partIconSVG(p, 18)).join('')}</div>
       </div>
       <div class="staff-start-card" onclick="staffChoiceTree()">
+        ${staffArtHTML(['survivors_grit', 'survivors_grit', 'survivors_grit', 'survivors_grit', 'survivors_grit'], 1, true)}
         <div class="staff-part-name">Take What the Tree Gives</div>
         <div class="staff-part-text">A random staff with five random parts, each a level above yours. Beat a gym with it and keep one of them.</div>
       </div>
     </div>
     <div class="staff-foot"><button class="staff-btn quiet" onclick="staffChoiceBack()">Back to the lobby</button></div>`;
+  paintStaffArt();
 }
 
 function _startWithStaff(fromTree) {
@@ -282,15 +283,16 @@ function staffChoiceTree() {
   const box = _staffOverlay('staff-start-overlay');
   const rows = gift.slots.map((id, i) => {
     const hex = STAFF_COLORS[l.slots[i]].hex, level = treeGiftLevel(id);
-    return `<div class="staff-comp" style="border-color:${hex}55;"><div class="staff-comp-name" style="color:${hex};">${STAFF_COMPONENTS[i]}</div>
-      <div class="staff-comp-part">${partIconSVG(id, 18)} ${STAFF_PARTS[id].name} ${_levelPips(level, hex)}</div><div class="staff-comp-text">${partText(id, level)}</div></div>`;
+    return `<div class="staff-comp fixed"><div class="staff-comp-name"><span class="staff-dot" style="background:${hex};"></span> ${STAFF_COMPONENTS[i]}</div>
+      <div class="staff-comp-part">${STAFF_PARTS[id].name} ${_levelPips(level, hex)}</div><div class="staff-comp-text">${partText(id, level)}</div></div>`;
   }).join('');
   box.innerHTML = `<div class="staff-title">The Tree Gives You ${l.name === 'Your old staff' ? 'Your Old Staff' : l.name}</div>
     <div class="staff-sub">It will wait on the branch until you take it.</div>
-    <div class="staff-build"><div class="staff-picture">${staffPictureSVG(gift.id, gift.slots)}</div><div class="staff-components">${rows}</div></div>
+    <div class="staff-build"><div class="staff-picture">${staffArtHTML(gift.slots, _artPx(), false)}</div><div class="staff-components">${rows}</div></div>
     <div class="staff-bonus">✦ ${l.name}: ${l.bonus}</div>
     <div class="staff-foot"><button class="staff-btn" onclick="staffChoiceTake()">Take it</button>
       <button class="staff-btn quiet" onclick="showStaffChoice(_staffChoiceDone)">Back</button></div>`;
+  paintStaffArt();
 }
 
 // ── After the Game Master falls: take the throne, or plant the staff ────────────

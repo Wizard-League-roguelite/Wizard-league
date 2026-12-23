@@ -200,7 +200,7 @@ function _addStaffLootCards(cards, loot) {
   const part = loot.won ? STAFF_PARTS[loot.won.id] : null;
   const card = document.createElement('div');
   card.className = 'pbl-card pbl-card-reward pbl-card-staff';
-  card.innerHTML = `<div class="pbl-card-icon">${part ? partIconSVG(part.id, 30) : '🪄'}</div><div class="pbl-card-body">
+  card.innerHTML = `<div class="pbl-card-icon">${part ? _partPictureHTML(part.id, partHome(part.id), false) : '🪄'}</div><div class="pbl-card-body">
     <div class="pbl-card-label">${part ? part.name + ' · Level ' + loot.won.level : 'Staff Part'}</div>
     <div class="pbl-card-sub">${part ? partText(part.id, loot.won.level) + '. Click to collect' : 'Click to choose'}</div></div><div class="pbl-card-arrow">›</div>`;
   card.onclick = () => {
@@ -213,6 +213,7 @@ function _addStaffLootCards(cards, loot) {
     });
   };
   cards.appendChild(card);
+  paintStaffArt();
 }
 
 function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId, staffLoot) {

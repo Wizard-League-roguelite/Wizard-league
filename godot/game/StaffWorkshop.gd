@@ -2,6 +2,7 @@
 extends Node
 
 var _ws = null
+var WS_SPOTS = null
 var _wsBox = null
 # the element the editor is drawn in
 var _wsTitle = ""
@@ -18,6 +19,8 @@ func _boot():
 	# The staff being edited.
 	# mode: 'lobby' saves each change at once. 'refit' and 'swap' change the run when confirmed.
 	_ws = {"mode": "lobby", "staffId": "old", "slots": [], "start": [], "pick": 0}
+	# Rows of the picture that belong to each component: [top, height]
+	WS_SPOTS = [[2, 14], [16, 24], [54, 28], [83, 26], [110, 26]]
 
 # ── Opening the editor ────────────────────────────────────────────────────────
 func openStaffWorkshop(content = null, title = null):
@@ -150,11 +153,22 @@ func _wsRender():
 			head += _staffPickerHTML()
 	var color = JS.idx(layout.get("slots"), _ws.get("pick"))
 	var hex = JS.idx(Staffs.STAFF_COLORS, color).get("hex")
-	_wsBox.innerHTML = head + "\n    <div class=\"staff-build\">\n      <div class=\"staff-picture\">" + staffPictureSVG(layout.id, _ws.get("slots")) + "</div>\n      <div class=\"staff-components\">" + JS.join(JS.map(layout.get("slots"), func(c = null, i = null): return _componentHTML(c, i)), "") + "</div>\n    </div>\n    " + _bonusHTML(layout) + "\n    <div class=\"staff-parts-title\" style=\"color:" + JS.s(hex) + ";border-color:" + JS.s(hex) + "55;\">" + JS.s(JS.idx(Staffs.STAFF_COLORS, color).get("name")) + " parts for the " + JS.s(JS.idx(Staffs.STAFF_COMPONENTS, _ws.get("pick"))) + "</div>\n    <div class=\"staff-parts\">" + JS.join(JS.arr(JS.arr(Staffs.STAFF_PART_IDS).filter(func(id = null): return JS.eq(JS.idx(Staffs.STAFF_PARTS, id).get("color"), color))).map(func(id = null): return _partCardHTML(id)), "") + "</div>"
+	_wsBox.innerHTML = head + "\n    <div class=\"staff-bench\">\n      <div>\n        <div class=\"staff-build\">\n          " + _pictureHTML() + "\n          <div class=\"staff-components\">" + JS.join(JS.map(layout.get("slots"), func(c = null, i = null): return _componentHTML(c, i)), "") + "</div>\n        </div>\n        " + _bonusHTML(layout) + "\n      </div>\n      <div class=\"staff-shelf\">\n        <div class=\"staff-parts-title\"><span class=\"staff-dot\" style=\"background:" + JS.s(hex) + ";\"></span> " + JS.s(JS.idx(Staffs.STAFF_COLORS, color).get("name")) + " parts for the " + JS.s(JS.idx(Staffs.STAFF_COMPONENTS, _ws.get("pick"))) + "</div>\n        <div class=\"staff-parts\">" + JS.join(JS.arr(JS.arr(Staffs.STAFF_PART_IDS).filter(func(id = null): return JS.eq(JS.idx(Staffs.STAFF_PARTS, id).get("color"), color))).map(func(id = null): return _partCardHTML(id)), "") + "</div>\n      </div>\n    </div>"
+	StaffArt.paintStaffArt()
 	_wsBox.scrollTop = top
 	var btn = document.getElementById("staff-refit-done")
 	if JS.t(btn):
 		btn.textContent = ("Keep it as it is" if (JS.eq(_ws.get("mode"), "swap") and not JS.t(_wsChanged())) else "Continue")
+
+# Pixels of the pictures are smaller on phones
+func _artPx():
+	return (2 if window.innerWidth < 560 else 3)
+
+# The staff on the bench. Tapping a component on it chooses that component.
+func _pictureHTML():
+	var px = _artPx()
+	var spots = JS.join(JS.map(WS_SPOTS, func(s = null, i = null): return "<div class=\"staff-spot" + ("" if Staffs.isComponentOpen(i) else " locked") + "\" style=\"top:" + JS.s(JS.un(JS.idx(s, 0)) * px) + "px;height:" + JS.s(JS.un(JS.idx(s, 1)) * px) + "px;\" onclick=\"wsPickComponent(" + JS.s(i) + ")\"></div>"), "")
+	return "<div class=\"staff-picture\" style=\"width:" + JS.s(StaffArt.SA_W * px) + "px;height:" + JS.s(StaffArt.SA_H * px) + "px;\">" + StaffArt.staffArtHTML(_ws.get("slots"), px, false, JS.idx(WS_SPOTS, _ws.get("pick"))) + spots + "</div>"
 
 func _bonusHTML(layout = null):
 	if (layout.get("id") == "old" and not Staffs.isNewGamePlus()):
@@ -166,8 +180,8 @@ func _componentHTML(color = null, i = null):
 	var id = JS.idx(_ws.get("slots"), i)
 	var open = Staffs.isComponentOpen(i)
 	var picked = (open and JS.eq(i, _ws.get("pick")))
-	var body = ("<div class=\"staff-comp-text\">🔒 " + Staffs.componentOpensText(i) + "</div>" if not open else ("<div class=\"staff-comp-part\">" + PassiveIcons.partIconSVG(id, 18) + " " + JS.s(JS.idx(Staffs.STAFF_PARTS, id).get("name")) + " " + _levelPips(_wsLevel(id), hex) + "</div><div class=\"staff-comp-text\">" + JS.s(Staffs.partText(id, _wsLevel(id))) + "</div>" if JS.t(id) else "<div class=\"staff-comp-text\">Empty. Holds a " + JS.s(color) + " part</div>"))
-	return "<div class=\"staff-comp" + (" picked" if picked else "") + ("" if open else " locked") + "\" style=\"border-color:" + JS.s(hex) + ("" if picked else "55") + ";\" onclick=\"wsPickComponent(" + JS.s(i) + ")\">\n    <div class=\"staff-comp-name\" style=\"color:" + JS.s(hex) + ";\">" + JS.s(JS.idx(Staffs.STAFF_COMPONENTS, i)) + "</div>" + body + "</div>"
+	var body = ("<div class=\"staff-comp-text\">🔒 " + Staffs.componentOpensText(i) + "</div>" if not open else ("<div class=\"staff-comp-part\">" + JS.s(JS.idx(Staffs.STAFF_PARTS, id).get("name")) + " " + _levelPips(_wsLevel(id), hex) + "</div><div class=\"staff-comp-text\">" + JS.s(Staffs.partText(id, _wsLevel(id))) + "</div>" if JS.t(id) else "<div class=\"staff-comp-text\">Empty. Holds a " + JS.s(color) + " part</div>"))
+	return "<div class=\"staff-comp" + (" picked" if picked else "") + ("" if open else " locked") + "\" onclick=\"wsPickComponent(" + JS.s(i) + ")\">\n    <div class=\"staff-comp-name\"><span class=\"staff-dot\" style=\"background:" + JS.s(hex) + ";\"></span> " + JS.s(JS.idx(Staffs.STAFF_COMPONENTS, i)) + "</div>" + body + "</div>"
 
 func _levelPips(level = null, hex = null):
 	var s = ""
@@ -181,7 +195,7 @@ func _partCardHTML(id = null):
 	var level = _wsLevel(id)
 	var at = JS.indexOf(_ws.get("slots"), id)
 	if not JS.t(level):
-		return "<div class=\"staff-part missing\"><div class=\"staff-part-name\">" + PassiveIcons.partIconSVG(id, 22) + " " + JS.s(p.get("name")) + "</div>\n      <div class=\"staff-part-text\">" + JS.s(Staffs.partText(id, 1)) + "</div><div class=\"staff-part-note\">Not found yet</div></div>"
+		return "<div class=\"staff-part missing\">" + _partPictureHTML(id, _ws.get("pick"), true) + "<div class=\"staff-part-body\"><div class=\"staff-part-name\">" + JS.s(p.get("name")) + "</div>\n      <div class=\"staff-part-text\">" + JS.s(Staffs.partText(id, 1)) + "</div><div class=\"staff-part-note\">Not found yet</div></div></div>"
 	# At a campfire only one component can change, so parts that would change a second are blocked
 	var next = JS.slice(_ws.get("slots"))
 	if at >= 0:
@@ -191,7 +205,11 @@ func _partCardHTML(id = null):
 	var blocked = (JS.eq(_ws.get("mode"), "swap") and len(JS.filter(next, func(x = null, k = null): return not JS.eq(x, JS.idx(_ws.get("start"), k)))) > 1)
 	var where = ("Fitted. Tap to take off" if at == _ws.get("pick") else ("On the " + JS.s(JS.idx(Staffs.STAFF_COMPONENTS, at)) if at >= 0 else ("One swap only" if blocked else "Tap to fit")))
 	var fresh = ("<span class=\"staff-new\">NEW</span>" if JS.indexOf(Staffs.staffMeta().get("unseenParts"), id) >= 0 else "")
-	return "<div class=\"staff-part" + (" fitted" if at == _ws.get("pick") else "") + (" missing" if blocked else "") + "\" style=\"border-color:" + JS.s(hex) + ("" if at == _ws.get("pick") else "66") + ";\" onclick=\"wsTogglePart('" + JS.s(id) + "')\">\n    <div class=\"staff-part-name\">" + PassiveIcons.partIconSVG(id, 22) + " " + JS.s(p.get("name")) + " " + fresh + "</div>\n    <div class=\"staff-part-text\">" + JS.s(Staffs.partText(id, level)) + "</div>\n    <div class=\"staff-part-note\">" + _levelPips(level, hex) + " " + where + "</div></div>"
+	return "<div class=\"staff-part" + (" fitted" if at == _ws.get("pick") else "") + (" missing" if blocked else "") + "\" onclick=\"wsTogglePart('" + JS.s(id) + "')\">\n    " + _partPictureHTML(id, _ws.get("pick"), false) + "<div class=\"staff-part-body\"><div class=\"staff-part-name\">" + JS.s(p.get("name")) + " " + fresh + "</div>\n    <div class=\"staff-part-text\">" + JS.s(Staffs.partText(id, level)) + "</div>\n    <div class=\"staff-part-note\">" + _levelPips(level, hex) + " " + where + "</div></div></div>"
+
+# A part as it looks on component i. shadow: only its outline, for parts not found yet
+func _partPictureHTML(id = null, i = null, shadow = null):
+	return "<div class=\"staff-part-pic\">" + StaffArt.partArtHTML(id, i, (1 if JS.eq(i, 0) else 2), shadow) + "</div>"
 
 func _colorDots(layoutId = null):
 	return JS.join(JS.arr(JS.idx(Staffs.STAFF_LAYOUTS, layoutId).get("slots")).map(func(c = null): return "<span class=\"staff-dot\" style=\"background:" + JS.s(JS.idx(Staffs.STAFF_COLORS, c).get("hex")) + ";\"></span>"), "")
@@ -203,32 +221,6 @@ func _staffPickerHTML():
 		var open = Staffs.isStaffUnlocked(id)
 		return "<div class=\"staff-pick" + (" picked" if JS.eq(id, _ws.get("staffId")) else "") + ("" if open else " locked") + "\" onclick=\"wsPickStaff('" + JS.s(id) + "')\">\n      <div class=\"staff-pick-name\">" + JS.s(l.get("name")) + "</div><div>" + _colorDots(id) + "</div>\n      <div class=\"staff-pick-text\">" + JS.s((l.get("bonus") if open else "Beat " + JS.s(l.get("leader")) + " to unlock")) + "</div></div>"
 	return "<div class=\"staff-picker\">" + JS.join(JS.arr(Staffs.STAFF_ORDER).map(_fn1), "") + "</div>"
-
-# ── Picture of a staff ────────────────────────────────────────────────────────
-# Five sections, top to bottom. Each fitted part shows as its color and icon.
-func staffPictureSVG(layoutId = null, slots = null):
-	var wood = "#8a6238"
-	var dark = "#5c3f22"
-	var out = []
-	var col = JS.idx(Staffs.STAFF_LAYOUTS, layoutId).get("slots")
-	var tint = func(i = null): return (JS.idx(Staffs.STAFF_PARTS, JS.idx(slots, i)).get("tint") if (JS.t(JS.idx(slots, i)) and Staffs.isComponentOpen(i)) else "#2c2622")
-	var edge = func(i = null): return JS.idx(Staffs.STAFF_COLORS, JS.idx(col, i)).get("hex")
-	# pole
-	out.append("<rect x=\"37\" y=\"34\" width=\"6\" height=\"250\" fill=\"" + wood + "\"/><rect x=\"41\" y=\"34\" width=\"2\" height=\"250\" fill=\"" + dark + "\"/>")
-	# crown
-	out.append("<polygon points=\"16,38 18,10 29,24 40,4 51,24 62,10 64,38\" fill=\"" + JS.s(tint.call(0)) + "\" stroke=\"" + JS.s(edge.call(0)) + "\" stroke-width=\"2\"/>")
-	# orb
-	out.append("<circle cx=\"40\" cy=\"82\" r=\"21\" fill=\"" + JS.s(edge.call(1)) + "\" opacity=\"0.18\"/><circle cx=\"40\" cy=\"82\" r=\"15\" fill=\"" + JS.s(tint.call(1)) + "\" stroke=\"" + JS.s(edge.call(1)) + "\" stroke-width=\"2\"/>")
-	if JS.t(JS.idx(slots, 1)):
-		out.append("<rect x=\"33\" y=\"74\" width=\"5\" height=\"5\" fill=\"#ffffff\" opacity=\"0.6\"/>")
-	# grip
-	out.append("<rect x=\"33\" y=\"122\" width=\"14\" height=\"36\" fill=\"" + JS.s(tint.call(2)) + "\" stroke=\"" + JS.s(edge.call(2)) + "\" stroke-width=\"2\"/>")
-	out.append("<rect x=\"33\" y=\"130\" width=\"14\" height=\"3\" fill=\"" + dark + "\"/><rect x=\"33\" y=\"139\" width=\"14\" height=\"3\" fill=\"" + dark + "\"/><rect x=\"33\" y=\"148\" width=\"14\" height=\"3\" fill=\"" + dark + "\"/>")
-	# shaft
-	out.append("<polygon points=\"40,176 50,198 40,220 30,198\" fill=\"" + JS.s(tint.call(3)) + "\" stroke=\"" + JS.s(edge.call(3)) + "\" stroke-width=\"2\"/>")
-	# foot
-	out.append("<polygon points=\"31,240 49,240 46,266 40,290 34,266\" fill=\"" + JS.s(tint.call(4)) + "\" stroke=\"" + JS.s(edge.call(4)) + "\" stroke-width=\"2\"/>")
-	return "<svg viewBox=\"0 0 80 294\" width=\"80\" height=\"294\" xmlns=\"http://www.w3.org/2000/svg\">" + JS.join(out, "") + "</svg>"
 
 # ── After a gym: one of three parts ───────────────────────────────────────────
 func showPartChoice(ids = null, onPick = null):
@@ -243,21 +235,22 @@ func showPartChoice(ids = null, onPick = null):
 		var hex = JS.idx(Staffs.STAFF_COLORS, p.get("color")).get("hex")
 		var card = document.createElement("div")
 		card.className = "staff-part"
-		card.style.borderColor = hex
-		card.innerHTML = "<div class=\"staff-part-name\">" + PassiveIcons.partIconSVG(id, 22) + " " + JS.s(p.get("name")) + "</div>\n      <div class=\"staff-part-text\">" + JS.s(Staffs.partText(id, own + 1)) + "</div>\n      <div class=\"staff-part-note\">" + _levelPips(own + 1, hex) + " " + ("Level " + JS.s(own) + " to " + JS.s(own + 1) if JS.t(own) else "New " + JS.s(p.get("color")) + " part") + "</div>"
+		card.innerHTML = _partPictureHTML(id, StaffArt.partHome(id), false) + "<div class=\"staff-part-body\"><div class=\"staff-part-name\">" + JS.s(p.get("name")) + "</div>\n      <div class=\"staff-part-text\">" + JS.s(Staffs.partText(id, own + 1)) + "</div>\n      <div class=\"staff-part-note\">" + _levelPips(own + 1, hex) + " " + ("Level " + JS.s(own) + " to " + JS.s(own + 1) if JS.t(own) else "New " + JS.s(p.get("color")) + " part") + "</div></div>"
 		var _fn2 = func():
 			_closeStaffOverlay("staff-choice-overlay")
 			onPick.call(id)
 		card.onclick = _fn2
 		list.appendChild(card)
 	box.appendChild(list)
+	StaffArt.paintStaffArt()
 
 func showStaffChoice(onDone = null):
 	_staffChoiceDone = onDone
 	var box = _staffOverlay("staff-start-overlay")
 	var id = Staffs.staffMeta().get("staffId")
 	var up = func(m = null): return JS.round((m - 1) * 100)
-	box.innerHTML = "<div class=\"staff-title\">The Staff Tree</div>\n    <div class=\"staff-sub\">Enemies this run have " + JS.s(up.call(Staffs.ngHPMult())) + "% more HP and hit " + JS.s(up.call(Staffs.ngDmgMult())) + "% harder.</div>\n    <div class=\"staff-start\">\n      <div class=\"staff-start-card\" onclick=\"staffChoiceBuild()\">\n        <div class=\"staff-part-name\">Build It</div>\n        <div>" + _colorDots(id) + "</div>\n        <div class=\"staff-part-text\">Take " + JS.s(("your old staff" if JS.idx(Staffs.STAFF_LAYOUTS, id).get("name") == "Your old staff" else JS.idx(Staffs.STAFF_LAYOUTS, id).get("name"))) + " with the parts you fitted in the workshop.</div>\n        <div class=\"staff-part-note\">" + JS.join(JS.arr(JS.arr(Staffs.savedStaffSlots(id)).filter(func(p = null): return not (not JS.t(p)))).map(func(p = null): return PassiveIcons.partIconSVG(p, 18)), "") + "</div>\n      </div>\n      <div class=\"staff-start-card\" onclick=\"staffChoiceTree()\">\n        <div class=\"staff-part-name\">Take What the Tree Gives</div>\n        <div class=\"staff-part-text\">A random staff with five random parts, each a level above yours. Beat a gym with it and keep one of them.</div>\n      </div>\n    </div>\n    <div class=\"staff-foot\"><button class=\"staff-btn quiet\" onclick=\"staffChoiceBack()\">Back to the lobby</button></div>"
+	box.innerHTML = "<div class=\"staff-title\">The Staff Tree</div>\n    <div class=\"staff-sub\">Enemies this run have " + JS.s(up.call(Staffs.ngHPMult())) + "% more HP and hit " + JS.s(up.call(Staffs.ngDmgMult())) + "% harder.</div>\n    <div class=\"staff-start\">\n      <div class=\"staff-start-card\" onclick=\"staffChoiceBuild()\">\n        " + StaffArt.staffArtHTML(Staffs.savedStaffSlots(id), 1, false) + "\n        <div class=\"staff-part-name\">Build It</div>\n        <div>" + _colorDots(id) + "</div>\n        <div class=\"staff-part-text\">Take " + JS.s(("your old staff" if JS.idx(Staffs.STAFF_LAYOUTS, id).get("name") == "Your old staff" else JS.idx(Staffs.STAFF_LAYOUTS, id).get("name"))) + " with the parts you fitted in the workshop.</div>\n      </div>\n      <div class=\"staff-start-card\" onclick=\"staffChoiceTree()\">\n        " + StaffArt.staffArtHTML(["survivors_grit", "survivors_grit", "survivors_grit", "survivors_grit", "survivors_grit"], 1, true) + "\n        <div class=\"staff-part-name\">Take What the Tree Gives</div>\n        <div class=\"staff-part-text\">A random staff with five random parts, each a level above yours. Beat a gym with it and keep one of them.</div>\n      </div>\n    </div>\n    <div class=\"staff-foot\"><button class=\"staff-btn quiet\" onclick=\"staffChoiceBack()\">Back to the lobby</button></div>"
+	StaffArt.paintStaffArt()
 
 func _startWithStaff(fromTree = null):
 	Staffs._useTreeGift = fromTree
@@ -285,9 +278,10 @@ func staffChoiceTree():
 	var _fn3 = func(id = null, i = null):
 		var hex = JS.idx(Staffs.STAFF_COLORS, JS.idx(l.get("slots"), i)).get("hex")
 		var level = Staffs.treeGiftLevel(id)
-		return "<div class=\"staff-comp\" style=\"border-color:" + JS.s(hex) + "55;\"><div class=\"staff-comp-name\" style=\"color:" + JS.s(hex) + ";\">" + JS.s(JS.idx(Staffs.STAFF_COMPONENTS, i)) + "</div>\n      <div class=\"staff-comp-part\">" + PassiveIcons.partIconSVG(id, 18) + " " + JS.s(JS.idx(Staffs.STAFF_PARTS, id).get("name")) + " " + _levelPips(level, hex) + "</div><div class=\"staff-comp-text\">" + JS.s(Staffs.partText(id, level)) + "</div></div>"
+		return "<div class=\"staff-comp fixed\"><div class=\"staff-comp-name\"><span class=\"staff-dot\" style=\"background:" + JS.s(hex) + ";\"></span> " + JS.s(JS.idx(Staffs.STAFF_COMPONENTS, i)) + "</div>\n      <div class=\"staff-comp-part\">" + JS.s(JS.idx(Staffs.STAFF_PARTS, id).get("name")) + " " + _levelPips(level, hex) + "</div><div class=\"staff-comp-text\">" + JS.s(Staffs.partText(id, level)) + "</div></div>"
 	var rows = JS.join(JS.map(gift.get("slots"), _fn3), "")
-	box.innerHTML = "<div class=\"staff-title\">The Tree Gives You " + JS.s(("Your Old Staff" if l.get("name") == "Your old staff" else l.get("name"))) + "</div>\n    <div class=\"staff-sub\">It will wait on the branch until you take it.</div>\n    <div class=\"staff-build\"><div class=\"staff-picture\">" + staffPictureSVG(gift.id, gift.get("slots")) + "</div><div class=\"staff-components\">" + rows + "</div></div>\n    <div class=\"staff-bonus\">✦ " + JS.s(l.get("name")) + ": " + JS.s(l.get("bonus")) + "</div>\n    <div class=\"staff-foot\"><button class=\"staff-btn\" onclick=\"staffChoiceTake()\">Take it</button>\n      <button class=\"staff-btn quiet\" onclick=\"showStaffChoice(_staffChoiceDone)\">Back</button></div>"
+	box.innerHTML = "<div class=\"staff-title\">The Tree Gives You " + JS.s(("Your Old Staff" if l.get("name") == "Your old staff" else l.get("name"))) + "</div>\n    <div class=\"staff-sub\">It will wait on the branch until you take it.</div>\n    <div class=\"staff-build\"><div class=\"staff-picture\">" + StaffArt.staffArtHTML(gift.get("slots"), _artPx(), false) + "</div><div class=\"staff-components\">" + rows + "</div></div>\n    <div class=\"staff-bonus\">✦ " + JS.s(l.get("name")) + ": " + JS.s(l.get("bonus")) + "</div>\n    <div class=\"staff-foot\"><button class=\"staff-btn\" onclick=\"staffChoiceTake()\">Take it</button>\n      <button class=\"staff-btn quiet\" onclick=\"showStaffChoice(_staffChoiceDone)\">Back</button></div>"
+	StaffArt.paintStaffArt()
 
 # ── After the Game Master falls: take the throne, or plant the staff ────────────
 func showEndingChoice(onThrone = null, onPlant = null):
