@@ -53,6 +53,7 @@ function showPartSighting() {
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+  pickMapNode(node.id);
 }
 
 // ── 2. Meeting the carrier ────────────────────────────────────────────────────

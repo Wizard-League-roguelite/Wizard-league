@@ -137,6 +137,7 @@ func loadBattle(enc = null):
 	var _gymDef = Encounters.currentGymDef()
 	State._setZoneElement((_gymDef.get("element") if (JS.t(_gymDef) and JS.t(_gymDef.get("element"))) else State.playerElement))
 	Helpers.resetStatusForBattle()
+	BattleFx.battleFxReset()
 	# Initialize all books' spells (CDs reset, PP calculated) so non-active books are ready too
 	for book in JS.iter(JS.or_(State.player.get("spellbooks"), [])):
 		for s in JS.iter(book.get("spells")):
@@ -202,7 +203,9 @@ func loadBattle(enc = null):
 			if JS.t(e.get("alive")):
 				e.get("status").foamStacks = (JS.or_(e.get("status").get("foamStacks"), 0)) + State.player.get("_talentFoamStart")
 	var label = ("⚔ Gym " + JS.s(State.currentGymIdx + 1) + " — " + JS.s(enc.get("name")) + " ⚔" if JS.t(enc.get("isGym")) else ("⚔ Pack Encounter ⚔" if JS.t(enc.get("isPack")) else "⚔ Battle " + JS.s(State.battleNumber) + " ⚔"))
-	document.getElementById("combat-round-label").textContent = label
+	document.getElementById("combat-round-label").textContent = JS.replace(label, JS.re("⚔", "g"), "").strip_edges()
+	State.combat._title = JS.replace(label, JS.re("⚔", "g"), "").strip_edges()
+	BattleHud.drawHudPortrait()
 	# player-hud-name is set by updateHPBars; set element badge
 	var badge = document.getElementById("combat-element-badge")
 	var gym = Encounters.currentGymDef()

@@ -17,7 +17,7 @@ func _ready() -> void:
 		win.content_scale_size = win.size
 		win.size_changed.connect(func(): win.content_scale_size = win.size)
 	InlineJS.setup(GameModules.GLOBALS)
-	document.load_page("res://web/index.html", ["res://web/styles.css"])
+	document.load_page("res://web/index.html", ["res://web/styles.css", "res://web/game-ui.css"])
 	for m in GameModules.ORDER:
 		var mod := get_node_or_null("/root/" + m)
 		if mod != null: mod._boot()

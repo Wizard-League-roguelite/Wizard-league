@@ -137,6 +137,17 @@ func _botAct():
 		_botRecord("END hp=" + JS.s(State.player.get("hp")) + " enemy=" + JS.join(JS.arr(State.combat.get("enemies")).map(func(e = null): return e.get("hp")), "/"))
 		Combat.commitEndTurn()
 		return
+	# On the map: open the card of the first stop, then go there
+	var stop = (document.querySelector(".zn-available") if (JS.eq(id, "map-screen") and JS.eq(scope, scr)) else null)
+	if JS.t(stop):
+		if JS.t(MapCanvas._znTravelling):
+			return
+		if MapHud._znPicked < 0:
+			_botRecord("STOP " + JS.s(stop.className))
+			stop.click()
+		else:
+			MapHud.goToPickedNode()
+		return
 	var cands = JS.arr(JS.arr(scope.querySelectorAll("*"))).filter(func(el = null): return (((not (not JS.t(el.get("onclick"))) or JS.eq(el.get("tagName"), "BUTTON")) and _botVisible(el)) and not _botAvoided(el)))
 	if not JS.t(len(cands)):
 		return

@@ -375,6 +375,7 @@ func startRound():
 	renderQueue()
 	updateActionUI()
 	UI.setPlayerTurnUI(true)
+	BattleHud.battleRoundBanner()
 
 # ── Air: extra priority added to each queued action ─────────────────────────
 func _airQueuePriorityBonus():
@@ -481,6 +482,7 @@ func renderQueue():
 		slots.innerHTML = ""
 		if JS.t(playedRow):
 			var _dragSrcQIdx = [null]
+			var _order = [null]
 			playedRow.innerHTML = ""
 			# ── Build interleaved preview (same logic as commitEndTurn) ────────────
 			var _fn10 = func():
@@ -533,20 +535,15 @@ func renderQueue():
 				return flat
 			var _previewFlat = (_fn10).call()
 			_dragSrcQIdx[0] = null
+			_order[0] = 0
 			for entry in JS.iter(_previewFlat):
 				var isPlayer = JS.idx(entry, "isPlayer")
 				var action = JS.idx(entry, "action")
 				var qIdx = JS.idx(entry, "qIdx")
-				var eab = JS.idx(entry, "eab")
-				var pc = document.createElement("div")
+				_order[0] += 1
+				var pc = BattleHud.turnCard(isPlayer, action, (null if JS.t(isPlayer) else JS.idx(State.combat.get("enemies"), entry.get("p").get("idx"))), _order[0], false)
 				if JS.t(isPlayer):
-					pc.className = "played-card"
 					pc.draggable = true
-					var _pcIcon = (SpellIcons.spellIconSVG(action.get("spellObj"), 22) if (JS.t(action.get("spellObj")) and true) else "<span>" + (JS.or_(JS.idx(JS.split(JS.or_(action.get("label"), ""), " "), 0), "✦")) + "</span>")
-					var _pcPri = JS.or_(action.get("priority"), 0)
-					var _priBadge = ("<div class=\"pc-priority\" style=\"font-size:.65rem;color:" + ("#7af" if _pcPri > 0 else "#f97") + ";line-height:1;\">" + ("↑" if _pcPri > 0 else "↓") + JS.s(abs(_pcPri)) + "</div>" if _pcPri != 0 else "")
-					var _eabBadge = ("<div style=\"font-size:.52rem;color:#f97;line-height:1;margin-top:1px;\" title=\"Enemy acts " + JS.s(eab) + "x before this spell\">⚔" + JS.s(eab) + "</div>" if eab > 0 else "")
-					pc.innerHTML = "<div class=\"pc-emoji\">" + _pcIcon + "</div><div class=\"pc-name\">" + JS.replace(JS.or_(action.get("label"), ""), JS.re("^[^\\s]+\\s*", ""), "") + "</div>" + _priBadge + _eabBadge
 					pc.title = "Drag to reorder · Click to unqueue"
 					pc.onclick = func(): return removeFromQueue(qIdx)
 					var _fn11 = func(e = null):
@@ -574,23 +571,6 @@ func renderQueue():
 						renderQueue()
 						UI.renderSpellButtons()
 					pc.addEventListener("drop", _fn14)
-				else:
-					# Enemy action card
-					var _eEnemy = JS.idx(State.combat.get("enemies"), entry.get("p").get("idx"))
-					var _eName = (_eEnemy.get("name") if JS.t(_eEnemy) else "Enemy")
-					var _pcPri = JS.or_(action.get("priority"), 0)
-					var _priBadge = ("<div class=\"pc-priority\" style=\"font-size:.65rem;color:" + ("#f97" if _pcPri > 0 else "#7af") + ";line-height:1;\">" + ("↑" if _pcPri > 0 else "↓") + JS.s(abs(_pcPri)) + "</div>" if _pcPri != 0 else "")
-					var _ie = action.get("_intentEntry")
-					var _hint = ((JS.callm(_ie, "hintFn", []) if JS.t(_ie.get("hintFn")) else JS.or_(_ie.get("hint"), "")) if JS.t(_ie) else "")
-					var _eElem = (JS.or_(_eEnemy.get("element"), "Neutral") if JS.t(_eEnemy) else "Neutral")
-					var _eRawId = JS.or_((_ie.get("id") if JS.t(_ie) else _ie), "")
-					var _eStrippedId = JS.replace(_eRawId, JS.re("^(fire|water|ice|lightning|earth|nature|plasma|air)_", ""), "")
-					var _eIconId = (_eRawId if (true and JS.t(JS.idx(SpellIcons.SPELL_ICON_DATA, _eRawId))) else (_eStrippedId if (true and JS.t(JS.idx(SpellIcons.SPELL_ICON_DATA, _eStrippedId))) else null))
-					var _eIcon = (SpellIcons.spellIconSVG({"id": _eIconId, "element": _eElem}, 22) if (JS.t(_eIconId) and true) else "<span>" + (JS.or_(JS.idx(JS.split(JS.or_(action.get("label"), ""), " "), 0), "⚔")) + "</span>")
-					pc.className = "played-card enemy-queued-card"
-					pc.style.cssText = "background:#1a0a0a;border-color:#5a1a1a;cursor:default;opacity:.85;"
-					pc.innerHTML = "<div class=\"pc-emoji\">" + _eIcon + "</div><div class=\"pc-name\" style=\"color:#d08080;\">" + (JS.or_(action.get("label"), "Attack")) + "</div>" + _priBadge
-					pc.title = JS.s(_eName) + ": " + (JS.or_(action.get("label"), "Attack")) + ("\n" + JS.s(_hint) if JS.t(_hint) else "")
 				playedRow.appendChild(pc)
 			# Drop zone on card-hand-area to drag a played card back to hand (unqueue)
 			var handArea = document.getElementById("card-hand-area")
@@ -792,6 +772,7 @@ func commitEndTurn():
 	if JS.t(State.combat.get("_afterburnActive")):
 		_tickAfterburn("before")
 	State.combat._gen = (JS.or_(State.combat.get("_gen"), 0)) + 1
+	BattleHud.showTurnOrder(flatActions)
 	resolveFlat(flatActions, 0, State.combat.get("_gen"))
 
 func _tickAfterburn(phase = null):
@@ -839,6 +820,9 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 	var p = JS.idx(_d28, "p")
 	var action = JS.idx(_d28, "action")
 	var isPlasmaFinal = JS.idx(_d28, "isPlasmaFinal")
+	BattleHud.stepTurnOrder(idx)
+	if (p.get("id") == "player" or ((JS.t(JS.idx(State.combat.get("enemies"), p.get("idx"))) and JS.t(JS.idx(State.combat.get("enemies"), p.get("idx")).get("alive"))) and not (JS.idx(State.combat.get("enemies"), p.get("idx")).get("status").get("stunned") > 0))):
+		BattleFx.battleFxLunge(("player" if p.get("id") == "player" else "enemy"), JS.or_(p.get("idx"), 0))
 	var _fn29 = func():
 		if not JS.t(State.combat.get("over")):
 			JS.setTimeout(func(): return resolveFlat(flatActions, idx + 1, chainGen), 320)
@@ -1223,13 +1207,15 @@ func endBattle(won = null):
 		return
 	State.combat.over = true
 	UI.setPlayerTurnUI(false)
-	Sprites.stopBattleLoop()
 	PartDiscovery.hidePartMeeting()
 	State.combat.summons = []
 	if JS.t(won):
 		var _lootItemId = [null]
 		var isGym = JS.some(State.combat.get("enemies"), func(e = null): return JS.t(e.get("isGym")))
 		UI.log_("⚔ Victory!", "win")
+		BattleHud.battleBanner("Victory", "", "win")
+		JS.setTimeout(Sprites.stopBattleLoop, 880)
+		# the last blow still plays out
 		if JS.t(State.player.get("_ktRecoveryPct")):
 			Helpers.applyHeal("player", floori(Helpers.maxHPFor("player") * JS.un(State.player.get("_ktRecoveryPct"))), "💊 Recovery")
 		Staffs.staffWinRewards()
@@ -1335,6 +1321,8 @@ func endBattle(won = null):
 			JS.setTimeout(startRound, 1400)
 		else:
 			UI.log_("💀 All lives lost. Your run ends here.", "lose")
+			BattleHud.battleBanner("Defeated", "", "lose")
+			JS.setTimeout(Sprites.stopBattleLoop, 1180)
 			JS.setTimeout(MapLogic.showGameOver, 1200)
 
 # ── ZONE TICK ─────────────────────────────────────────────────────────────────

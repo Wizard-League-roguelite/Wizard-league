@@ -77,6 +77,7 @@ func showPartSighting():
 			JS.requestAnimationFrame(step_[0])
 	step_[0] = _fn1
 	JS.requestAnimationFrame(step_[0])
+	MapHud.pickMapNode(node.id)
 
 func showPartMeeting(id = null):
 	var first = (not Staffs.isPartKnown(id))

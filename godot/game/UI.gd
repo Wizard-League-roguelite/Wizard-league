@@ -10,7 +10,7 @@ var _deckModeLayoutActive = false
 var _showingItemHand = false
 var _ELEM_CARD_COLORS = null
 # ── DECK MODE: ARENA OVERLAY RENDERERS ────────────────────────────────────────
-# Left panel: always 3 deck slots shown as mini cards
+# Left panel: one mini card for each deck the player has
 var DECK_SLOT_COUNT = 3
 
 func _boot():
@@ -25,7 +25,7 @@ func _boot():
 		"Nature": "#28a028",
 		"Plasma": "#b050c0",
 		"Air": "#90c8cc",
-		"Neutral": "#666",
+		"Neutral": "#8c7c68",
 	}
 
 # ===== ui.js =====
@@ -63,9 +63,7 @@ func updateStatsUI():
 	if JS.t(mi):
 		mi.textContent = len(State.player.get("inventory"))
 	# Deck mode stats panel
-	var dsp = document.getElementById("deck-stats-panel")
-	if JS.t(dsp):
-		dsp.style.display = "flex"
+	if JS.t(document.getElementById("deck-stats-panel")):
 		var _e = func(id = null): return document.getElementById(id)
 		var a = _e.call("dsp-atk")
 		if JS.t(a):
@@ -78,34 +76,10 @@ func updateStatsUI():
 			d.textContent = dispDef
 		var g = _e.call("dsp-gold")
 		if JS.t(g):
-			g.textContent = JS.s(State.player.get("gold")) + "g"
+			g.textContent = State.player.get("gold")
 		var l = _e.call("dsp-lives")
 		if JS.t(l):
 			l.textContent = heartsStr
-		# Position above the deck slots — bottom edge at ~50% of arena height
-		var _arena2 = document.getElementById("battle-canvas")
-		var _arenaEl = (_arena2.get("parentElement") if JS.t(_arena2) else _arena2)
-		var arenaH = (_arenaEl.offsetHeight if JS.t(_arenaEl) else 0)
-		dsp.style.bottom = JS.s(JS.round(arenaH * 0.5) + 30) + "px"
-		dsp.style.top = ""
-		# Position passives above HUD
-		var hud2 = document.getElementById("arena-player-hud")
-		var passives = document.getElementById("arena-passives")
-		if (JS.t(hud2) and JS.t(passives)):
-			passives.style.bottom = JS.s((JS.or_(hud2.get("offsetHeight"), 44)) + 11) + "px"
-	elif JS.t(dsp):
-		dsp.style.display = "none"
-
-func _repositionDeckSwitcher():
-	var hud = document.getElementById("arena-player-hud")
-	var passives = document.getElementById("arena-passives")
-	var deckSw = document.getElementById("arena-deck-switcher")
-	if (not JS.t(hud) or not JS.t(deckSw)):
-		return
-	var hudH = JS.or_(hud.get("offsetHeight"), 44)
-	var passBottom = hudH + 11
-	var passH = (JS.or_(passives.get("offsetHeight"), 0) if JS.t(passives) else 0)
-	deckSw.style.bottom = JS.s(passBottom + (passH + 8 if passH > 0 else 0)) + "px"
 
 # ===============================
 # UI HELPERS
@@ -119,7 +93,6 @@ func renderEnemyCards():
 	hud.innerHTML = ""
 	var count = len(JS.or_(State.combat.get("enemies"), []))
 	var scl = (1.0 if count <= 1 else (0.95 if count == 2 else (0.85 if count == 3 else (0.74 if count == 4 else 0.64))))
-	var pad = ("4px 7px 3px" if count <= 2 else ("3px 5px 2px" if count <= 3 else "2px 4px 2px"))
 	var fs = func(b = null): return JS.toFixed(b * scl, 2) + "rem"
 	hud.style.setProperty("--cfs", JS.toFixed(scl, 3))
 	# For deck mode: get canvas dimensions to position cards under sprites
@@ -134,13 +107,12 @@ func renderEnemyCards():
 		var card = document.createElement("div")
 		card.className = "arena-enemy-card" + (" targeted" if JS.eq(i, State.combat.get("targetIdx")) else "") + ("" if JS.t(e.get("alive")) else " dead")
 		card.dataset.idx = i
-		card.style.padding = pad
 		# In deck mode, position each card below its sprite
 		if (_isDeck and _canvasW > 0):
 			var ep = Sprites.enemySpritePos(i, State.combat.get("enemies"), _canvasW, _canvasH)
 			card.style.left = JS.s(JS.add(ep.get("x"), ep.get("w") / 2.0)) + "px"
-			card.style.top = JS.s(JS.add(JS.add(ep.get("y"), ep.get("h")), 6)) + "px"
-			card.style.minWidth = "110px"
+			card.style.top = JS.s(JS.add(JS.add(ep.get("y"), ep.get("h")), 10)) + "px"
+			card.style.width = JS.s(JS.round(max(96, min(190, ((_canvasW * (0.8 if _canvasW < 700 else 0.62)) / float(max(1, count))) - 8, _canvasW - 24)))) + "px"
 		if JS.t(e.get("alive")):
 			var _fn2 = func():
 				State.combat.targetIdx = i
@@ -153,32 +125,17 @@ func renderEnemyCards():
 		var passivePool = JS.or_(JS.idx(Passives.PASSIVE_CHOICES, el), [])
 		var allPassiveIds = JS.filter([e.get("passive")] + JS.arr(JS.or_(e.get("extraPassives"), [])), JS.t)
 		var passiveObjs = JS.arr(allPassiveIds).map(func(id = null): return JS.orf(JS.find(passivePool, func(p = null): return JS.eq(p.id, id)), func(): return {"id": id, "title": id, "desc": ""}))
-		# Build all queued intents as inline badges
-		var intentBadges = ""
-		if ((JS.t(e.get("alive")) and JS.t(e.get("intentQueue"))) and len(e.get("intentQueue")) > 0):
-			var _fn3 = func(intent = null, ii = null):
-				if JS.t(intent.get("hidden")):
-					return "<span style=\"font-size:" + JS.s(fs.call(0.46)) + ";color:#554466;font-family:'Cinzel',serif;\n            background:#110022;border:1px solid #2a1040;border-radius:3px;padding:1px 4px;\n            " + ("font-weight:bold;" if JS.eq(ii, 0) else "opacity:.6;") + "\">???</span>"
-				var isCurrent = JS.eq(ii, 0)
-				var isCharge = JS.includes(intent.get("label"), "⚡")
-				var color = ("#ffcc44" if isCharge else ("#e0c0ff" if isCurrent else "#886aa0"))
-				var bg = ("#2a1800" if isCharge else ("#1a0030" if isCurrent else "#0e0018"))
-				var border = ("#aa7700" if isCharge else ("#7040cc" if isCurrent else "#221040"))
-				var hintBody = ((JS.callm(intent, "hintFn", []) if JS.t(intent.get("hintFn")) else intent.get("hint")) if (not JS.t(State.player.get("_mistBlindDamage")) and (JS.t(intent.get("hintFn")) or JS.t(intent.get("hint")))) else "")
-				var hintTip = (JS.s(intent.get("label")) + "\n" + JS.s(hintBody) if JS.t(hintBody) else intent.get("label"))
-				return "<span style=\"font-size:" + JS.s(fs.call(0.46)) + ";color:" + color + ";font-family:'Cinzel',serif;\n          background:" + bg + ";border:1px solid " + border + ";border-radius:3px;padding:1px 4px;white-space:nowrap;\n          " + ("font-weight:bold;" if isCurrent else "opacity:.65;") + "\"\n          title=\"" + JS.s(hintTip) + "\">" + ("▶ " if isCurrent else "") + JS.s(intent.get("label")) + "</span>"
-			intentBadges = JS.join(JS.map(e.get("intentQueue"), _fn3), "")
 		# Passives + items as emoji-only with tooltip
 		var passiveBadges = JS.join(JS.arr(passiveObjs).map(func(p = null): return "<span style=\"cursor:help;opacity:.7;display:inline-flex;align-items:center;\" title=\"" + JS.s(JS.or_(p.get("title"), p.get("id"))) + ": " + JS.replace(((JS.or_(p.get("desc"), "")) + " " + (JS.or_(p.get("detail"), ""))).strip_edges(), JS.re("\"", "g"), "'") + "\">" + PassiveIcons.passiveIconSVG(p, 14) + "</span>"), "")
 		var itemBadges = JS.join(JS.arr(JS.or_(e.get("items"), [])).map(func(it = null): return "<span style=\"cursor:help;opacity:.7;font-size:" + JS.s(fs.call(0.5)) + ";\" title=\"" + JS.s(it.get("name")) + "\">" + JS.s(it.get("emoji")) + "</span>"), "")
 		var badges = passiveBadges + itemBadges
-		card.innerHTML = "\n      <div style=\"display:flex;align-items:center;gap:3px;justify-content:space-between;\">\n        <div class=\"arena-hud-name\" style=\"display:flex;align-items:center;gap:3px;min-width:0;overflow:hidden;white-space:nowrap;\">" + Encounters.elemHatSVG(JS.or_(e.get("element"), "Neutral"), 11) + " <span style=\"overflow:hidden;text-overflow:ellipsis;\">" + JS.s(e.get("name")) + "</span></div>\n        " + ("<div style=\"display:flex;gap:2px;flex-shrink:0;\">" + badges + "</div>" if JS.t(badges) else "") + "\n      </div>\n      <div style=\"margin-top:2px;\">\n        <div class=\"arena-hud-hp-wrap\" style=\"width:100%;margin-bottom:2px;\"><div class=\"arena-hud-hp-fill\" style=\"width:" + JS.s(pct) + "%;background:" + hpColor(pct) + "\"></div></div>\n        <div class=\"arena-hud-hp-text\" style=\"white-space:nowrap;\">" + JS.s(e.get("hp")) + "/" + JS.s(e.get("enemyMaxHP")) + "</div>\n      </div>\n      <div class=\"arena-hud-status\" id=\"estatus-" + JS.s(i) + "\" style=\"margin-top:2px;\"></div>\n    "
+		card.innerHTML = "\n      <div class=\"foe-top\">" + Encounters.elemHatSVG(JS.or_(e.get("element"), "Neutral"), 14) + "<span class=\"foe-name\">" + JS.s(e.get("name")) + "</span>" + ("<span class=\"foe-badges\">" + badges + "</span>" if JS.t(badges) else "") + "</div>\n      <div class=\"hp-bar\"><div class=\"hp-trail\" id=\"foe-trail-" + JS.s(i) + "\" style=\"width:" + JS.s(BattleFx.battleFxTrail(i, pct)) + "%\"></div><div class=\"hp-now\" style=\"width:" + JS.s(pct) + "%;background:" + hpColor(pct) + "\"></div><div class=\"hp-num\">" + JS.s(e.get("hp")) + " / " + JS.s(e.get("enemyMaxHP")) + "</div></div>\n      <div class=\"arena-hud-status\" id=\"estatus-" + JS.s(i) + "\"></div>\n    "
 		hud.appendChild(card)
 	# Status tags per enemy
 	var _mistHPPct = JS.round(((JS.or_(State.player.get("_mistEnemyHPMult"), 1)) - 1) * 100)
-	var _arr4 = JS.iter(JS.or_(State.combat.get("enemies"), []))
-	for i in range(len(_arr4)):
-		var e = _arr4[i]
+	var _arr3 = JS.iter(JS.or_(State.combat.get("enemies"), []))
+	for i in range(len(_arr3)):
+		var e = _arr3[i]
 		var row = document.getElementById("estatus-" + JS.s(i))
 		if not JS.t(row):
 			continue
@@ -261,6 +218,9 @@ func updateHPBars():
 	var nm = document.getElementById("player-hud-name")
 	if JS.t(nm):
 		nm.textContent = State.playerName
+	var trail = document.getElementById("player-hud-hp-trail")
+	if JS.t(trail):
+		trail.style.width = JS.s(BattleFx.battleFxTrail(-1, pPct)) + "%"
 	# Mist badge
 	var mb = document.getElementById("mist-badge")
 	if JS.t(mb):
@@ -339,7 +299,7 @@ func tag(text = null, cls = null, tooltip = null):
 	return t
 
 func hpColor(pct = null):
-	return ("#3a8a3a" if pct > 50 else ("#8a7a1a" if pct > 25 else "#8a2a2a"))
+	return ("#46b04a" if pct > 50 else ("#d09a1c" if pct > 25 else "#d03a2a"))
 
 func log_(msg = null, type_ = null):
 	if JS.hooks.has("log"):
@@ -378,6 +338,7 @@ func showScreen(id = null):
 	for s in JS.iter(document.querySelectorAll(".screen")):
 		s.classList.remove("active")
 	document.getElementById(id).classList.add("active")
+	MainMenu.menuForScreen(id)
 	# Music transitions — zone-aware
 	Music._tryResumeAudio.call()
 	var _zone = (State.currentZoneElement if (true and JS.t(State.currentZoneElement)) else State.playerElement)
@@ -490,6 +451,9 @@ func setPlayerTurnUI(isPlayerTurn = null):
 		invBtn.disabled = (not JS.t(isPlayerTurn))
 	if JS.t(isPlayerTurn):
 		_drawAnimPending = true
+	var screen = document.getElementById("combat-screen")
+	if JS.t(screen):
+		screen.classList.toggle("resolving", (not JS.t(isPlayerTurn)))
 	renderSpellButtons()
 	Combat.renderQueue()
 	Combat.updateActionUI()
@@ -736,16 +700,16 @@ func _showAirPriorityPopup(choices = null, onChoose = null):
 		var btn = document.createElement("button")
 		btn.textContent = ch.get("label")
 		btn.style.cssText = "padding:9px;background:#2a2a3e;border:1px solid #5a5a8a;color:#fff;border-radius:5px;cursor:pointer;font-size:1rem;"
-		var _fn5 = func():
+		var _fn4 = func():
 			btn.style.borderColor = "#9a9acf"
-		btn.onmouseenter = _fn5
-		var _fn6 = func():
+		btn.onmouseenter = _fn4
+		var _fn5 = func():
 			btn.style.borderColor = "#5a5a8a"
-		btn.onmouseleave = _fn6
-		var _fn7 = func():
+		btn.onmouseleave = _fn5
+		var _fn6 = func():
 			overlay[0].remove()
 			onChoose.call(ch.value)
-		btn.onclick = _fn7
+		btn.onclick = _fn6
 		box.appendChild(btn)
 	var cancel = document.createElement("button")
 	cancel.textContent = "Cancel"
@@ -770,9 +734,9 @@ func renderSpellButtons():
 	if JS.t(bookTabBar):
 		bookTabBar.innerHTML = ""
 		if (JS.t(State.player.get("spellbooks")) and len(State.player.get("spellbooks")) > 1):
-			var _arr8 = JS.iter(State.player.get("spellbooks"))
-			for i in range(len(_arr8)):
-				var book = _arr8[i]
+			var _arr7 = JS.iter(State.player.get("spellbooks"))
+			for i in range(len(_arr7)):
+				var book = _arr7[i]
 				var btn = document.createElement("button")
 				btn.className = "sb-book-tab" + (" active" if JS.eq(i, State.player.get("activeBookIdx")) else "")
 				btn.textContent = book.get("name")
@@ -873,14 +837,13 @@ func renderSpellButtons():
 		_combatScreen.classList.add("deck-mode-active")
 	if not JS.t(_deckModeLayoutActive):
 		_deckModeLayoutActive = true
-		var _fn9 = func():
+		var _fn8 = func():
 			Sprites.initBattleCanvas()
-		JS.setTimeout(_fn9, 50)
+		JS.setTimeout(_fn8, 50)
 	_renderCardHand(isMyTurn, queueFull, cdPreviewReduce)
 	_renderArenaDecks(isMyTurn, queueFull)
 	_renderArenaEndTurn(isMyTurn)
 	_renderArenaPassives()
-	_repositionDeckSwitcher()
 	return
 	# ── PLASMA: full custom grid (shown whenever the plasma abilities book is active) ─────────────────────────────────────────────
 	if (JS.t(State.activeBook()) and JS.t(State.activeBook().get("isPlasmaBook"))):
@@ -929,24 +892,24 @@ func renderSpellButtons():
 				var minus = document.createElement("button")
 				minus.textContent = "-"
 				minus.style.cssText = "background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.6rem;cursor:pointer;border-radius:2px;padding:0;"
-				var _fn10 = func(e = null):
+				var _fn9 = func(e = null):
 					e.stopPropagation()
 					State.combat.get("plasmaSpendAmounts")[spell.id] = max(1, (JS.or_(JS.idx(State.combat.get("plasmaSpendAmounts"), spell.id), 1)) - 1)
 					renderSpellButtons()
-				minus.onclick = _fn10
+				minus.onclick = _fn9
 				var plus = document.createElement("button")
 				plus.textContent = "+"
 				plus.style.cssText = "background:#1a0e05;border:1px solid #3a1a0a;color:#c8a060;width:18px;height:16px;font-size:.6rem;cursor:pointer;border-radius:2px;padding:0;"
-				var _fn11 = func(e = null):
+				var _fn10 = func(e = null):
 					e.stopPropagation()
 					State.combat.get("plasmaSpendAmounts")[spell.id] = min(availCharge, (JS.or_(JS.idx(State.combat.get("plasmaSpendAmounts"), spell.id), 1)) + 1)
 					renderSpellButtons()
-				plus.onclick = _fn11
+				plus.onclick = _fn10
 				var castBtn = document.createElement("button")
 				castBtn.textContent = "Cast"
 				castBtn.style.cssText = "background:#2a1a3a;border:1px solid #6a2a8a;color:#da70d6;font-size:.54rem;padding:0 4px;border-radius:2px;cursor:pointer;font-family:Cinzel,serif;"
 				castBtn.disabled = (((not JS.t(isMyTurn) or onCD) or not canAfford) or alreadyQueued)
-				var _fn13 = func(e = null):
+				var _fn12 = func(e = null):
 					e.stopPropagation()
 					if (((not JS.t(isMyTurn) or onCD) or not canAfford) or alreadyQueued):
 						return
@@ -954,7 +917,7 @@ func renderSpellButtons():
 					State.combat.plasmaChargeReserved = (JS.or_(State.combat.get("plasmaChargeReserved"), 0)) + snapSpend
 					var snapTgt = State.combat.get("targetIdx")
 					var snapIdx = JS.indexOf(State.player.get("spellbook"), spell)
-					var _fn12 = func():
+					var _fn11 = func():
 						State.setActiveEnemy(snapTgt)
 						State.combat.plasmaCurrentSpend = snapSpend
 						# wire UI spend → _plasmaSpend()
@@ -966,7 +929,7 @@ func renderSpellButtons():
 						updateStatsUI()
 					State.combat.get("actionQueue").append({
 						"label": JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + "(" + JS.s(snapSpend) + "⚡)",
-						"fn": _fn12,
+						"fn": _fn11,
 						"targetIdx": snapTgt,
 						"isPlasma": true,
 						"spellId": spell.id,
@@ -974,19 +937,19 @@ func renderSpellButtons():
 					Combat.renderQueue()
 					Combat.updateActionUI()
 					renderSpellButtons()
-				castBtn.onclick = _fn13
+				castBtn.onclick = _fn12
 				stepper.appendChild(minus)
 				stepper.appendChild(castBtn)
 				stepper.appendChild(plus)
 				cell.appendChild(stepper)
 			else:
-				var _fn15 = func():
+				var _fn14 = func():
 					if (((not JS.t(isMyTurn) or onCD) or not canAfford) or alreadyQueued):
 						return
 					var snapTgt = State.combat.get("targetIdx")
 					var snapIdx = JS.indexOf(State.player.get("spellbook"), spell)
 					State.combat.plasmaChargeReserved = (JS.or_(State.combat.get("plasmaChargeReserved"), 0)) + curSpend
-					var _fn14 = func():
+					var _fn13 = func():
 						State.setActiveEnemy(snapTgt)
 						var ctx = Hit.makeSpellCtx("player", "enemy", snapIdx)
 						ctx.plasmaChargeSpent = curSpend
@@ -996,7 +959,7 @@ func renderSpellButtons():
 						updateStatsUI()
 					State.combat.get("actionQueue").append({
 						"label": JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")),
-						"fn": _fn14,
+						"fn": _fn13,
 						"targetIdx": snapTgt,
 						"isPlasma": true,
 						"spellId": spell.id,
@@ -1004,7 +967,7 @@ func renderSpellButtons():
 					Combat.renderQueue()
 					Combat.updateActionUI()
 					renderSpellButtons()
-				cell.onclick = _fn15
+				cell.onclick = _fn14
 			grid.appendChild(cell)
 		return
 	# ── Non-Plasma: Build 3-col grid ─────────────────────────────────────────
@@ -1081,14 +1044,14 @@ func renderSpellButtons():
 			var _elemEffectTooltip = ("\n" + JS.s(_elemEffectFn.call(basicLevel)) + " on hit" if JS.t(_elemEffectFn) else "")
 			cell.title = basicName + " [" + JS.s(State.playerElement) + "]" + (" · " + JS.s(_basicRarityInfo.get("label")) + (" II" if basicLevel >= 5 else "") if JS.t(_basicRarityInfo) else "") + "\nDeals ~" + JS.s(basicDmgEst) + " dmg (ATK: " + JS.s(Helpers.attackPowerFor("player")) + ")" + _elemEffectTooltip + "\nCooldown: 1 turn"
 			var basicSpellRef = spell
-			var _fn18 = func():
+			var _fn17 = func():
 				if ((((not JS.t(isMyTurn) or queueFull) or basicOnCD) or basicQueued) or basicOutOfPP):
 					return
 				var snapTgt = State.combat.get("targetIdx")
 				var snapCD = JS.or_(Helpers.adjustedCooldownFor("player", 1), 1)
 				var _bSnapTgt = snapTgt
 				var _bHasElem = hasElemBasic
-				var _fn16 = func():
+				var _fn15 = func():
 					State.combat.basicCD = snapCD
 					if (JS.or_(basicSpellRef.get("currentPP"), 0)) > 0:
 						basicSpellRef.currentPP -= 1
@@ -1098,7 +1061,7 @@ func renderSpellButtons():
 					updateHPBars()
 					renderStatusTags()
 					updateStatsUI()
-				var _fn17 = func():
+				var _fn16 = func():
 					if JS.t(State.player.get("_mistBlindDamage")):
 						return ""
 					var tgt = JS.idx(State.combat.get("enemies"), _bSnapTgt)
@@ -1113,9 +1076,9 @@ func renderSpellButtons():
 					var block = JS.or_(tgt.get("status").get("block"), 0)
 					var after = max(0, dmg - block)
 					return ("~" + JS.s(after) + " dmg (" + JS.s(dmg) + "−" + JS.s(block) + " blk)" if (block > 0 and after != dmg) else "~" + JS.s(after) + " dmg")
-				Combat.queueAction(basicIcon + " " + basicName, _fn16, {"hintFn": _fn17})
+				Combat.queueAction(basicIcon + " " + basicName, _fn15, {"hintFn": _fn16})
 				renderSpellButtons()
-			cell.onclick = _fn18
+			cell.onclick = _fn17
 			grid.appendChild(cell)
 			continue
 		# ── Built-in: Armor ──────────────────────────────────────────────────
@@ -1130,18 +1093,18 @@ func renderSpellButtons():
 			cell.innerHTML = "<div class=\"sb-spell-icon\">🛡</div>" + "<div class=\"sb-spell-name\">Armor</div>" + "<div class=\"sb-spell-cd ready\">" + ("No PP" if armorOutOfPP else "+" + JS.s(armAmt) + " Block") + "</div>" + armorPPLabel + ("<div class=\"sb-spell-queued-badge\">✓</div>" if armorQueued else "")
 			cell.title = "Armor\n+" + JS.s(armAmt) + " Block (10 base + DEF÷5, DEF: " + JS.s(Helpers.defenseFor("player")) + ")\nBlock absorbs damage before HP\nNo cooldown"
 			var armorSpellRef = spell
-			var _fn20 = func():
+			var _fn19 = func():
 				if (((not JS.t(isMyTurn) or armorQueued) or queueFull) or armorOutOfPP):
 					return
-				var _fn19 = func():
+				var _fn18 = func():
 					if (JS.or_(armorSpellRef.get("currentPP"), 0)) > 0:
 						armorSpellRef.currentPP -= 1
 					State.status.get("player").block = (JS.or_(State.status.get("player").get("block"), 0)) + armAmt
 					log_("🛡 You brace — +" + JS.s(armAmt) + " Block (" + JS.s(State.status.get("player").get("block")) + " total).", "player")
 					renderStatusTags()
-				Combat.queueAction("🛡 Armor", _fn19, {})
+				Combat.queueAction("🛡 Armor", _fn18, {})
 				renderSpellButtons()
-			cell.onclick = _fn20
+			cell.onclick = _fn19
 			grid.appendChild(cell)
 			continue
 		var rawCD = JS.or_(spell.get("currentCD"), 0)
@@ -1193,18 +1156,18 @@ func renderSpellButtons():
 				atkLine,
 			], JS.t)
 			cell.title = JS.join(parts, "\n")
-		var _fn26 = func():
+		var _fn25 = func():
 			var _doQueueSpell = [null]
-			var _fn24 = func(extraPriority = null):
+			var _fn23 = func(extraPriority = null):
 				# General instant-use spells: execute immediately, apply CD, don't queue
 				# Air: spells with pickPriority show a choice popup before queuing/using
 				# Instant-use: don't queue, just set the shift and consume PP
 				# Normal queued spell — set shift then queue
 				# Pressure Launch: show +1/-1 choice when 10+ Momentum (runs popup then re-calls with chosen value)
 				if (((extraPriority == null and Main.hasPassive("air_pressure_launch")) and JS.eq(State.playerElement, "Air")) and (JS.or_(State.status.get("player").get("momentumStacks"), 0)) >= 10):
-					var _fn21 = func(chosen = null):
+					var _fn20 = func(chosen = null):
 						_doQueueSpell[0].call(chosen)
-					_showAirPriorityPopup([{"label": "+1 (fast)", "value": 1}, {"label": "−1 (slow)", "value": -1}], _fn21)
+					_showAirPriorityPopup([{"label": "+1 (fast)", "value": 1}, {"label": "−1 (slow)", "value": -1}], _fn20)
 					return
 				var snapTgt = State.combat.get("targetIdx")
 				var spellRef = spell
@@ -1213,7 +1176,7 @@ func renderSpellButtons():
 				var isStormRushDependent = ((stormRushQueued and rawCD > 0) and effectiveCD == 0)
 				var _sSnapTgt = snapTgt
 				var _sSpellRef = spellRef
-				var _fn22 = func():
+				var _fn21 = func():
 					if JS.t(State.player.get("_mistBlindDamage")):
 						return ""
 					var preview = _spellDmgPreview(_sSpellRef)
@@ -1229,7 +1192,7 @@ func renderSpellButtons():
 					"bookCatalogueId": (State.activeBook().get("catalogueId") if (JS.t(State.activeBook()) and JS.t(State.activeBook().get("catalogueId"))) else null),
 					"spellObj": spell,
 					"priority": (JS.or_(spell.get("priority"), 0)) + (JS.or_(extraPriority, 0)),
-					"hintFn": _fn22,
+					"hintFn": _fn21,
 				}
 				if JS.t(spell.get("onQueue")):
 					opts.onQueue = func(): return JS.callm(spell, "onQueue", [])
@@ -1237,7 +1200,7 @@ func renderSpellButtons():
 					opts.undoOnQueue = func(): return JS.callm(spell, "undoOnQueue", [])
 				if spell.get("id") == "storm_rush":
 					opts.stormRushAction = true
-				var _fn23 = func():
+				var _fn22 = func():
 					if not JS.t(spellRef.get("multiUse")):
 						spellRef.currentCD = snapCD
 					if (JS.or_(spellRef.get("currentPP"), 0)) > 0:
@@ -1255,9 +1218,9 @@ func renderSpellButtons():
 					updateHPBars()
 					renderStatusTags()
 					updateStatsUI()
-				Combat.queueAction(JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")), _fn23, opts)
+				Combat.queueAction(JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")), _fn22, opts)
 				renderSpellButtons()
-			_doQueueSpell[0] = _fn24
+			_doQueueSpell[0] = _fn23
 			if (not JS.t(isMyTurn) or not JS.t(canQueue)):
 				return
 			if (JS.t(spell.get("instantUse")) and not JS.t(spell.get("pickPriority"))):
@@ -1268,7 +1231,7 @@ func renderSpellButtons():
 				Combat.updateActionUI()
 				return
 			if JS.t(spell.get("pickPriority")):
-				var _fn25 = func(chosen = null):
+				var _fn24 = func(chosen = null):
 					if JS.t(spell.get("instantUse")):
 						State.combat._aoPriorityShift = chosen
 						if (JS.or_(spell.get("currentPP"), 0)) > 0:
@@ -1279,10 +1242,10 @@ func renderSpellButtons():
 						return
 					State.combat._aoPriorityShift = chosen
 					_doQueueSpell[0].call()
-				_showAirPriorityPopup(spell.get("pickPriority"), _fn25)
+				_showAirPriorityPopup(spell.get("pickPriority"), _fn24)
 				return
 			_doQueueSpell[0].call()
-		cell.onclick = _fn26
+		cell.onclick = _fn25
 		grid.appendChild(cell)
 
 func _makeSpellCard(spell = null, clickFn = null, isQueued = null, isOnCD = null, hintText = null):
@@ -1290,6 +1253,7 @@ func _makeSpellCard(spell = null, clickFn = null, isQueued = null, isOnCD = null
 	card.className = "spell-card" + (" card-queued" if JS.t(isQueued) else "")
 	var elemColor = JS.or_(JS.idx(_ELEM_CARD_COLORS, spell.get("element")), _ELEM_CARD_COLORS.get("Neutral"))
 	card.style.borderColor = JS.s(elemColor) + "99"
+	card.style.setProperty("--elem", elemColor)
 	var rarityInfo = (JS.idx(Incantations.SPELL_RARITY, spell.get("rarity")) if (true and JS.t(spell.get("rarity"))) else null)
 	var rarityColor = (rarityInfo.get("color") if (JS.t(rarityInfo) and JS.t(rarityInfo.get("color"))) else null)
 	if JS.t(rarityColor):
@@ -1306,19 +1270,19 @@ func _makeSpellCard(spell = null, clickFn = null, isQueued = null, isOnCD = null
 		card.onclick = clickFn
 		# Hold-to-info tooltip
 		_holdTimer[0] = null
-		var _fn28 = func(e = null):
-			var _fn27 = func():
+		var _fn27 = func(e = null):
+			var _fn26 = func():
 				_showSpellTooltip(spell, hintText, card)
-			_holdTimer[0] = JS.setTimeout(_fn27, 420)
-		card.addEventListener("pointerdown", _fn28)
+			_holdTimer[0] = JS.setTimeout(_fn26, 420)
+		card.addEventListener("pointerdown", _fn27)
+		var _fn28 = func():
+			JS.clearTimeout(_holdTimer[0])
+			_hideSpellTooltip()
+		card.addEventListener("pointerup", _fn28)
 		var _fn29 = func():
 			JS.clearTimeout(_holdTimer[0])
 			_hideSpellTooltip()
-		card.addEventListener("pointerup", _fn29)
-		var _fn30 = func():
-			JS.clearTimeout(_holdTimer[0])
-			_hideSpellTooltip()
-		card.addEventListener("pointerleave", _fn30)
+		card.addEventListener("pointerleave", _fn29)
 	return card
 
 func _showSpellTooltip(spell = null, hintText = null, cardEl = null):
@@ -1363,6 +1327,8 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 	if JS.t(playedRow):
 		playedRow.style.display = ""
 	handEl.innerHTML = ""
+	if JS.t(cardArea):
+		cardArea.classList.toggle("hand-off", JS.or_((not JS.t(isMyTurn)), queueFull))
 	if JS.t(itemHandEl):
 		itemHandEl.innerHTML = ""
 		itemHandEl.style.display = "none"
@@ -1378,9 +1344,9 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 			empty.textContent = "No items."
 			handEl.appendChild(empty)
 		else:
-			var _arr31 = JS.iter(items)
-			for idx in range(len(_arr31)):
-				var item = _arr31[idx]
+			var _arr30 = JS.iter(items)
+			for idx in range(len(_arr30)):
+				var item = _arr30[idx]
 				var fakeSpell = {
 					"id": "_item_" + JS.s(idx),
 					"emoji": item.get("emoji"),
@@ -1389,17 +1355,18 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 					"baseCooldown": 1,
 					"desc": JS.or_(item.get("desc"), ""),
 				}
-				var _fn32 = func():
+				var _fn31 = func():
 					if not JS.t(isMyTurn):
 						return
 					Combat.useItemInCombat(idx)
-				var card = _makeSpellCard(fakeSpell, _fn32, false, false, (JS.slice(item.get("desc"), 0, 22) if JS.t(item.get("desc")) else "Use"))
+				var card = _makeSpellCard(fakeSpell, _fn31, false, false, (JS.slice(item.get("desc"), 0, 22) if JS.t(item.get("desc")) else "Use"))
 				handEl.appendChild(card)
 		# Apply fan layout to item cards
 		var _itemFanCards = JS.arr(handEl.querySelectorAll(".spell-card"))
-		var _arr33 = JS.iter(_itemFanCards)
-		for i in range(len(_arr33)):
-			var card = _arr33[i]
+		BattleHud.fitHand(_itemFanCards)
+		var _arr32 = JS.iter(_itemFanCards)
+		for i in range(len(_arr32)):
+			var card = _arr32[i]
 			var relI = ((i - ((len(_itemFanCards) - 1) / 2.0)) / float(max(len(_itemFanCards) - 1, 1)) if len(_itemFanCards) > 1 else 0)
 			card.style.transformOrigin = "50% 120%"
 			card.style.position = "relative"
@@ -1461,12 +1428,12 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 				"currentPP": spell.get("currentPP"),
 				"maxPP": spell.get("maxPP"),
 			}
-			var _fn35 = func():
+			var _fn34 = func():
 				if ((((not JS.t(isMyTurn) or JS.t(queueFull)) or basicOnCD) or basicQueued) or basicOutOfPP):
 					return
 				var snapTgt = State.combat.get("targetIdx")
 				var snapCD = JS.or_(Helpers.adjustedCooldownFor("player", 1), 1)
-				var _fn34 = func():
+				var _fn33 = func():
 					State.combat.basicCD = snapCD
 					if (JS.or_(spell.get("currentPP"), 0)) > 0:
 						spell.currentPP -= 1
@@ -1476,9 +1443,9 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 					updateHPBars()
 					renderStatusTags()
 					updateStatsUI()
-				Combat.queueAction(basicIcon + " " + basicName, _fn34, {"spellObj": _fakeSpell})
+				Combat.queueAction(basicIcon + " " + basicName, _fn33, {"spellObj": _fakeSpell})
 				renderSpellButtons()
-			var card = _makeSpellCard(_fakeSpell, _fn35, false, false, ("No PP" if basicOutOfPP else "~" + JS.s(basicDmgEst) + " dmg"))
+			var card = _makeSpellCard(_fakeSpell, _fn34, false, false, ("No PP" if basicOutOfPP else "~" + JS.s(basicDmgEst) + " dmg"))
 			handEl.appendChild(card)
 			continue
 		# ── Built-in: Armor ───────────────────────────────────────────────────
@@ -1498,18 +1465,18 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 				"currentPP": spell.get("currentPP"),
 				"maxPP": spell.get("maxPP"),
 			}
-			var _fn37 = func():
+			var _fn36 = func():
 				if ((not JS.t(isMyTurn) or JS.t(queueFull)) or armorOutOfPP):
 					return
-				var _fn36 = func():
+				var _fn35 = func():
 					if (JS.or_(spell.get("currentPP"), 0)) > 0:
 						spell.currentPP -= 1
 					State.status.get("player").block = (JS.or_(State.status.get("player").get("block"), 0)) + armAmt
 					log_("🛡 You brace — +" + JS.s(armAmt) + " Block (" + JS.s(State.status.get("player").get("block")) + " total).", "player")
 					renderStatusTags()
-				Combat.queueAction("🛡 Armor", _fn36, {"spellObj": _fakeArmor})
+				Combat.queueAction("🛡 Armor", _fn35, {"spellObj": _fakeArmor})
 				renderSpellButtons()
-			var card = _makeSpellCard(_fakeArmor, _fn37, false, false, ("No PP" if armorOutOfPP else "+" + JS.s(armAmt) + " Block"))
+			var card = _makeSpellCard(_fakeArmor, _fn36, false, false, ("No PP" if armorOutOfPP else "+" + JS.s(armAmt) + " Block"))
 			handEl.appendChild(card)
 			continue
 		# ── Regular spell ─────────────────────────────────────────────────────
@@ -1530,14 +1497,14 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 		var canQueue = ((not outOfPP) if isFree else (not JS.t(queueFull) and not outOfPP))
 		var dmgPrev = _spellDmgPreview(spell)
 		var hintText = ("No PP" if outOfPP else JS.or_(dmgPrev, ""))
-		var _fn42 = func():
+		var _fn41 = func():
 			var snapTgt = [null]
 			var spellRef = [null]
 			var spellIdx = [null]
 			var snapCD = [null]
 			var isStormRushDependent = [null]
 			var _doCardQueueSpell = [null]
-			var _fn39 = func(extraPri = null):
+			var _fn38 = func(extraPri = null):
 				# CD:0 spells never go on cooldown — they redraw immediately
 				# Air: pickPriority spells or Pressure Launch show choice popup
 				var opts = {
@@ -1554,7 +1521,7 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 					opts.undoOnQueue = func(): return JS.callm(spell, "undoOnQueue", [])
 				if spell.get("id") == "storm_rush":
 					opts.stormRushAction = true
-				var _fn38 = func():
+				var _fn37 = func():
 					if not JS.t(spellRef[0].get("multiUse")):
 						spellRef[0].currentCD = snapCD[0]
 					if (JS.or_(spellRef[0].get("currentPP"), 0)) > 0:
@@ -1571,9 +1538,9 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 					updateHPBars()
 					renderStatusTags()
 					updateStatsUI()
-				Combat.queueAction(JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")), _fn38, opts)
+				Combat.queueAction(JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")), _fn37, opts)
 				renderSpellButtons()
-			_doCardQueueSpell[0] = _fn39
+			_doCardQueueSpell[0] = _fn38
 			if (not JS.t(isMyTurn) or not canQueue):
 				return
 			snapTgt[0] = State.combat.get("targetIdx")
@@ -1589,7 +1556,7 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 				Combat.updateActionUI()
 				return
 			if JS.t(spell.get("pickPriority")):
-				var _fn40 = func(chosen = null):
+				var _fn39 = func(chosen = null):
 					if JS.t(spell.get("instantUse")):
 						State.combat._aoPriorityShift = chosen
 						if (JS.or_(spell.get("currentPP"), 0)) > 0:
@@ -1599,55 +1566,56 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 						Combat.updateActionUI()
 						return
 					_doCardQueueSpell[0].call(chosen)
-				_showAirPriorityPopup(spell.get("pickPriority"), _fn40)
+				_showAirPriorityPopup(spell.get("pickPriority"), _fn39)
 				return
 			if ((Main.hasPassive("air_pressure_launch") and JS.eq(State.playerElement, "Air")) and (JS.or_(State.status.get("player").get("momentumStacks"), 0)) >= 10):
-				var _fn41 = func(chosen = null):
+				var _fn40 = func(chosen = null):
 					_doCardQueueSpell[0].call(chosen)
-				_showAirPriorityPopup([{"label": "+1 (fast)", "value": 1}, {"label": "−1 (slow)", "value": -1}], _fn41)
+				_showAirPriorityPopup([{"label": "+1 (fast)", "value": 1}, {"label": "−1 (slow)", "value": -1}], _fn40)
 				return
 			_doCardQueueSpell[0].call(0)
-		var card = _makeSpellCard(spell, _fn42, false, false, hintText)
+		var card = _makeSpellCard(spell, _fn41, false, false, hintText)
 		# end _doCardQueueSpell
 		handEl.appendChild(card)
 	# ── Item cards ───────────────────────────────────────────────────────────
 	if JS.t(itemHandEl):
-		var _arr43 = JS.iter(JS.or_(State.player.get("inventory"), []))
-		for idx in range(len(_arr43)):
-			var item = _arr43[idx]
+		var _arr42 = JS.iter(JS.or_(State.player.get("inventory"), []))
+		for idx in range(len(_arr42)):
+			var item = _arr42[idx]
 			var _hTimer = [null]
 			var ic = document.createElement("div")
 			ic.className = "item-card"
 			ic.innerHTML = ("<div class=\"ic-emoji\">" + JS.s(item.get("emoji")) + "</div>") + ("<div class=\"ic-name\">" + JS.s(item.get("name")) + "</div>") + "<div class=\"ic-cost\">USE (1 action)</div>"
 			ic.title = JS.or_(item.get("desc"), item.get("name"))
-			var _fn44 = func():
+			var _fn43 = func():
 				Combat.useItemInCombat(idx)
-			ic.onclick = _fn44
+			ic.onclick = _fn43
 			# Hold-to-zoom
 			_hTimer[0] = null
-			var _fn45 = func():
+			var _fn44 = func():
 				_hTimer[0] = JS.setTimeout(func(): return ic.classList.add("card-zoomed"), 420)
-			ic.addEventListener("pointerdown", _fn45)
+			ic.addEventListener("pointerdown", _fn44)
+			var _fn45 = func():
+				JS.clearTimeout(_hTimer[0])
+				ic.classList.remove("card-zoomed")
+			ic.addEventListener("pointerup", _fn45)
 			var _fn46 = func():
 				JS.clearTimeout(_hTimer[0])
 				ic.classList.remove("card-zoomed")
-			ic.addEventListener("pointerup", _fn46)
-			var _fn47 = func():
-				JS.clearTimeout(_hTimer[0])
-				ic.classList.remove("card-zoomed")
-			ic.addEventListener("pointerleave", _fn47)
+			ic.addEventListener("pointerleave", _fn46)
 			itemHandEl.appendChild(ic)
 	# ── Card fan + draw animation ─────────────────────────────────────────────
 	var _fanCards = JS.arr(handEl.querySelectorAll(".spell-card"))
 	var _fanN = len(_fanCards)
 	var _doDrawAnim = _drawAnimPending
+	BattleHud.fitHand(_fanCards)
 	if JS.t(_doDrawAnim):
 		_drawAnimPending = false
 	var _newHandIds = JSSet.new()
 	_newCardDelay[0] = 0
-	var _arr48 = JS.iter(_fanCards)
-	for i in range(len(_arr48)):
-		var card = _arr48[i]
+	var _arr47 = JS.iter(_fanCards)
+	for i in range(len(_arr47)):
+		var card = _arr47[i]
 		var relI = ((i - ((_fanN - 1) / 2.0)) / float(max(_fanN - 1, 1)) if _fanN > 1 else 0)
 		var angle = relI * (14 if _fanN > 1 else 0)
 		var yDrop = abs(relI) * 20
@@ -1678,11 +1646,11 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 		if JS.t(_handRow.get("_dragCleanup")):
 			JS.callm(_handRow, "_dragCleanup", [])
 		var _getMax = func(): return max(0, handEl.offsetWidth - _handRow.clientWidth)
-		var _fn49 = func(x = null):
+		var _fn48 = func(x = null):
 			var clamped = max(0, min(_getMax.call(), x))
 			handEl.style.transform = ("translateX(" + JS.s(clamped) + "px)" if JS.t(clamped) else "")
 			_handRow._txOffset = clamped
-		var _applyTx = _fn49
+		var _applyTx = _fn48
 		# Re-clamp saved offset after re-render (hand may have shrunk)
 		if JS.t(_handRow.get("_txOffset")):
 			_applyTx.call(_handRow.get("_txOffset"))
@@ -1691,14 +1659,14 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 		_capturedId[0] = null
 		_dragStartX[0] = 0
 		_dragStartTx[0] = 0
-		var _fn50 = func(e = null):
+		var _fn49 = func(e = null):
 			_isDragging[0] = true
 			_didDrag[0] = false
 			_capturedId[0] = e.pointerId
 			_dragStartX[0] = e.clientX
 			_dragStartTx[0] = JS.or_(_handRow.get("_txOffset"), 0)
-		var _onPDown = _fn50
-		var _fn51 = func(e = null):
+		var _onPDown = _fn49
+		var _fn50 = func(e = null):
 			if (not (_isDragging[0]) or not JS.eq(e.pointerId, _capturedId[0])):
 				return
 			var dx = e.clientX - _dragStartX[0]
@@ -1710,29 +1678,29 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 			if _didDrag[0]:
 				e.preventDefault()
 				_applyTx.call(_dragStartTx[0] + dx)
-		var _onPMove = _fn51
-		var _fn53 = func():
+		var _onPMove = _fn50
+		var _fn52 = func():
 			_isDragging[0] = false
 			_handRow.classList.remove("hand-dragging")
-			var _fn52 = func():
+			var _fn51 = func():
 				_didDrag[0] = false
-			JS.setTimeout(_fn52, 0)
-		var _onPUp = _fn53
-		var _fn54 = func(e = null):
+			JS.setTimeout(_fn51, 0)
+		var _onPUp = _fn52
+		var _fn53 = func(e = null):
 			if _didDrag[0]:
 				e.stopPropagation()
 				e.preventDefault()
-		var _onClickCapture = _fn54
+		var _onClickCapture = _fn53
 		_handRow.addEventListener("pointerdown", _onPDown)
 		_handRow.addEventListener("pointermove", _onPMove)
 		_handRow.addEventListener("pointerup", _onPUp)
 		_handRow.addEventListener("click", _onClickCapture, true)
-		var _fn55 = func():
+		var _fn54 = func():
 			_handRow.removeEventListener("pointerdown", _onPDown)
 			_handRow.removeEventListener("pointermove", _onPMove)
 			_handRow.removeEventListener("pointerup", _onPUp)
 			_handRow.removeEventListener("click", _onClickCapture, true)
-		_handRow._dragCleanup = _fn55
+		_handRow._dragCleanup = _fn54
 
 func _renderArenaDecks(isMyTurn = null, queueFull = null):
 	var el = document.getElementById("arena-deck-switcher")
@@ -1742,16 +1710,14 @@ func _renderArenaDecks(isMyTurn = null, queueFull = null):
 	el.innerHTML = ""
 	for i in range(ceili(DECK_SLOT_COUNT)):
 		var book = (JS.idx(State.player.get("spellbooks"), i) if JS.t(State.player.get("spellbooks")) else State.player.get("spellbooks"))
-		var isActive = (i == State.player.get("activeBookIdx") if JS.t(book) else book)
-		var slot = document.createElement("button")
 		if not JS.t(book):
-			slot.className = "arena-deck-slot empty"
-			slot.disabled = true
-			slot.innerHTML = "<div class=\"ads-art\"><svg viewBox=\"0 0 24 24\" width=\"36\" height=\"36\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" fill=\"none\" stroke=\"#2a2018\" stroke-width=\"1.5\" stroke-dasharray=\"3 2\"/></svg></div>" + "<div class=\"ads-name\">Empty</div>"
-		else:
+			continue
+		var isActive = i == State.player.get("activeBookIdx")
+		var slot = document.createElement("button")
+		if true:
 			var _desc = (JS.or_((JS.or_(JS.idx(Spellbooks.SPELLBOOK_CATALOGUE, book.get("catalogueId")), {})).get("desc"), "") if (JS.t(book.get("catalogueId")) and true) else "")
-			slot.className = "arena-deck-slot" + (" active" if JS.t(isActive) else "")
-			slot.disabled = JS.or_(JS.or_(isActive, (not JS.t(isMyTurn))), queueFull)
+			slot.className = "arena-deck-slot" + (" active" if isActive else "")
+			slot.disabled = JS.or_((isActive or not JS.t(isMyTurn)), queueFull)
 			slot.title = JS.s(book.get("name")) + ("\n" + _desc if JS.t(_desc) else "")
 			var iconId = JS.or_(book.get("catalogueId"), "standard")
 			var catEntry = JS.idx(Spellbooks.SPELLBOOK_CATALOGUE, iconId)
@@ -1768,9 +1734,9 @@ func _renderArenaDecks(isMyTurn = null, queueFull = null):
 			var svgArt = (JS.idx(DeckIcons.DECK_ICONS, iconId) if (true and JS.t(JS.idx(DeckIcons.DECK_ICONS, iconId))) else "<svg viewBox=\"0 0 24 24\" width=\"36\" height=\"36\" xmlns=\"http://www.w3.org/2000/svg\"><text x=\"12\" y=\"17\" text-anchor=\"middle\" font-size=\"14\">" + (JS.or_(book.get("emoji"), "📖")) + "</text></svg>")
 			var shortName = JS.join(JS.slice(JS.split(book.get("name"), " "), 0, 2), " ")
 			slot.innerHTML = ("<div class=\"ads-art\" style=\"--accent:" + accentColor + "\">" + JS.s(svgArt) + "</div>") + ("<div class=\"ads-name\" style=\"color:" + accentColor + "\">" + shortName + "</div>")
-			var _fn56 = func():
+			var _fn55 = func():
 				Combat.queueSwitchBook(i)
-			slot.onclick = _fn56
+			slot.onclick = _fn55
 		el.appendChild(slot)
 
 # Bottom-right: end turn button + actions remaining
@@ -1787,9 +1753,14 @@ func _renderArenaEndTurn(isMyTurn = null):
 	if JS.t(btn):
 		btn.disabled = JS.or_(JS.or_((not JS.t(State.combat.get("playerTurn"))), State.combat.get("over")), (not hasActions))
 		btn.className = "arena-endturn-btn" + (" ready" if hasActions else "")
-		btn.textContent = ("⚔ End Turn (" + JS.s(len(State.combat.get("actionQueue"))) + ")" if hasActions else "⚔ End Turn")
+		btn.textContent = ("End Turn" if JS.t(State.combat.get("playerTurn")) else "Resolving")
 	if JS.t(label):
-		label.textContent = JS.s(queued) + " / " + JS.s(total) + " actions"
+		var pips = ""
+		for i in range(ceili(total)):
+			pips += "<span class=\"act-pip" + (" full" if i < (total - queued) else "") + "\"></span>"
+		var left = max(0, total - queued)
+		label.innerHTML = "<div class=\"act-pips\">" + pips + "</div><div>" + JS.s(left) + " action" + ("" if left == 1 else "s") + " left</div>"
+		label.style.visibility = ("visible" if JS.t(State.combat.get("playerTurn")) else "hidden")
 	# Items / Deck toggle button
 	var itemToggleBtn = document.getElementById("arena-item-toggle-btn")
 	if not JS.t(itemToggleBtn):
@@ -1800,15 +1771,10 @@ func _renderArenaEndTurn(isMyTurn = null):
 	var itemCount = len(JS.or_(State.player.get("inventory"), []))
 	itemToggleBtn.textContent = ("← Deck" if JS.t(_showingItemHand) else "Items (" + JS.s(itemCount) + ")")
 	itemToggleBtn.style.display = ("" if (itemCount > 0 or JS.t(_showingItemHand)) else "none")
-	var _fn57 = func():
+	var _fn56 = func():
 		_showingItemHand = (not JS.t(_showingItemHand))
 		renderSpellButtons()
-	itemToggleBtn.onclick = _fn57
-	# Mirror actions count into the deck stats panel
-	var dspActions = document.getElementById("dsp-actions")
-	if JS.t(dspActions):
-		dspActions.textContent = JS.s(queued) + " / " + JS.s(total)
-		dspActions.style.color = ("#f0c060" if (queued >= total and total > 0) else "#8a6a40")
+	itemToggleBtn.onclick = _fn56
 
 # Below player HUD: passive pips
 func _renderArenaPassives():
@@ -1822,7 +1788,16 @@ func _renderArenaPassives():
 	el.style.display = "flex"
 	el.style.cursor = "pointer"
 	el.onclick = _showPassivePanel
-	el.innerHTML = "<span class=\"arena-passives-label\">Passives ▶</span>"
+	el.title = "Your passives"
+	var _fn57 = func(pid = null):
+		var pdef = [null]
+		pdef[0] = null
+		for arr in JS.iter(JS.values(JS.or_(Passives.PASSIVE_CHOICES, {}))):
+			for p in JS.iter(JS.or_(arr, [])):
+				if JS.eq(p.id, pid):
+					pdef[0] = p
+		return "<span class=\"hud-passive\">" + (PassiveIcons.passiveIconSVG(pdef[0], 18) if JS.t(pdef[0]) else "✦") + "</span>"
+	el.innerHTML = JS.join(JS.arr(passiveIds).map(_fn57), "")
 
 func _showPassivePanel():
 	var overlay = document.getElementById("passive-panel-overlay")

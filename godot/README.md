@@ -14,7 +14,7 @@ with the canvas API. To keep every number, rule and layout identical, the port i
 | --- | --- |
 | `game/` | The game itself: one GDScript module per original `.js` file (`Combat.gd`, `Spells.gd`, `UI.gd`, …), produced by the converter in `tools/`. |
 | `runtime/` | A small "browser layer" written in GDScript that the game code runs on: an HTML parser, CSS engine, layout (block, inline, flexbox, grid, absolute), painting via `RenderingServer`, a canvas 2D context, SVG icons, audio, timers and `localStorage`. |
-| `web/` | The game's page (`index.html`) and stylesheet (`styles.css`), read at start-up. |
+| `web/` | The game's page (`index.html`) and stylesheets (`styles.css`, `game-ui.css`), read at start-up. |
 | `fonts/`, `audio/` | Bundled fonts (Cinzel; Gelasio standing in for Georgia; DejaVu; Noto Color Emoji) and the music tracks. |
 | `tools/` | `js2gd.js` (JavaScript → GDScript converter), `patches.js` (bug fixes applied to the source before conversion), browser reference/screenshot scripts. |
 | `dev/` | Test helpers: a scripted UI driver, a random-play tester and a deterministic bot (not needed to play). |
@@ -35,7 +35,7 @@ Two workable routes:
 2. **Edit the JavaScript and re-convert:** `cd godot/tools && npm install && node js2gd.js`.
    Fixes that should only apply to the port go in `tools/patches.js`.
 
-Screens are styled by `web/styles.css` and the HTML strings in the game modules, exactly as in the
+Screens are styled by `web/styles.css`, `web/game-ui.css` and the HTML strings in the game modules, exactly as in the
 browser version.
 
 ## Web build and GitHub Pages

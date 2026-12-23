@@ -60,7 +60,7 @@ function drawSprite(ctx, rows, x, y, scale, pal, cols, flipH) {
 const _bBGtick = () => Date.now();
 
 function _horizonFrac() {
-  return 0.25;
+  return 0.36;
 }
 
 function _bSkyGrad(ctx, W, H, c0, c1, horizFrac) {
@@ -546,20 +546,40 @@ function getPlayerCharSprite(charId) {
 }
 
 // ═══ POSITIONS ════════════════════════════════════════════════════════════════
-const P_SCALE = 4;
-const E_SCALE = 3;
-const S_SCALE = 3;
+// Pixels per sprite pixel. _fitBattle picks them for the size of the screen.
+let P_SCALE = 4;
+let E_SCALE = 3;
+let S_SCALE = 3;
+let _playerFeet = 0;   // y of the ground under the player
+let _enemyFeet  = 0;   // y of the ground under the back row of enemies
 
-// Ground line is at H * 0.55 (hf in BG functions).
-// Player stands close-left: bottom at H * 0.90 (deep foreground).
-// Enemy stands mid-right: bottom at H * 0.72 (mid-ground — slightly behind, still clearly on earth).
-// Multiple enemies fan out along the mid-ground line with slight Y stagger for depth.
+// The player stands close, just above their own panel. Enemies stand further back, below the turn
+// order. Several enemies fan out sideways, every other one a little closer.
+function _fitBattle(W, H, count) {
+  if (W < 700 && H > W) {              // phone held upright
+    P_SCALE = H < 720 ? 3 : 4;
+    E_SCALE = count > 2 || H < 720 ? 3 : 4;
+    _enemyFeet  = Math.round(H * 0.41);
+    _playerFeet = H - 306;
+  } else if (H < 520) {                // phone held sideways
+    P_SCALE = 3;
+    E_SCALE = 3;
+    _enemyFeet  = Math.round(H * 0.50);
+    _playerFeet = H - 104;
+  } else {
+    P_SCALE = Math.max(4, Math.min(8, Math.round(H / 125)));
+    E_SCALE = Math.max(3, P_SCALE - (count > 2 ? 2 : 1));
+    _enemyFeet  = Math.round(H * 0.50);
+    _playerFeet = H - 168;
+  }
+  S_SCALE = Math.max(3, P_SCALE - 2);
+}
 
 function playerSpritePos(W, H) {
+  _fitBattle(W, H, (combat.enemies || []).length);
   const rows = getPlayerCharSprite();
   const sw = 24 * P_SCALE, sh = rows.length * P_SCALE;
-  const groundBottom = Math.round(H * 0.90);
-  return { x: Math.round(W * 0.14), y: groundBottom - sh, w: sw, h: sh };
+  return { x: Math.round(W < 700 ? W * 0.05 : W * 0.17), y: _playerFeet - sh, w: sw, h: sh };
 }
 
 function getEnemySprite(e) {
@@ -573,16 +593,18 @@ function getEnemySprite(e) {
 
 function enemySpritePos(idx, allEnemies, W, H) {
   const n = allEnemies.length;
+  _fitBattle(W, H, n);
   const e = allEnemies[idx];
   const rows = getEnemySprite(e);
   const sw = 24 * E_SCALE, sh = rows.length * E_SCALE;
 
-  const areaX = W * (n <= 1 ? 0.42 : Math.max(0.04, 0.42 - (n - 1) * 0.14));
-  const areaW = W * (n <= 1 ? 0.36 : Math.min(0.92, 0.36 + (n - 1) * 0.22));
+  const narrow = W < 700;
+  const areaX = W * (n <= 1 ? (narrow ? 0.42 : 0.50) : narrow ? 0.10 : Math.max(0.30, 0.46 - (n - 1) * 0.06));
+  const areaW = W * (n <= 1 ? 0.36 : narrow ? 0.80 : Math.min(0.62, 0.30 + (n - 1) * 0.12));
   const xFrac = n <= 1 ? 0.5 : idx / Math.max(n - 1, 1);
   // Alternate depth: even-idx slightly further back (higher Y), odd slightly closer
-  const depthOffset = n > 1 ? (idx % 2 === 0 ? 0 : Math.round(H * 0.06)) : 0;
-  const groundBottom = Math.round(H * (_horizonFrac() + 0.1)) + depthOffset;
+  const depthOffset = n > 1 ? (idx % 2 === 0 ? 0 : Math.round(H * 0.05)) : 0;
+  const groundBottom = _enemyFeet + depthOffset;
 
   return {
     x: Math.round(areaX + xFrac * (areaW - sw)),
@@ -592,10 +614,10 @@ function enemySpritePos(idx, allEnemies, W, H) {
 }
 
 function summonSpritePos(idx, W, H) {
+  // Summons stand just to the right of the player
+  const pp = playerSpritePos(W, H);
   const sw = 12 * S_SCALE, sh = SPRITE_TREANT.length * S_SCALE;
-  // Summons stand just to the right of player, on same foreground plane
-  const groundBottom = Math.round(H * 0.90);
-  return { x: Math.round(W * 0.26 + idx * (sw + 6)), y: groundBottom - sh, w: sw, h: sh };
+  return { x: pp.x + pp.w + 8 + idx * (sw + 6), y: _playerFeet - sh, w: sw, h: sh };
 }
 
 // The staff held by a wizard who carries a part you can win
@@ -633,12 +655,12 @@ function triggerHitFlash(defenderSide, enemyIdx) {
   });
 }
 
-// Draws a perspective ground band from horizon line to player ground line (H*0.90)
+// Draws a perspective ground band from horizon line to player ground line at the bottom
 // Zone-tinted so it blends with the background scene
 function _drawBattleForeground(ctx, W, H) {
   const el  = (typeof currentZoneElement !== 'undefined' && currentZoneElement) ? currentZoneElement : ((typeof playerElement !== 'undefined') ? playerElement : 'Earth');
   const eY  = Math.round(H * _horizonFrac());
-  const pY  = Math.round(H * 0.90);
+  const pY  = H;
   const fh  = pY - eY;
   const tk  = Date.now();
 
@@ -651,7 +673,7 @@ function _drawBattleForeground(ctx, W, H) {
     Earth:     ['#3d2208', '#522e10', '#3a2008'],
     Nature:    ['#0e2808', '#1a3e0c', '#122e06'],
     Plasma:    ['#180330', '#200438', '#100224'],
-    Air:       ['#8898b4', '#9aaac4', '#7888a4'],
+    Air:       ['#66789c', '#536488', '#3c4b6c'],
   };
   const gc = grads[el] || grads.Earth;
   const gg = ctx.createLinearGradient(0, eY, 0, pY);
@@ -1122,6 +1144,7 @@ function renderBattlefield() {
   _drawBattleForeground(ctx, W, H);
 
   const allE = combat.enemies || [];
+  battleFxGround(ctx, W, H);
 
   // ── Player idle animation ──
   // Gentle bob + very subtle lean (breathe cycle ~2s at 60fps)
@@ -1129,7 +1152,7 @@ function renderBattlefield() {
   const playerLean  = Math.round(Math.sin(t * 0.028) * 1);       // ±1px horizontal drift
 
   const pp = playerSpritePos(W, H);
-  const px = pp.x + playerLean;
+  const px = pp.x + playerLean + battleFxShift('player', 0);
   const py = pp.y + playerBob;
 
   ctx.save(); ctx.globalAlpha = 0.28 - Math.abs(playerBob) * 0.02; ctx.fillStyle = '#000';
@@ -1162,7 +1185,7 @@ function renderBattlefield() {
     const phaseOff = i * 1.3;
     const enemyBob  = e.alive ? Math.round(Math.sin(t * 0.07 + phaseOff) * 2) : 0;
     const enemySway = e.alive ? Math.round(Math.sin(t * 0.04 + phaseOff) * 1) : 0;
-    const ex = ep.x + enemySway;
+    const ex = ep.x + enemySway + battleFxShift('enemy', i);
     const ey = ep.y + enemyBob;
 
     if (e.alive) {
@@ -1172,22 +1195,14 @@ function renderBattlefield() {
     }
 
     ctx.save();
-    if (!e.alive) ctx.globalAlpha = 0.15;
+    if (!e.alive) ctx.globalAlpha = battleFxGhost(i);
     drawSprite(ctx, getEnemySprite(e), ex, ey, E_SCALE, ePal, 24);
     if (e._staffPart) _drawCarriedStaff(ctx, ex, ey, getEnemySprite(e), e._staffPart, t);
     ctx.restore();
 
     if (e.alive) {
 
-      // Target arrow
-      if (i === combat.targetIdx) {
-        ctx.save();
-        ctx.fillStyle = '#C8A060';
-        ctx.font = `bold 10px monospace`;
-        ctx.textAlign = 'center';
-        ctx.fillText('▼', ep.x + ep.w / 2, ep.y - 5);
-        ctx.restore();
-      }
+      if (i === combat.targetIdx && combat.playerTurn) battleFxTarget(ctx, ep.x + ep.w / 2, ep.y);
 
     }
   });
@@ -1220,6 +1235,7 @@ function renderBattlefield() {
 
   // ── Spell / effect animations ──
   if (typeof tickAnims === 'function') tickAnims(ctx, W, H);
+  battleFxTick(ctx, W, H);
 }
 
 // ═══ LOOP ══════════════════════════════════════════════════════════════════════

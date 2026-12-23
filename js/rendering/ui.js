@@ -22,39 +22,14 @@ function updateStatsUI(){
   });
   const mi=document.getElementById("map-items");    if(mi) mi.textContent=player.inventory.length;
   // Deck mode stats panel
-  const dsp = document.getElementById('deck-stats-panel');
-  if(dsp && typeof player !== 'undefined') {
-    dsp.style.display = 'flex';
+  if(document.getElementById('deck-stats-panel') && typeof player !== 'undefined') {
     const _e = id => document.getElementById(id);
     const a = _e('dsp-atk'); if(a) a.textContent = dispAtk;
     const e = _e('dsp-efx'); if(e) e.textContent = dispEfx;
     const d = _e('dsp-def'); if(d) d.textContent = dispDef;
-    const g = _e('dsp-gold'); if(g) g.textContent = player.gold + 'g';
+    const g = _e('dsp-gold'); if(g) g.textContent = player.gold;
     const l = _e('dsp-lives'); if(l) l.textContent = heartsStr;
-    // Position above the deck slots — bottom edge at ~50% of arena height
-    const _arena2 = document.getElementById('battle-canvas');
-    const _arenaEl = _arena2 && _arena2.parentElement;
-    const arenaH = _arenaEl ? _arenaEl.offsetHeight : 0;
-    dsp.style.bottom = Math.round(arenaH * 0.5) + 30 + 'px';
-    dsp.style.top = '';
-    // Position passives above HUD
-    const hud2 = document.getElementById('arena-player-hud');
-    const passives = document.getElementById('arena-passives');
-    if(hud2 && passives) passives.style.bottom = ((hud2.offsetHeight || 44) + 11) + 'px';
-  } else if(dsp) {
-    dsp.style.display = 'none';
   }
-}
-
-function _repositionDeckSwitcher() {
-  const hud = document.getElementById('arena-player-hud');
-  const passives = document.getElementById('arena-passives');
-  const deckSw = document.getElementById('arena-deck-switcher');
-  if(!hud || !deckSw) return;
-  const hudH = hud.offsetHeight || 44;
-  const passBottom = hudH + 11;
-  const passH = passives ? (passives.offsetHeight || 0) : 0;
-  deckSw.style.bottom = (passBottom + (passH > 0 ? passH + 8 : 0)) + 'px';
 }
 
 // ===============================
@@ -68,7 +43,6 @@ function renderEnemyCards(){
 
   const count = (combat.enemies||[]).length;
   const scl = count <= 1 ? 1.0 : count === 2 ? 0.95 : count === 3 ? 0.85 : count === 4 ? 0.74 : 0.64;
-  const pad = count <= 2 ? '4px 7px 3px' : count <= 3 ? '3px 5px 2px' : '2px 4px 2px';
   const fs  = b => (b * scl).toFixed(2) + 'rem';
   hud.style.setProperty('--cfs', scl.toFixed(3));
 
@@ -85,14 +59,13 @@ function renderEnemyCards(){
       + (i === combat.targetIdx ? ' targeted' : '')
       + (e.alive ? '' : ' dead');
     card.dataset.idx = i;
-    card.style.padding = pad;
 
     // In deck mode, position each card below its sprite
     if(_isDeck && _canvasW > 0 && typeof enemySpritePos === 'function') {
       const ep = enemySpritePos(i, combat.enemies, _canvasW, _canvasH);
       card.style.left = (ep.x + ep.w / 2) + 'px';
-      card.style.top  = (ep.y + ep.h + 6) + 'px';
-      card.style.minWidth = '110px';
+      card.style.top  = (ep.y + ep.h + 10) + 'px';
+      card.style.width = Math.round(Math.max(96, Math.min(190, _canvasW * (_canvasW < 700 ? 0.8 : 0.62) / Math.max(1, count) - 8, _canvasW - 24))) + 'px';
     }
 
     if(e.alive){
@@ -110,30 +83,6 @@ function renderEnemyCards(){
     const allPassiveIds = [e.passive, ...(e.extraPassives||[])].filter(Boolean);
     const passiveObjs = allPassiveIds.map(id => passivePool.find(p=>p.id===id) || {id, title:id, desc:''});
 
-    // Build all queued intents as inline badges
-    let intentBadges = '';
-    if(e.alive && e.intentQueue && e.intentQueue.length > 0){
-      intentBadges = e.intentQueue.map((intent, ii) => {
-        if(intent.hidden){
-          return `<span style="font-size:${fs(0.46)};color:#554466;font-family:'Cinzel',serif;
-            background:#110022;border:1px solid #2a1040;border-radius:3px;padding:1px 4px;
-            ${ii===0?'font-weight:bold;':'opacity:.6;'}">???</span>`;
-        }
-        const isCurrent = ii === 0;
-        const isCharge = intent.label.includes('⚡');
-        const color  = isCharge ? '#ffcc44' : isCurrent ? '#e0c0ff' : '#886aa0';
-        const bg     = isCharge ? '#2a1800' : isCurrent ? '#1a0030' : '#0e0018';
-        const border = isCharge ? '#aa7700' : isCurrent ? '#7040cc' : '#221040';
-        const hintBody = (!player._mistBlindDamage && (intent.hintFn||intent.hint))
-          ? (intent.hintFn ? intent.hintFn() : intent.hint) : '';
-        const hintTip = hintBody ? `${intent.label}\n${hintBody}` : intent.label;
-        return `<span style="font-size:${fs(0.46)};color:${color};font-family:'Cinzel',serif;
-          background:${bg};border:1px solid ${border};border-radius:3px;padding:1px 4px;white-space:nowrap;
-          ${isCurrent?'font-weight:bold;':'opacity:.65;'}"
-          title="${hintTip}">${isCurrent?'▶ ':''}${intent.label}</span>`;
-      }).join('');
-    }
-
     // Passives + items as emoji-only with tooltip
     const passiveBadges = passiveObjs.map(p =>
       `<span style="cursor:help;opacity:.7;display:inline-flex;align-items:center;" title="${(p.title||p.id)+': '+((p.desc||'')+' '+(p.detail||'')).trim().replace(/"/g,"'")}">${passiveIconSVG(p, 14)}</span>`
@@ -144,15 +93,9 @@ function renderEnemyCards(){
     const badges = passiveBadges + itemBadges;
 
     card.innerHTML = `
-      <div style="display:flex;align-items:center;gap:3px;justify-content:space-between;">
-        <div class="arena-hud-name" style="display:flex;align-items:center;gap:3px;min-width:0;overflow:hidden;white-space:nowrap;">${elemHatSVG(e.element||'Neutral',11)} <span style="overflow:hidden;text-overflow:ellipsis;">${e.name}</span></div>
-        ${badges ? `<div style="display:flex;gap:2px;flex-shrink:0;">${badges}</div>` : ''}
-      </div>
-      <div style="margin-top:2px;">
-        <div class="arena-hud-hp-wrap" style="width:100%;margin-bottom:2px;"><div class="arena-hud-hp-fill" style="width:${pct}%;background:${hpColor(pct)}"></div></div>
-        <div class="arena-hud-hp-text" style="white-space:nowrap;">${e.hp}/${e.enemyMaxHP}</div>
-      </div>
-      <div class="arena-hud-status" id="estatus-${i}" style="margin-top:2px;"></div>
+      <div class="foe-top">${elemHatSVG(e.element||'Neutral',14)}<span class="foe-name">${e.name}</span>${badges ? `<span class="foe-badges">${badges}</span>` : ''}</div>
+      <div class="hp-bar"><div class="hp-trail" id="foe-trail-${i}" style="width:${battleFxTrail(i, pct)}%"></div><div class="hp-now" style="width:${pct}%;background:${hpColor(pct)}"></div><div class="hp-num">${e.hp} / ${e.enemyMaxHP}</div></div>
+      <div class="arena-hud-status" id="estatus-${i}"></div>
     `;
     hud.appendChild(card);
   });
@@ -215,6 +158,8 @@ function updateHPBars(){
   if(txt) txt.textContent = `${Math.max(0,player.hp)} / ${pMax}`;
   const nm = document.getElementById('player-hud-name');
   if(nm) nm.textContent = playerName;
+  const trail = document.getElementById('player-hud-hp-trail');
+  if(trail) trail.style.width = battleFxTrail(-1, pPct) + '%';
 
   // Mist badge
   const mb = document.getElementById('mist-badge');
@@ -261,7 +206,7 @@ function renderStatusTags(){
 }
 
 function tag(text,cls,tooltip){ const t=document.createElement("span");t.className="status-tag "+cls;t.textContent=text;if(tooltip){t.title=tooltip;t.style.cursor='help';}return t; }
-function hpColor(pct){ return pct>50?"#3a8a3a":pct>25?"#8a7a1a":"#8a2a2a"; }
+function hpColor(pct){ return pct>50?"#46b04a":pct>25?"#d09a1c":"#d03a2a"; }
 
 function log(msg,type=""){
   const el=document.getElementById("battle-log");
@@ -290,6 +235,7 @@ function showScreen(id){
   if(vcCanvas && vcCanvas._vcStop) vcCanvas._vcStop();
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
+  menuForScreen(id);
 
   // Music transitions — zone-aware
   _tryResumeAudio();
@@ -359,6 +305,8 @@ function setPlayerTurnUI(isPlayerTurn){
   if(endBtn) endBtn.disabled=!isPlayerTurn;
   if(invBtn) invBtn.disabled=!isPlayerTurn;
   if(isPlayerTurn) _drawAnimPending = true;
+  const screen=document.getElementById("combat-screen");
+  if(screen) screen.classList.toggle('resolving', !isPlayerTurn);
   renderSpellButtons();
   renderQueue();
   updateActionUI();
@@ -692,7 +640,6 @@ function renderSpellButtons(){
   _renderArenaDecks(isMyTurn, queueFull);
   _renderArenaEndTurn(isMyTurn);
   _renderArenaPassives();
-  _repositionDeckSwitcher();
   return;
 
   // ── PLASMA: full custom grid (shown whenever the plasma abilities book is active) ─────────────────────────────────────────────
@@ -1047,7 +994,7 @@ function renderSpellButtons(){
 // ── DECK MODE: CARD HAND RENDERER ─────────────────────────────────────────────
 const _ELEM_CARD_COLORS = {
   Fire:'#cc4400', Water:'#1878dd', Ice:'#80d8ee', Lightning:'#ccaa00',
-  Earth:'#7a5810', Nature:'#28a028', Plasma:'#b050c0', Air:'#90c8cc', Neutral:'#666'
+  Earth:'#7a5810', Nature:'#28a028', Plasma:'#b050c0', Air:'#90c8cc', Neutral:'#8c7c68'
 };
 
 function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
@@ -1055,6 +1002,7 @@ function _makeSpellCard(spell, clickFn, isQueued, isOnCD, hintText) {
   card.className = 'spell-card' + (isQueued ? ' card-queued' : '');
   const elemColor = _ELEM_CARD_COLORS[spell.element] || _ELEM_CARD_COLORS.Neutral;
   card.style.borderColor = elemColor + '99';
+  card.style.setProperty('--elem', elemColor);
   const rarityInfo = (typeof SPELL_RARITY !== 'undefined' && spell.rarity) ? SPELL_RARITY[spell.rarity] : null;
   const rarityColor = rarityInfo && rarityInfo.color ? rarityInfo.color : null;
   if(rarityColor) card.style.borderColor = rarityColor;
@@ -1138,6 +1086,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
   if(cardArea) cardArea.style.display = '';
   if(playedRow) playedRow.style.display = '';
   handEl.innerHTML = '';
+  if(cardArea) cardArea.classList.toggle('hand-off', !isMyTurn || queueFull);
   if(itemHandEl) { itemHandEl.innerHTML = ''; itemHandEl.style.display = 'none'; }
   let deckCount = 0;
 
@@ -1165,6 +1114,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
     }
     // Apply fan layout to item cards
     const _itemFanCards = Array.from(handEl.querySelectorAll('.spell-card'));
+    fitHand(_itemFanCards);
     _itemFanCards.forEach((card, i) => {
       const relI = _itemFanCards.length > 1 ? (i - (_itemFanCards.length - 1) / 2) / Math.max(_itemFanCards.length - 1, 1) : 0;
       card.style.transformOrigin = '50% 120%';
@@ -1362,6 +1312,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
   const _fanCards = Array.from(handEl.querySelectorAll('.spell-card'));
   const _fanN = _fanCards.length;
   const _doDrawAnim = _drawAnimPending;
+  fitHand(_fanCards);
   if(_doDrawAnim) _drawAnimPending = false;
 
   let _newHandIds = new Set();
@@ -1456,7 +1407,7 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
 
 // ── DECK MODE: ARENA OVERLAY RENDERERS ────────────────────────────────────────
 
-// Left panel: always 3 deck slots shown as mini cards
+// Left panel: one mini card for each deck the player has
 const DECK_SLOT_COUNT = 3;
 function _renderArenaDecks(isMyTurn, queueFull) {
   const el = document.getElementById('arena-deck-switcher');
@@ -1465,15 +1416,10 @@ function _renderArenaDecks(isMyTurn, queueFull) {
   el.innerHTML = '';
   for(let i = 0; i < DECK_SLOT_COUNT; i++) {
     const book = player.spellbooks && player.spellbooks[i];
-    const isActive = book && i === player.activeBookIdx;
+    if(!book) continue;
+    const isActive = i === player.activeBookIdx;
     const slot = document.createElement('button');
-    if(!book) {
-      slot.className = 'arena-deck-slot empty';
-      slot.disabled = true;
-      slot.innerHTML =
-        `<div class="ads-art"><svg viewBox="0 0 24 24" width="36" height="36" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="#2a2018" stroke-width="1.5" stroke-dasharray="3 2"/></svg></div>` +
-        `<div class="ads-name">Empty</div>`;
-    } else {
+    {
       const _desc = book.catalogueId && typeof SPELLBOOK_CATALOGUE !== 'undefined'
         ? (SPELLBOOK_CATALOGUE[book.catalogueId]||{}).desc || '' : '';
       slot.className = 'arena-deck-slot' + (isActive ? ' active' : '');
@@ -1511,10 +1457,14 @@ function _renderArenaEndTurn(isMyTurn) {
   if(btn) {
     btn.disabled = !combat.playerTurn || combat.over || !hasActions;
     btn.className = 'arena-endturn-btn' + (hasActions ? ' ready' : '');
-    btn.textContent = hasActions ? `⚔ End Turn (${combat.actionQueue.length})` : '⚔ End Turn';
+    btn.textContent = combat.playerTurn ? 'End Turn' : 'Resolving';
   }
   if(label) {
-    label.textContent = `${queued} / ${total} actions`;
+    let pips = '';
+    for(let i = 0; i < total; i++) pips += `<span class="act-pip${i < total - queued ? ' full' : ''}"></span>`;
+    const left = Math.max(0, total - queued);
+    label.innerHTML = `<div class="act-pips">${pips}</div><div>${left} action${left === 1 ? '' : 's'} left</div>`;
+    label.style.visibility = combat.playerTurn ? 'visible' : 'hidden';
   }
   // Items / Deck toggle button
   let itemToggleBtn = document.getElementById('arena-item-toggle-btn');
@@ -1528,12 +1478,6 @@ function _renderArenaEndTurn(isMyTurn) {
   itemToggleBtn.textContent = _showingItemHand ? '← Deck' : `Items (${itemCount})`;
   itemToggleBtn.style.display = itemCount > 0 || _showingItemHand ? '' : 'none';
   itemToggleBtn.onclick = () => { _showingItemHand = !_showingItemHand; renderSpellButtons(); };
-  // Mirror actions count into the deck stats panel
-  const dspActions = document.getElementById('dsp-actions');
-  if(dspActions) {
-    dspActions.textContent = `${queued} / ${total}`;
-    dspActions.style.color = queued >= total && total > 0 ? '#f0c060' : '#8a6a40';
-  }
 }
 
 // Below player HUD: passive pips
@@ -1545,7 +1489,12 @@ function _renderArenaPassives() {
   el.style.display = 'flex';
   el.style.cursor = 'pointer';
   el.onclick = _showPassivePanel;
-  el.innerHTML = `<span class="arena-passives-label">Passives ▶</span>`;
+  el.title = 'Your passives';
+  el.innerHTML = passiveIds.map(pid => {
+    let pdef = null;
+    Object.values(PASSIVE_CHOICES||{}).forEach(arr => { (arr||[]).forEach(p => { if(p.id === pid) pdef = p; }); });
+    return `<span class="hud-passive">${pdef ? passiveIconSVG(pdef, 18) : '✦'}</span>`;
+  }).join('');
 }
 
 function _showPassivePanel() {

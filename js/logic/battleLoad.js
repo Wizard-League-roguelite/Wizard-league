@@ -120,6 +120,7 @@ function loadBattle(enc){
   const _gymDef = currentGymDef();
   _setZoneElement((_gymDef && _gymDef.element) ? _gymDef.element : playerElement);
   resetStatusForBattle();
+  battleFxReset();
   // Initialize all books' spells (CDs reset, PP calculated) so non-active books are ready too
   (player.spellbooks||[]).forEach(book => {
     book.spells.forEach(s=>{
@@ -169,7 +170,9 @@ function loadBattle(enc){
 
   const label=enc.isGym?`⚔ Gym ${currentGymIdx+1} — ${enc.name} ⚔`
     :enc.isPack?`⚔ Pack Encounter ⚔`:`⚔ Battle ${battleNumber} ⚔`;
-  document.getElementById("combat-round-label").textContent=label;
+  document.getElementById("combat-round-label").textContent=label.replace(/⚔/g,'').trim();
+  combat._title=label.replace(/⚔/g,'').trim();
+  drawHudPortrait();
   // player-hud-name is set by updateHPBars; set element badge
   const badge=document.getElementById("combat-element-badge");
   const gym=currentGymDef();

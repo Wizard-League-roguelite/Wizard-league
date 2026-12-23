@@ -2,9 +2,13 @@
 extends Node
 
 # ═══ POSITIONS ════════════════════════════════════════════════════════════════
+# Pixels per sprite pixel. _fitBattle picks them for the size of the screen.
 var P_SCALE = 4
 var E_SCALE = 3
 var S_SCALE = 3
+var _playerFeet = 0
+# y of the ground under the player
+var _enemyFeet = 0
 # ═══ MAIN RENDER ══════════════════════════════════════════════════════════════
 var _battleFrame = 0
 # ═══ LOOP ══════════════════════════════════════════════════════════════════════
@@ -86,7 +90,7 @@ func _bBGtick():
 	return JS.dateNow()
 
 func _horizonFrac():
-	return 0.25
+	return 0.36
 
 func _bSkyGrad(ctx = null, W = null, H = null, c0 = null, c1 = null, horizFrac = null):
 	var g = ctx.createLinearGradient(0, 0, 0, H * horizFrac)
@@ -670,16 +674,35 @@ func getPlayerCharSprite(charId = null):
 	var id = (charId if charId != null else Characters.playerCharId)
 	return Staffs.staffSprite(_plainCharSprite(id), (JS.eq(id, "hexblade") or JS.eq(id, "rogue")))
 
-# Ground line is at H * 0.55 (hf in BG functions).
-# Player stands close-left: bottom at H * 0.90 (deep foreground).
-# Enemy stands mid-right: bottom at H * 0.72 (mid-ground — slightly behind, still clearly on earth).
-# Multiple enemies fan out along the mid-ground line with slight Y stagger for depth.
+# y of the ground under the back row of enemies
+# The player stands close, just above their own panel. Enemies stand further back, below the turn
+# order. Several enemies fan out sideways, every other one a little closer.
+func _fitBattle(W = null, H = null, count = null):
+	if (W < 700 and H > W):
+		# phone held upright
+		P_SCALE = (3 if H < 720 else 4)
+		E_SCALE = (3 if (count > 2 or H < 720) else 4)
+		_enemyFeet = JS.round(H * 0.41)
+		_playerFeet = H - 306
+	elif H < 520:
+		# phone held sideways
+		P_SCALE = 3
+		E_SCALE = 3
+		_enemyFeet = JS.round(H * 0.5)
+		_playerFeet = H - 104
+	else:
+		P_SCALE = max(4, min(8, JS.round(H / 125.0)))
+		E_SCALE = max(3, P_SCALE - (2 if count > 2 else 1))
+		_enemyFeet = JS.round(H * 0.5)
+		_playerFeet = H - 168
+	S_SCALE = max(3, P_SCALE - 2)
+
 func playerSpritePos(W = null, H = null):
+	_fitBattle(W, H, len(JS.or_(State.combat.get("enemies"), [])))
 	var rows = getPlayerCharSprite()
 	var sw = 24 * P_SCALE
 	var sh = len(rows) * P_SCALE
-	var groundBottom = JS.round(H * 0.9)
-	return {"x": JS.round(W * 0.14), "y": groundBottom - sh, "w": sw, "h": sh}
+	return {"x": JS.round((W * 0.05 if W < 700 else W * 0.17)), "y": _playerFeet - sh, "w": sw, "h": sh}
 
 func getEnemySprite(e = null):
 	var el = JS.or_((e.get("element") if JS.t(e) else e), "")
@@ -695,24 +718,26 @@ func getEnemySprite(e = null):
 
 func enemySpritePos(idx = null, allEnemies = null, W = null, H = null):
 	var n = len(allEnemies)
+	_fitBattle(W, H, n)
 	var e = JS.idx(allEnemies, idx)
 	var rows = getEnemySprite(e)
 	var sw = 24 * E_SCALE
 	var sh = len(rows) * E_SCALE
-	var areaX = W * (0.42 if n <= 1 else max(0.04, 0.42 - ((n - 1) * 0.14)))
-	var areaW = W * (0.36 if n <= 1 else min(0.92, 0.36 + ((n - 1) * 0.22)))
+	var narrow = W < 700
+	var areaX = W * ((0.42 if narrow else 0.5) if n <= 1 else (0.1 if narrow else max(0.3, 0.46 - ((n - 1) * 0.06))))
+	var areaW = W * (0.36 if n <= 1 else (0.8 if narrow else min(0.62, 0.3 + ((n - 1) * 0.12))))
 	var xFrac = (0.5 if n <= 1 else idx / float(max(n - 1, 1)))
 	# Alternate depth: even-idx slightly further back (higher Y), odd slightly closer
-	var depthOffset = ((0 if (JS.mod(idx, 2)) == 0 else JS.round(H * 0.06)) if n > 1 else 0)
-	var groundBottom = JS.round(H * (_horizonFrac() + 0.1)) + depthOffset
+	var depthOffset = ((0 if (JS.mod(idx, 2)) == 0 else JS.round(H * 0.05)) if n > 1 else 0)
+	var groundBottom = _enemyFeet + depthOffset
 	return {"x": JS.round(areaX + (xFrac * (areaW - sw))), "y": groundBottom - sh, "w": sw, "h": sh, "rows": rows}
 
 func summonSpritePos(idx = null, W = null, H = null):
+	# Summons stand just to the right of the player
+	var pp = playerSpritePos(W, H)
 	var sw = 12 * S_SCALE
 	var sh = len(SpriteData.SPRITE_TREANT) * S_SCALE
-	# Summons stand just to the right of player, on same foreground plane
-	var groundBottom = JS.round(H * 0.9)
-	return {"x": JS.round((W * 0.26) + (idx * (sw + 6))), "y": groundBottom - sh, "w": sw, "h": sh}
+	return {"x": ((pp.get("x") + pp.get("w")) + 8) + (idx * (sw + 6)), "y": _playerFeet - sh, "w": sw, "h": sh}
 
 # The staff held by a wizard who carries a part you can win
 func _drawCarriedStaff(ctx = null, x = null, y = null, rows = null, partId = null, t = null):
@@ -760,12 +785,12 @@ func triggerHitFlash(defenderSide = null, enemyIdx = null):
 		"color": ("#FF3322" if JS.eq(defenderSide, "player") else "#FFAA33"),
 	})
 
-# Draws a perspective ground band from horizon line to player ground line (H*0.90)
+# Draws a perspective ground band from horizon line to player ground line at the bottom
 # Zone-tinted so it blends with the background scene
 func _drawBattleForeground(ctx = null, W = null, H = null):
 	var el = (State.currentZoneElement if (true and JS.t(State.currentZoneElement)) else State.playerElement)
 	var eY = JS.round(H * _horizonFrac())
-	var pY = JS.round(H * 0.9)
+	var pY = H
 	var fh = pY - eY
 	var tk = JS.dateNow()
 	# ── Ground gradient ──────────────────────────────────────────────────────────
@@ -777,7 +802,7 @@ func _drawBattleForeground(ctx = null, W = null, H = null):
 		"Earth": ["#3d2208", "#522e10", "#3a2008"],
 		"Nature": ["#0e2808", "#1a3e0c", "#122e06"],
 		"Plasma": ["#180330", "#200438", "#100224"],
-		"Air": ["#8898b4", "#9aaac4", "#7888a4"],
+		"Air": ["#66789c", "#536488", "#3c4b6c"],
 	}
 	var gc = JS.or_(JS.idx(grads, el), grads.get("Earth"))
 	var gg = ctx.createLinearGradient(0, eY, 0, pY)
@@ -1308,6 +1333,7 @@ func renderBattlefield():
 	# Gives both fighters visible terrain to stand on
 	_drawBattleForeground(ctx, W, H)
 	var allE = JS.or_(State.combat.get("enemies"), [])
+	BattleFx.battleFxGround(ctx, W, H)
 	# ── Player idle animation ──
 	# Gentle bob + very subtle lean (breathe cycle ~2s at 60fps)
 	var playerBob = JS.round(sin(t * 0.055) * 2)
@@ -1315,7 +1341,7 @@ func renderBattlefield():
 	var playerLean = JS.round(sin(t * 0.028) * 1)
 	# ±1px horizontal drift
 	var pp = playerSpritePos(W, H)
-	var px = pp.get("x") + playerLean
+	var px = (pp.get("x") + playerLean) + BattleFx.battleFxShift("player", 0)
 	var py = pp.get("y") + playerBob
 	ctx.save()
 	ctx.globalAlpha = 0.28 - (abs(playerBob) * 0.02)
@@ -1337,7 +1363,7 @@ func renderBattlefield():
 		var phaseOff = i * 1.3
 		var enemyBob = (JS.round(sin((t * 0.07) + phaseOff) * 2) if JS.t(e.get("alive")) else 0)
 		var enemySway = (JS.round(sin((t * 0.04) + phaseOff) * 1) if JS.t(e.get("alive")) else 0)
-		var ex = ep.get("x") + enemySway
+		var ex = (ep.get("x") + enemySway) + BattleFx.battleFxShift("enemy", i)
 		var ey = ep.get("y") + enemyBob
 		if JS.t(e.get("alive")):
 			ctx.save()
@@ -1349,20 +1375,14 @@ func renderBattlefield():
 			ctx.restore()
 		ctx.save()
 		if not JS.t(e.get("alive")):
-			ctx.globalAlpha = 0.15
+			ctx.globalAlpha = BattleFx.battleFxGhost(i)
 		drawSprite(ctx, getEnemySprite(e), ex, ey, E_SCALE, ePal, 24)
 		if JS.t(e.get("_staffPart")):
 			_drawCarriedStaff(ctx, ex, ey, getEnemySprite(e), e.get("_staffPart"), t)
 		ctx.restore()
 		if JS.t(e.get("alive")):
-			# Target arrow
-			if JS.eq(i, State.combat.get("targetIdx")):
-				ctx.save()
-				ctx.fillStyle = "#C8A060"
-				ctx.font = "bold 10px monospace"
-				ctx.textAlign = "center"
-				ctx.fillText("▼", ep.get("x") + (ep.get("w") / 2.0), ep.get("y") - 5)
-				ctx.restore()
+			if (JS.eq(i, State.combat.get("targetIdx")) and JS.t(State.combat.get("playerTurn"))):
+				BattleFx.battleFxTarget(ctx, ep.get("x") + (ep.get("w") / 2.0), ep.get("y"))
 	# ── Summons ──
 	var _arr19 = JS.iter(JS.arr(JS.or_(State.combat.get("summons"), [])).filter(func(s = null): return s.get("hp") > 0))
 	for i in range(len(_arr19)):
@@ -1390,6 +1410,7 @@ func renderBattlefield():
 		State.combat.hitFlashes = JS.arr(State.combat.get("hitFlashes")).filter(func(f = null): return f.get("frames") > 0)
 	# ── Spell / effect animations ──
 	Animations.tickAnims(ctx, W, H)
+	BattleFx.battleFxTick(ctx, W, H)
 
 func startBattleLoop():
 	if JS.t(_battleRAF):

@@ -392,6 +392,7 @@ function startRound(){
   renderQueue();
   updateActionUI();
   setPlayerTurnUI(true);
+  battleRoundBanner();
 }
 
 // ── Air: extra priority added to each queued action ─────────────────────────
@@ -527,24 +528,13 @@ function renderQueue(){
       })();
 
       let _dragSrcQIdx = null;
+      let _order = 0;
       _previewFlat.forEach(entry => {
-        const { isPlayer, action, qIdx, eab } = entry;
-        const pc = document.createElement('div');
+        const { isPlayer, action, qIdx } = entry;
+        const pc = turnCard(isPlayer, action, isPlayer ? null : combat.enemies[entry.p.idx], ++_order, false);
 
         if (isPlayer) {
-          pc.className = 'played-card';
           pc.draggable = true;
-          const _pcIcon = (action.spellObj && typeof spellIconSVG === 'function')
-            ? spellIconSVG(action.spellObj, 22)
-            : `<span>${(action.label||'').split(' ')[0]||'✦'}</span>`;
-          const _pcPri = action.priority || 0;
-          const _priBadge = _pcPri !== 0
-            ? `<div class="pc-priority" style="font-size:.65rem;color:${_pcPri>0?'#7af':'#f97'};line-height:1;">${_pcPri>0?'↑':'↓'}${Math.abs(_pcPri)}</div>`
-            : '';
-          const _eabBadge = eab > 0
-            ? `<div style="font-size:.52rem;color:#f97;line-height:1;margin-top:1px;" title="Enemy acts ${eab}x before this spell">⚔${eab}</div>`
-            : '';
-          pc.innerHTML = `<div class="pc-emoji">${_pcIcon}</div><div class="pc-name">${(action.label||'').replace(/^[^\s]+\s*/,'')}</div>${_priBadge}${_eabBadge}`;
           pc.title = 'Drag to reorder · Click to unqueue';
           pc.onclick = () => removeFromQueue(qIdx);
           pc.addEventListener('dragstart', e => {
@@ -563,28 +553,6 @@ function renderQueue(){
             _dragSrcQIdx = null;
             renderQueue(); renderSpellButtons();
           });
-        } else {
-          // Enemy action card
-          const _eEnemy = combat.enemies[entry.p.idx];
-          const _eName  = _eEnemy ? _eEnemy.name : 'Enemy';
-          const _pcPri  = (action.priority) || 0;
-          const _priBadge = _pcPri !== 0
-            ? `<div class="pc-priority" style="font-size:.65rem;color:${_pcPri>0?'#f97':'#7af'};line-height:1;">${_pcPri>0?'↑':'↓'}${Math.abs(_pcPri)}</div>`
-            : '';
-          const _ie   = action._intentEntry;
-          const _hint = _ie ? (_ie.hintFn ? _ie.hintFn() : (_ie.hint || '')) : '';
-          const _eElem = _eEnemy ? (_eEnemy.element || 'Neutral') : 'Neutral';
-          const _eRawId = (_ie && _ie.id) || '';
-          const _eStrippedId = _eRawId.replace(/^(fire|water|ice|lightning|earth|nature|plasma|air)_/, '');
-          const _eIconId = (typeof SPELL_ICON_DATA !== 'undefined' && SPELL_ICON_DATA[_eRawId]) ? _eRawId
-                         : (typeof SPELL_ICON_DATA !== 'undefined' && SPELL_ICON_DATA[_eStrippedId]) ? _eStrippedId : null;
-          const _eIcon = (_eIconId && typeof spellIconSVG === 'function')
-            ? spellIconSVG({id: _eIconId, element: _eElem}, 22)
-            : `<span>${(action.label||'').split(' ')[0]||'⚔'}</span>`;
-          pc.className = 'played-card enemy-queued-card';
-          pc.style.cssText = 'background:#1a0a0a;border-color:#5a1a1a;cursor:default;opacity:.85;';
-          pc.innerHTML = `<div class="pc-emoji">${_eIcon}</div><div class="pc-name" style="color:#d08080;">${action.label||'Attack'}</div>${_priBadge}`;
-          pc.title = `${_eName}: ${action.label||'Attack'}${_hint ? '\n' + _hint : ''}`;
         }
 
         playedRow.appendChild(pc);
@@ -792,6 +760,7 @@ function commitEndTurn(){
   if(combat._afterburnActive) _tickAfterburn('before');
 
   combat._gen = (combat._gen||0) + 1;
+  showTurnOrder(flatActions);
   resolveFlat(flatActions, 0, combat._gen);
 }
 
@@ -836,6 +805,9 @@ function resolveFlat(flatActions, idx, chainGen){
   }
 
   const {p, action, isPlasmaFinal} = flatActions[idx];
+  stepTurnOrder(idx);
+  if(p.id === 'player' || (combat.enemies[p.idx] && combat.enemies[p.idx].alive && !(combat.enemies[p.idx].status.stunned > 0)))
+    battleFxLunge(p.id === 'player' ? 'player' : 'enemy', p.idx || 0);
   const next = ()=>{ if(!combat.over) setTimeout(()=>resolveFlat(flatActions, idx+1, chainGen), 320); };
 
   if(p.id === 'player'){
@@ -1159,12 +1131,13 @@ function renderCombatInventory(){
 function endBattle(won){
   if(combat.over) return;
   combat.over=true; setPlayerTurnUI(false);
-  stopBattleLoop();
   hidePartMeeting();
   combat.summons=[];
   if(won){
     const isGym=combat.enemies.some(e=>e.isGym);
     log(`⚔ Victory!`,"win");
+    battleBanner('Victory', '', 'win');
+    setTimeout(stopBattleLoop, 880);  // the last blow still plays out
     if(player._ktRecoveryPct) applyHeal('player', Math.floor(maxHPFor('player') * player._ktRecoveryPct), '💊 Recovery');
     staffWinRewards();
     const goldBase=combat.totalGold||0;
@@ -1260,6 +1233,8 @@ function endBattle(won){
       setTimeout(startRound, 1400);
     } else {
       log("💀 All lives lost. Your run ends here.", "lose");
+      battleBanner('Defeated', '', 'lose');
+      setTimeout(stopBattleLoop, 1180);
       setTimeout(showGameOver, 1200);
     }
   }

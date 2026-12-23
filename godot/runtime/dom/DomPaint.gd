@@ -81,8 +81,15 @@ func paint_tree(n: DomNode, parent_rid: RID, order: int, force: bool, parent_z: 
 	RenderingServer.canvas_item_set_modulate(n.rid, mod)
 	var clip: bool = s.clip
 	RenderingServer.canvas_item_set_clip(n.rid, clip)
-	if clip: RenderingServer.canvas_item_set_custom_rect(n.rid, true, Rect2(0, 0, n.lw, n.lh))
-	else: RenderingServer.canvas_item_set_custom_rect(n.rid, false)
+	if clip:
+		RenderingServer.canvas_item_set_custom_rect(n.rid, true, Rect2(0, 0, n.lw, n.lh))
+		n.custom_rect = true
+	elif n.custom_rect:
+		# Godot forgets the item's real bounds here and only works them out again after a redraw.
+		# Without one it hides the item as soon as its top left corner scrolls out of view.
+		RenderingServer.canvas_item_set_custom_rect(n.rid, false)
+		n.custom_rect = false
+		n.paint_dirty = true
 	if force or n.paint_dirty:
 		n.paint_dirty = false
 		RenderingServer.canvas_item_clear(n.rid)

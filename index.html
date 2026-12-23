@@ -6,6 +6,7 @@
   <title>Wizard's League</title>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/game-ui.css">
 </head>
 <body>
 
@@ -18,30 +19,41 @@
   <div style="position:absolute;bottom:18px;right:22px;color:rgba(180,150,255,0.3);font-size:.7rem;font-family:'Cinzel',serif;letter-spacing:.15em;pointer-events:none;">CLICK TO SKIP</div>
 </div>
 
+<!-- Moving picture behind the main menu (mainMenu.js) -->
+<canvas id="menu-canvas" style="display:none;"></canvas>
+
 <div id="title-screen" class="screen active">
-  <h1>Wizard's League</h1>
-  <p class="title-sub">A Roguelite Adventure</p>
-  <button class="btn-main" style="width:200px;margin-top:1.5rem;" onclick="showSaveSelect()">Play</button>
+  <div class="title-block">
+    <h1><span>Wizard's</span> <span>League</span></h1>
+    <p class="title-sub">A Roguelite Adventure</p>
+    <div class="title-menu">
+      <button class="game-btn" id="title-continue">New game</button>
+      <button class="game-btn quiet" onclick="showSaveSelect()">Save files</button>
+    </div>
+  </div>
 </div>
 
 <!-- SAVE FILE SELECT -->
 <div id="save-select-screen" class="screen">
-  <div style="font-family:'Cinzel',serif;font-size:.68rem;letter-spacing:.2em;color:#444;text-transform:uppercase;margin-bottom:1.2rem;">Select Save File</div>
-  <div id="save-slots" style="display:flex;flex-direction:column;gap:.7rem;width:100%;max-width:420px;"></div>
-  <button class="btn-back" style="margin-top:1rem;width:200px;" onclick="showScreen('title-screen')">← Back</button>
+  <div class="menu-panel">
+    <h2>Save files</h2>
+    <div id="save-slots"></div>
+    <button class="game-btn quiet" onclick="showScreen('title-screen')">Back</button>
+  </div>
 </div>
 
 <!-- SAVE HUB -->
-<div id="hub-screen" class="screen" style="position:relative;">
-  <!-- Incantation preview button — top-right corner -->
-  <button onclick="showIncantationPreview()" style="position:absolute;top:8px;right:10px;background:rgba(20,10,5,.8);border:1px solid #3a2010;color:#c8a060;font-size:.55rem;font-family:'Cinzel',serif;letter-spacing:.08em;padding:3px 8px;border-radius:4px;cursor:pointer;z-index:10;" title="Preview incantation rarity tiers">📜 Rarity Preview</button>
-  <div class="hub-slot-label" id="hub-slot-label">Save 1</div>
-  <h2 style="font-family:'Cinzel',serif;font-size:1.4rem;letter-spacing:.1em;margin-bottom:.2rem;" id="hub-title">Welcome</h2>
-  <div class="hub-stats-row" id="hub-stats-row"></div>
-  <input type="text" class="txt-input" id="hub-name-input" placeholder="Enter your name" maxlength="20" style="margin-top:1.2rem;"/>
-  <div id="hub-error" style="color:#ff4444;font-size:.75rem;min-height:1rem;margin-bottom:.2rem;"></div>
-  <button class="btn-main" style="width:220px;" onclick="hubPlay()">⚔ Begin Adventure</button>
-  <button class="btn-back" style="margin-top:.8rem;width:220px;" onclick="showSaveSelect()">← Save Files</button>
+<div id="hub-screen" class="screen">
+  <div class="menu-panel narrow">
+    <div class="hub-slot-label" id="hub-slot-label">Save 1</div>
+    <h2 id="hub-title">Welcome</h2>
+    <div class="hub-stats-row" id="hub-stats-row"></div>
+    <input type="text" class="txt-input" id="hub-name-input" placeholder="Name your wizard" maxlength="20"/>
+    <div id="hub-error"></div>
+    <button class="game-btn" onclick="hubPlay()">Begin adventure</button>
+    <button class="game-btn quiet" onclick="showSaveSelect()">Save files</button>
+    <button class="menu-link" onclick="showIncantationPreview()" title="Preview incantation rarity tiers">Preview incantation rarities</button>
+  </div>
 </div>
 
 <!-- CHARACTER SELECT -->
@@ -104,21 +116,19 @@
     <!-- Overlay topbar -->
     <div class="map-topbar">
       <div id="map-zone-label" class="map-zone-pill"></div>
-      <span class="map-topbar-sep">·</span>
-      <div class="map-hp-inline">
-        <span id="map-player-hp" class="map-hp-txt"></span>
-        <div class="map-hp-bar-wrap"><div class="hp-fill" id="map-hp-bar"></div></div>
+      <div class="map-vitals">
+        <div class="hp-bar"><div class="hp-now" id="map-hp-bar"></div><div class="hp-num" id="map-player-hp"></div></div>
+        <div class="map-stats-strip" id="map-stats-strip"></div>
+        <span id="map-lives-inline" class="hud-lives"></span>
+        <span id="map-gold-inline" class="map-gold-txt"></span>
       </div>
-      <span class="map-topbar-sep">·</span>
-      <div id="map-lives-inline" style="color:#e84a4a;font-size:.7rem;"></div>
-      <span class="map-topbar-sep">·</span>
-      <span id="map-gold-inline" class="map-gold-txt"></span>
-      <span class="map-topbar-sep">·</span>
-      <button onclick="showBookEditor()" style="background:none;border:none;color:#8a6a40;font-size:.68rem;cursor:pointer;padding:.1rem .3rem;font-family:'Cinzel',serif;letter-spacing:.04em;white-space:nowrap;" title="Manage decks">📚 Decks</button>
-      <span class="map-topbar-sep">·</span>
-      <button onclick="showLibrary()" style="background:none;border:none;color:#6a5a8a;font-size:.68rem;cursor:pointer;padding:.1rem .3rem;font-family:'Cinzel',serif;letter-spacing:.04em;white-space:nowrap;" title="Spell Library">📖 Library</button>
+      <div class="hud-buttons">
+        <button class="hud-btn" onclick="showBookEditor()" title="Manage decks">📚 <span class="hud-word">Decks</span></button>
+        <button class="hud-btn" onclick="showLibrary()" title="Spell library">📖 <span class="hud-word">Library</span></button>
+      </div>
+      <div id="map-progress"></div>
     </div>
-    <div class="map-stats-strip" id="map-stats-strip"></div>
+    <div id="zn-preview" style="display:none;"></div>
     <div id="gym-warning-banner" style="display:none;" class="gym-warning"></div>
     <div id="map-hint" class="map-hint">Click a path to travel</div>
     <!-- Sandbox zone switcher -->
@@ -354,15 +364,15 @@
         <button class="ctab" id="ctab-runinfo" onclick="switchCombatTab('runinfo')">📋 Run Info</button>
         <button class="ctab" onclick="showLibrary()" style="opacity:.75;">📖 Library</button>
       </div>
-      <div style="display:flex;gap:.4rem;margin-left:auto;align-items:center;">
+      <div class="hud-buttons">
         <button id="sandbox-book-btn" onclick="sandboxOpenBookPicker()" style="display:none;background:#0e0a1a;border:1px solid #4a2a6a;color:#aa6aff;padding:.25rem .6rem;font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;cursor:pointer;border-radius:4px;text-transform:uppercase;white-space:nowrap;">📚 Books</button>
         <button id="sandbox-spell-btn" onclick="sandboxOpenSpellPicker()" style="display:none;background:#0a1a0a;border:1px solid #2a6a3a;color:#4aaa6a;padding:.25rem .6rem;font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;cursor:pointer;border-radius:4px;text-transform:uppercase;white-space:nowrap;">📖 Spells</button>
         <button id="sandbox-enemy-btn" onclick="sandboxOpenEnemyPicker()" style="display:none;background:#0a0a1a;border:1px solid #2a2a6a;color:#4a4aaa;padding:.25rem .6rem;font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;cursor:pointer;border-radius:4px;text-transform:uppercase;white-space:nowrap;">⚔ Enemy</button>
         <button id="sandbox-skip-btn" onclick="sandboxSkipBattle()" style="display:none;background:#0a1a0a;border:1px solid #2a6a2a;color:#4aaa4a;padding:.25rem .6rem;font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;cursor:pointer;border-radius:4px;text-transform:uppercase;white-space:nowrap;">⚡ Skip</button>
-        <button onclick="switchCombatTab('log')" style="background:#0a0a14;border:1px solid #2a2a4a;color:#7a7aaa;padding:.25rem .6rem;font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;cursor:pointer;border-radius:4px;text-transform:uppercase;white-space:nowrap;">📜 Log</button>
-        <button onclick="showLibrary()" style="background:#0a0a14;border:1px solid #2a2a4a;color:#7a7aaa;padding:.25rem .6rem;font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;cursor:pointer;border-radius:4px;text-transform:uppercase;white-space:nowrap;">📖 Library</button>
-        <button onclick="showBattleInfo('stats')" style="background:#0a0a14;border:1px solid #2a2a4a;color:#7a7aaa;padding:.25rem .6rem;font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;cursor:pointer;border-radius:4px;text-transform:uppercase;white-space:nowrap;">📋 Stats</button>
-        <button onclick="promptAbandon()" style="background:#0f0a08;border:1px solid #3a2010;color:#6a4a30;padding:.25rem .6rem;font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.08em;cursor:pointer;border-radius:4px;text-transform:uppercase;white-space:nowrap;">✕ Quit</button>
+        <button class="hud-btn" onclick="switchCombatTab('log')" title="Log">📜 <span class="hud-word">Log</span></button>
+        <button class="hud-btn" onclick="showLibrary()" title="Library">📖 <span class="hud-word">Library</span></button>
+        <button class="hud-btn" onclick="showBattleInfo('stats')" title="Stats">📋 <span class="hud-word">Stats</span></button>
+        <button class="hud-btn" onclick="promptAbandon()" title="Quit">✕ <span class="hud-word">Quit</span></button>
       </div>
     </div>
     <div id="sandbox-zone-combat-bar" style="display:none;gap:4px;flex-wrap:wrap;justify-content:center;background:rgba(0,0,0,.55);border-bottom:1px solid #333;padding:3px 8px;"></div>
@@ -377,37 +387,36 @@
       <!-- Enemy HUD panels — top right -->
       <div class="arena-enemy-hud" id="arena-enemy-hud"></div>
 
-      <!-- Deck mode stats panel — sits above the player HUD, bottom-left -->
-      <div id="deck-stats-panel" style="display:none;">
-        <div class="dsp-row"><span class="dsp-label">ATK</span><span class="dsp-val power" id="dsp-atk">0</span></div>
-        <div class="dsp-row"><span class="dsp-label">EFX</span><span class="dsp-val sp" id="dsp-efx">0</span></div>
-        <div class="dsp-row"><span class="dsp-label">DEF</span><span class="dsp-val" style="color:#4aaa8a" id="dsp-def">0</span></div>
-        <div class="dsp-row"><span class="dsp-label">Gold</span><span class="dsp-val gold" id="dsp-gold">0</span></div>
-        <div class="dsp-row"><span class="dsp-label">Lives</span><span class="dsp-val" style="color:#e84a4a;" id="dsp-lives">❤</span></div>
-        <div class="dsp-row dsp-actions"><span class="dsp-label">Actions</span><span class="dsp-val" id="dsp-actions">0 / 0</span></div>
-      </div>
-
-      <!-- Player HUD — bottom left -->
-      <div class="arena-player-hud" id="arena-player-hud">
-        <div class="arena-hud-name" id="player-hud-name">—</div>
-        <div class="arena-hud-hp-wrap"><div class="arena-hud-hp-fill" id="player-hud-hp-fill" style="width:100%"></div></div>
-        <div class="arena-hud-hp-text" id="player-hp-text">—</div>
+      <!-- Bottom left: decks, passives, and the player's own panel -->
+      <div id="battle-dock">
         <div class="status-row" id="player-status-row"></div>
+        <div class="dock-row">
+          <div id="arena-deck-switcher" style="display:none;"></div>
+          <div id="arena-passives" style="display:none;"></div>
+        </div>
+        <div class="arena-player-hud" id="arena-player-hud">
+          <canvas id="hud-portrait" width="60" height="66"></canvas>
+          <div class="hud-main">
+            <div class="hud-row"><span class="arena-hud-name" id="player-hud-name">—</span><span class="hud-lives" id="dsp-lives"></span></div>
+            <div class="hp-bar"><div class="hp-trail" id="player-hud-hp-trail"></div><div class="hp-now" id="player-hud-hp-fill" style="width:100%"></div><div class="hp-num" id="player-hp-text">—</div></div>
+            <div class="hud-stats" id="deck-stats-panel">
+              <span class="hud-stat atk" title="Attack">⚔ <b id="dsp-atk">0</b></span>
+              <span class="hud-stat efx" title="Effect">✦ <b id="dsp-efx">0</b></span>
+              <span class="hud-stat def" title="Defense">🛡 <b id="dsp-def">0</b></span>
+              <span class="hud-stat gold" title="Gold">💰 <b id="dsp-gold">0</b></span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Summon indicators — bottom right -->
       <div class="arena-summons" id="arena-summons"></div>
 
-      <!-- DECK MODE overlays (hidden in spellbook mode) -->
-      <!-- Left: deck switcher icons -->
-      <div id="arena-deck-switcher" style="display:none;"></div>
       <!-- Bottom right: end turn + actions left -->
       <div id="arena-endturn-panel" style="display:none;">
-        <button id="arena-end-turn-btn" class="arena-endturn-btn" onclick="commitEndTurn()" disabled>⚔ End Turn</button>
+        <button id="arena-end-turn-btn" class="arena-endturn-btn" onclick="commitEndTurn()" disabled>End Turn</button>
         <div id="arena-actions-left-label" class="arena-actions-label"></div>
       </div>
-      <!-- Below player HUD: passives -->
-      <div id="arena-passives" style="display:none;"></div>
     </div>
   </div>
 
@@ -642,6 +651,7 @@
 <script src="js/rendering/ending_cutscene.js"></script>
 <script src="js/rendering/animations.js"></script>
 <script src="js/data/sprite_data.js"></script>
+<script src="js/rendering/battleFx.js"></script>
 <script src="js/rendering/sprites.js"></script>
 
 <!-- Logic -->
@@ -657,7 +667,9 @@
 <script src="js/rendering/spellIcons.js"></script>
 <script src="js/rendering/passiveIcons.js"></script>
 <script src="js/rendering/ui.js"></script>
+<script src="js/ui/battleHud.js"></script>
 <script src="js/logic/map.js"></script>
+<script src="js/ui/mapHud.js"></script>
 <script src="js/rendering/mapCanvas.js"></script>
 <script src="js/ui/gymRival.js"></script>
 <script src="js/ui/shopCampfire.js"></script>
@@ -677,6 +689,7 @@
 <script src="js/ui/library.js"></script>
 <script src="js/analytics.js"></script>
 <script src="js/main.js"></script>
+<script src="js/ui/mainMenu.js"></script>
 <script src="version.js"></script>
 <script>
   (function(){

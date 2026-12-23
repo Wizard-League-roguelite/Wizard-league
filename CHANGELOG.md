@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### New look for the main menu, map and battle
+- Main menu: a moving night scene with the castle, and one Continue button that opens your last save. Save files and the start screen match it
+- Map: every zone has its own landscape, with mountains, pools and trees around the paths. A bar shows how far the leader is
+- Map: tap a stop to see who waits there and what you win, then tap again or press the button to go. Roads you can no longer take are dimmed
+- Battle: bigger wizards, numbers for damage, healing, armor and effects, and health bars that show what a hit took off
+- Battle: the turn order is a row of numbered cards that light up as they happen
+- Battle: your wizard's health, stats, deck and passives are together in the bottom left. Cards are larger and tinted by element
+- Everything fits phones held upright and sideways
+- Fixed: the battlefield froze after an extra life brought you back
+- Fixed: in the Godot version, the map's land, paths and wizard vanished as soon as the map scrolled
+
 ### Staffs (replace Artifacts)
 - Your staff has five components (Crown, Orb, Grip, Shaft, Foot). Each holds a red, blue or yellow part
 - 15 parts with three levels each: the 11 artifacts, plus Bulwark, Loaded Dice, Scavenger and Keen Eye

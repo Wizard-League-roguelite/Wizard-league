@@ -68,6 +68,10 @@ func patchActiveSlot(patch = null):
 	saveSlot(Constants.activeSaveSlot, data)
 
 # ── SAVE SELECT SCREEN ────────────────────────────────────────────────────────
+# A save file with something in it. play and sandbox are the calls their buttons make.
+func _slotHTML(name_ = null, stats = null, play = null, sandbox = null, corner = null):
+	return "<div class=\"save-slot-head\"><div class=\"save-slot-name\">" + JS.s(name_) + "</div>" + JS.s(corner) + "</div>\n    <div class=\"save-slot-stats\">" + JS.s(stats) + "</div>\n    <div class=\"save-slot-btns\">\n      <button class=\"hud-btn\" onclick=\"event.stopPropagation();" + JS.s(play) + "\">⚔ Play</button>\n      <button class=\"hud-btn sandbox\" onclick=\"event.stopPropagation();" + JS.s(sandbox) + "\">🔬 Sandbox</button>\n    </div>"
+
 func showSaveSelect():
 	var container = document.getElementById("save-slots")
 	container.innerHTML = ""
@@ -85,16 +89,15 @@ func showSaveSelect():
 			var runs = (JS.or_(meta.get("totalRuns"), 0) if JS.t(meta) else 0)
 			var best = (JS.or_(meta.get("bestLevel"), 0) if JS.t(meta) else 0)
 			var gyms = (JS.or_(meta.get("gymsBeaten"), 0) if JS.t(meta) else 0)
-			card.innerHTML = "\n        <div class=\"save-slot-left\">\n          <div class=\"save-slot-name\">" + JS.s(data.get("playerName")) + "</div>\n          <div class=\"save-slot-stats\">Runs: " + JS.s(runs) + " · Best Lv." + JS.s(best) + " · Gyms: " + JS.s(gyms) + "</div>\n        </div>\n        <div style=\"display:flex;align-items:center;gap:.5rem;\">\n          <div class=\"save-slot-right has-data\">SLOT " + JS.s(i + 1) + "</div>\n          <div class=\"save-slot-delete\" onclick=\"event.stopPropagation();confirmDeleteSlot(" + JS.s(i) + ")\" title=\"Delete save\">✕</div>\n        </div>\n        <div style=\"margin-top:.5rem;border-top:1px solid #1a1208;padding-top:.45rem;display:flex;gap:.4rem;\">\n          <button onclick=\"event.stopPropagation();selectSaveSlot(" + JS.s(i) + ")\" style=\"flex:1;background:#0e0c06;border:1px solid #2a1e0e;color:#c8a060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">⚔ Play</button>\n          <button onclick=\"event.stopPropagation();selectSaveSlotSandbox(" + JS.s(i) + ")\" style=\"flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">🔬 Sandbox</button>\n        </div>"
+			card.innerHTML = _slotHTML(data.get("playerName"), JS.s(runs) + " " + ("run" if runs == 1 else "runs") + ", best level " + JS.s(best) + ", " + JS.s(gyms) + " " + ("gym" if gyms == 1 else "gyms") + " beaten", "selectSaveSlot(" + JS.s(i) + ")", "selectSaveSlotSandbox(" + JS.s(i) + ")", "<div class=\"save-slot-delete\" onclick=\"event.stopPropagation();confirmDeleteSlot(" + JS.s(i) + ")\" title=\"Delete this save\">✕</div>")
 		else:
-			card.innerHTML = "\n        <div class=\"save-slot-left\">\n          <div class=\"save-slot-name\" style=\"color:#3a2a10;\">Empty Slot</div>\n          <div class=\"save-slot-stats\">— no data —</div>\n        </div>\n        <div class=\"save-slot-right\">SLOT " + JS.s(i + 1) + "</div>"
+			card.innerHTML = "<div class=\"save-slot-name\">New game</div><div class=\"save-slot-stats\">Save file " + JS.s(i + 1) + " is empty</div>"
 		card.onclick = func(): return selectSaveSlot(i)
 		container.appendChild(card)
 	# Slot 3: always-unlocked full master save
 	var masterCard = document.createElement("div")
-	masterCard.className = "save-slot-card has-data"
-	masterCard.style.cssText = "border-color:#5a4010;background:linear-gradient(160deg,#14100a,#0c0805);"
-	masterCard.innerHTML = "\n    <div class=\"save-slot-left\">\n      <div class=\"save-slot-name\" style=\"color:#e8c060;\">✦ Full Unlock</div>\n      <div class=\"save-slot-stats\" style=\"color:#6a5020;\">All spells · All books · All talents · All staffs</div>\n    </div>\n    <div style=\"display:flex;align-items:center;gap:.5rem;\">\n      <div class=\"save-slot-right has-data\" style=\"color:#c8a060;border-color:#5a4010;\">MASTER</div>\n    </div>\n    <div style=\"margin-top:.5rem;border-top:1px solid #2a1a08;padding-top:.45rem;display:flex;gap:.4rem;\">\n      <button onclick=\"event.stopPropagation();selectFullUnlockSlot(false)\" style=\"flex:1;background:#1a1005;border:1px solid #5a3a0a;color:#e8c060;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">⚔ Play</button>\n      <button onclick=\"event.stopPropagation();selectFullUnlockSlot(true)\" style=\"flex:1;background:#0a0614;border:1px solid #3a1a5a;color:#c080ff;font-family:Cinzel,serif;font-size:.52rem;letter-spacing:.08em;padding:.3rem .4rem;border-radius:4px;cursor:pointer;\">🔬 Sandbox</button>\n    </div>"
+	masterCard.className = "save-slot-card has-data master"
+	masterCard.innerHTML = _slotHTML("Full Unlock", "Every spell, deck, talent and staff", "selectFullUnlockSlot(false)", "selectFullUnlockSlot(true)", "")
 	masterCard.onclick = func(): return selectFullUnlockSlot(false)
 	container.appendChild(masterCard)
 	UI.showScreen("save-select-screen")
@@ -119,6 +122,7 @@ func selectSaveSlot(slot = null):
 		# Existing save — go straight to lobby
 		State.playerName = data.get("playerName")
 		Constants.sandboxMode = false
+		MainMenu.noteLastSlot(slot)
 		BetweenRuns.showBetweenRuns()
 	else:
 		# New slot — need name entry
@@ -220,9 +224,9 @@ func showHub():
 	# Stats
 	var statsRow = document.getElementById("hub-stats-row")
 	if meta.get("totalRuns") > 0:
-		statsRow.innerHTML = "Runs: <span>" + JS.s(meta.get("totalRuns")) + "</span> &nbsp;·&nbsp; Best Level: <span>" + JS.s(JS.or_(meta.get("bestLevel"), 0)) + "</span> &nbsp;·&nbsp; Gyms: <span>" + JS.s(JS.or_(meta.get("gymsBeaten"), 0)) + "</span>"
+		statsRow.innerHTML = "Runs: <span>" + JS.s(meta.get("totalRuns")) + "</span> Best level: <span>" + JS.s(JS.or_(meta.get("bestLevel"), 0)) + "</span> Gyms: <span>" + JS.s(JS.or_(meta.get("gymsBeaten"), 0)) + "</span>"
 	else:
-		statsRow.innerHTML = ("<span style=\"color:#3a2a10;\">No runs yet — go fight!</span>" if hasSave else "<span style=\"color:#3a2a10;\">No runs yet</span>")
+		statsRow.innerHTML = ("No runs yet" if hasSave else "")
 	UI.showScreen("hub-screen")
 
 func _hubGetName():
@@ -233,6 +237,7 @@ func _hubGetName():
 		return null
 	# Save name to slot
 	patchActiveSlot({"playerName": val})
+	MainMenu.noteLastSlot(Constants.activeSaveSlot)
 	State.playerName = val
 	return val
 
