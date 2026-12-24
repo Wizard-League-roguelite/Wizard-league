@@ -65,6 +65,8 @@ func _seedLabel(type_ = null):
 func _bloomSeed(targetSide = null, seed_ = null, enemyIdx = null, opts = null):
 	if (not JS.t(seed_) or seed_.get("stacks") <= 0):
 		return
+	BattleChoices.clearStoppedHits()
+	# each Seed is its own effect
 	var prevActive = State.combat.get("activeEnemyIdx")
 	if (JS.eq(targetSide, "enemy") and enemyIdx != null):
 		State.setActiveEnemy(enemyIdx)
@@ -295,6 +297,7 @@ func _plantLeaderSeed(type_ = null, stacks = null, power = null, timer = null):
 	UI.log_("🌱 " + JS.s(_seedLabel(type_)) + " Seed planted on you! (×" + JS.s(now.get("stacks")) + ", blooms in " + JS.s(now.get("timer")) + ")", "enemy")
 
 func _bloomLeaderSeed(seed_ = null):
+	BattleChoices.clearStoppedHits()
 	var label = "🌸 " + JS.s(_seedLabel(seed_.type)) + " Seed (×" + JS.s(seed_.get("stacks")) + ")"
 	var wasRooted = (JS.or_(State.status.get("player").get("rootStacks"), 0)) > 0
 	if seed_.get("type") == "damage":

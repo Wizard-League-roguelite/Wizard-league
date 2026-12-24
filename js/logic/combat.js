@@ -86,6 +86,7 @@ function startRound(){
       setActiveEnemy(combat.enemies.indexOf(e));
       applyDirectDamage('player','enemy', csDmg, '🎯⚡ Charge Shot');
     });
+    clearStoppedHits();
     log(`🎯⚡ Charge Shot FIRES! ${csDmg} dmg to all`, 'player');
     if(combat.over) return;
   }
@@ -872,8 +873,10 @@ function resolveFlat(flatActions, idx, chainGen){
     combat._vortexStrikeActive = hasPassive('air_vortex_strike') && playerElement==='Air' && _prevWasPlayer && !combat._vortexUsedThisSequence;
     if(combat._vortexStrikeActive){ combat._vortexUsedThisSequence = true; log('🌀 Vortex Strike! +50% damage.', 'status'); }
     combat._castTwice = !!action.castTwice;
+    clearStoppedHits();
     action.fn();
     combat._castTwice = false;
+    clearStoppedHits();
     combat.currentQueuePosition = 0;
     combat._vortexStrikeActive = false;
     combat._queueAbsPrioritySum = (combat._queueAbsPrioritySum || 0) + Math.abs(action.priority || 0);
@@ -908,6 +911,7 @@ function resolveFlat(flatActions, idx, chainGen){
       renderStatusTags();
     } else {
       combat._leaderActionMult = _leaderQueueMult(flatActions, idx);
+      clearStoppedHits();
       action.fn();
       combat._leaderActionMult = 1;
       settleCounters();
@@ -1109,7 +1113,7 @@ function buildEnemyQueueFor(idx, count){
             if(!combat.over) applyEnemyElementalProc(el, snapIdx);
             if(combat.activeZoneElement && !combat.over){
               const zfx = ZONE_EFFECTS[combat.activeZoneElement];
-              if(zfx) zfx.apply('player', snapIdx);
+              if(zfx && !status.player.hitStopped) zfx.apply('player', snapIdx);
               updateHPBars(); renderStatusTags();
             }
           }});
@@ -1160,6 +1164,7 @@ function executeOneEnemyAction(idx){
     return;
   }
   if(e.basicCD<=0){
+    clearStoppedHits();
     e.basicCD=1+enemyCooldownPenalty();
     const el = primaryElement(e.element||'');
     performHit('enemy','player',{baseDamage:e.enemyDmg, effects:enemyElementalEffects(el), isBasic:true, isEnemyAttack:true, abilityElement:el});

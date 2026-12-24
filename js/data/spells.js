@@ -66,7 +66,7 @@ const SPELL_CATALOGUE = {
       // Trigger enemy burn tick now
       if(e && e.status.burnStacks > 0){
         const tickDmg = Math.round(e.status.burnStacks * burnDmgPerStack('player', effectPowerFor('player','enemy')));
-        applyDirectDamage('player','enemy', tickDmg, '🔥 Burn (triggered)');
+        applyDirectDamage('player','enemy', tickDmg, '🔥 Burn (triggered)', { noSurge:true });
         if(combat.over) return;
       }
       const eRemoved = e ? Math.ceil((e.status.burnStacks||0)/2) : 0;
@@ -95,7 +95,8 @@ const SPELL_CATALOGUE = {
       const total = totalEnemyBurnStacks() + (status.player.burnStacks||0);
       const boost = Math.floor(total/2);
       const rageTurns = 1 + Math.round(_incantationBonus(this.incantationLevel||1, 1, 1.00));
-      status.player.rageBoostPow = boost;
+      // Cast twice by Blood Cast, it adds up
+      status.player.rageBoostPow = boost + (combat._secondCast ? status.player.rageBoostPow : 0);
       status.player.rageBoostTurns = rageTurns;
       s.log(`😤 Fire Rage! +${boost} Power for ${rageTurns} turn${rageTurns>1?'s':''}`,'player');
     }},
@@ -132,7 +133,7 @@ const SPELL_CATALOGUE = {
       const pts = Math.floor(8 + _incantationBonus(this.incantationLevel||1,2,0.9) + s.attackPow()*0.5);
       const burn = Math.round(8 + _incantationBonus(this.incantationLevel||1,2,0.9));
       applyMelt('player','enemy', pts, '💥 Forge Blast');
-      if(combat.over) return;
+      if(combat.over || status.enemy.hitStopped) return;
       s.hit({baseDamage:0, effects:[{type:'burn',stacks:burn}], abilityElement:'Fire'});
       s.log(`💥 Forge Blast! +${burn} Burn`,'player');
     }},
@@ -141,6 +142,7 @@ const SPELL_CATALOGUE = {
     desc:'Super-heat the target\'s armor — doubles it, then strikes with Melt equal to half the doubled value', baseCooldown:3,
     execute(s){
       const e = combat.enemies[combat.activeEnemyIdx]; if(!e||!e.alive) return;
+      if(barrierStops('enemy')) return;   // before the Armor grows, or it would only help the target
       const baseArmor = e.status.block||0;
       const armorMult = 2 + _incantationBonus(this.incantationLevel||1, 0.5, 0.90);
       const boosted = Math.floor(baseArmor * armorMult);
@@ -204,6 +206,7 @@ const SPELL_CATALOGUE = {
     desc:'Convert enemy Burn into Melt energy — each 3 Burn stacks consumed = 1 Melt point, then armor, then HP', baseCooldown:2,
     execute(s){
       const e = combat.enemies[combat.activeEnemyIdx]; if(!e||!e.alive) return;
+      if(barrierStops('enemy')) return;
       let pts = Math.floor(8 + _incantationBonus(this.incantationLevel||1,2,0.9) + s.attackPow()*0.5);
       const burn = e.status.burnStacks||0;
       if(burn > 0 && pts > 0){
@@ -255,6 +258,7 @@ const SPELL_CATALOGUE = {
     desc:'Force-break all enemy armor and deal 1.5× its value as Melt damage', baseCooldown:3,
     execute(s){
       const e = combat.enemies[combat.activeEnemyIdx]; if(!e||!e.alive) return;
+      if(barrierStops('enemy')) return;
       const armor = e.status.block||0;
       const mult = 1.5 + _incantationBonus(this.incantationLevel||1, 0.2, 0.90);
       let pts;
@@ -408,11 +412,8 @@ const SPELL_CATALOGUE = {
         if(foam <= 0) return;
         const idx = combat.enemies.indexOf(e);
         setActiveEnemy(idx);
-        for(let i=0; i<foam; i++){
-          if(combat.over) return;
-          applyDirectDamage('player','enemy', dmgPerFoam, '🌊 Tsunami');
-        }
-        if(!combat.over && s.attackPow() > 0) applyDirectDamage('player','enemy', s.attackPow(), '🌊 Tsunami (Power)');
+        // One wave per enemy, so a Barrier or a Counter takes all of it
+        applyDirectDamage('player','enemy', Math.ceil(foam) * dmgPerFoam + s.attackPow(), '🌊 Tsunami');
         if(!combat.over){
           if(hasPassive('water_abyssal_pain')){
             const reapply = Math.floor(foam/2);
@@ -440,7 +441,7 @@ const SPELL_CATALOGUE = {
     desc:'Become invulnerable and freeze the battlefield', baseCooldown:4,
     execute(s){
       const frost = 2.0 + _incantationBonus(this.incantationLevel||1, 0.4, 0.90);
-      status.player.phaseTurns = 1;
+      status.player.phaseTurns = combat._secondCast ? status.player.phaseTurns + 1 : 1;
       aliveEnemies().forEach(e=>{ const idx=combat.enemies.indexOf(e); setActiveEnemy(idx); applyFrost('player','enemy',frost); });
       if(combat.enemies[combat.targetIdx]) setActiveEnemy(combat.targetIdx);
       s.log(`🧊 Ice Block! Immune this round, ${frost.toFixed(1)} Frost to all enemies`,'player');
@@ -489,7 +490,7 @@ const SPELL_CATALOGUE = {
     desc:'Persistent frost field chills all enemies over time', baseCooldown:4,
     execute(s){
       const turns = Math.round(3 + _incantationBonus(this.incantationLevel||1, 1, 1.00));
-      status.player.frozenGroundTurns = turns;
+      status.player.frozenGroundTurns = turns + (combat._secondCast ? status.player.frozenGroundTurns : 0);
       s.log(`🌍❄️ Frozen Ground! ${turns} rounds of frost`,'player');
     }},
 
@@ -538,7 +539,7 @@ const SPELL_CATALOGUE = {
         if(hasPassive('lightning_conduction')) shockAmt += 1;
         shockAmt += (player._talentShockBonus || 0);
         const e = combat.enemies[combat.activeEnemyIdx];
-        if(e && e.alive){
+        if(e && e.alive && !e.status.hitStopped){
           e.status.shockStacks = (e.status.shockStacks||0) + shockAmt;
           log(`⚡ Shock +${shockAmt.toFixed(1)} (×${e.status.shockStacks.toFixed(1)})`, 'status');
           if(typeof _plasmaChargeOnDebuff === 'function') _plasmaChargeOnDebuff('enemy');
@@ -691,6 +692,7 @@ const SPELL_CATALOGUE = {
   charge_shot:{ id:'charge_shot', tier:'legendary', name:'Charge Shot', emoji:'🎯⚡', element:'Lightning',
     desc:'Spend two actions to unleash a delayed area lightning blast', baseCooldown:2,
     execute(s){
+      if(combat._secondCast) status.player.chargeShotDmgBonus = (status.player.chargeShotDmgBonus||0) + 50 + s.attackPow();
       status.player.chargeShotCharging = true;
       s.log('🎯⚡ Charge Shot charging — fires next round!','player');
     }},
@@ -716,7 +718,7 @@ const SPELL_CATALOGUE = {
       s.hit({baseDamage:35+dmgBonus, effects:[], abilityElement:'Lightning'});
       if(!combat.over){
         const e = combat.enemies[combat.activeEnemyIdx];
-        if(e && e.alive){
+        if(e && e.alive && !e.status.hitStopped){
           e.status.shockStacks = (e.status.shockStacks||0) + shockAmt;
           log(`⚡ Thunder Strike! +${shockAmt} Shock (×${e.status.shockStacks.toFixed(1)})`, 'status');
         }
@@ -876,7 +878,7 @@ const SPELL_CATALOGUE = {
       if(!combat.over){
         const stripAmt = Math.round(5 + _incantationBonus(this.incantationLevel||1, 1, 1.00));
         const e = combat.enemies[combat.activeEnemyIdx];
-        if(e) e.status.block = Math.max(0, (e.status.block||0) - stripAmt);
+        if(e && !e.status.hitStopped) e.status.block = Math.max(0, (e.status.block||0) - stripAmt);
         status.player.block = (status.player.block||0) + stripAmt;
         s.log(`🌊🪨 Seismic Wave! Armor Strip −${stripAmt} enemy, +${stripAmt} yours`,'player');
       }
@@ -1034,7 +1036,7 @@ const SPELL_CATALOGUE = {
     desc:'Spreading vines root all enemies over several rounds', baseCooldown:4,
     execute(s){
       const turns = Math.round(3 + _incantationBonus(this.incantationLevel||1, 1, 1.00));
-      status.player.spreadingVinesTurns = turns;
+      status.player.spreadingVinesTurns = turns + (combat._secondCast ? status.player.spreadingVinesTurns : 0);
       s.log(`🌿🌍 Spreading Vines! ${turns} rounds of root to all`,'player');
     }},
 
@@ -1580,7 +1582,7 @@ const SPELL_CATALOGUE = {
     execute(s){
       const lifesteal = 0.40 + _incantationBonus(this.incantationLevel||1, 0.08, 0.90);
       s.hit({baseDamage:30, effects:[]});
-      s.healSelf(Math.round((30+s.attackPow())*lifesteal));
+      if(!status.enemy.hitStopped) s.healSelf(Math.round((30+s.attackPow())*lifesteal));
       s.log('🩸 Vampiric Strike!','player');
     }},
   war_cry:{ id:'war_cry', tier:'secondary', name:'War Cry', emoji:'📯', element:'Neutral',
@@ -1722,7 +1724,7 @@ const SPELL_CATALOGUE = {
       s.hit({ baseDamage: dmg, effects:[], abilityElement:'Lightning' });
       if(!combat.over && momentum > 0){
         const e = combat.enemies[combat.activeEnemyIdx];
-        if(e && e.alive){
+        if(e && e.alive && !e.status.hitStopped){
           e.status.shockStacks = (e.status.shockStacks||0) + momentum;
           s.log(`💨⚡ Arc Load! ${dmg} dmg + ${momentum} Shock from Momentum (×${e.status.shockStacks} total).`, 'player');
         }

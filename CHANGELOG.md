@@ -7,9 +7,10 @@
 - Barrier: every wizard can raise one. It stops the next hit completely, so it also keeps a Hex safe
 - Three moves to win during a run, at New Move stops on the map and in shops. Two can be equipped at a time, and swapped in the deck editor
 - Counter: pick who you think will attack you. You take half of it and they take the rest
-- Blood Cast: pay 10% of your max HP to cast your next spell twice
-- Steal: take an enemy's Barrier, or its extra Power, Stone or Armor
+- Blood Cast: pay 10% of your max HP to cast your next spell twice. Spells that use something up, such as Tsunami or Cataclysm, count all of it both times
+- Steal: take an enemy's Barrier, or else its Stone or Armor
 - From the second zone on, enemies use all of these too
+- Tsunami is one big wave per enemy instead of a small hit per Foam, for the same damage. Burn set off by Extinguish counts as Burn, not as an attack
 - A line under the turn order says what is at stake, and tapping an enemy's card explains what it does
 
 ### Feels like a phone app

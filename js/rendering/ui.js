@@ -354,6 +354,7 @@ function doBasicAttack(ctx){
   if(playerElement==='Nature')    { applyRoot('player','enemy', Math.round(_ib(1, 0.5, 0.90))); }
   if(playerElement==='Lightning') {
     const extraShock = Math.round(_ib(1, 0.5, 0.90) * (1 + effectPowerFor('player')/50));
+    if(status.enemy.hitStopped) return;
     status.enemy.shockStacks = (status.enemy.shockStacks||0) + extraShock;
     log(`⚡ Spark Strike: +${extraShock} extra Shock (×${status.enemy.shockStacks})`, 'status');
   }
@@ -1411,17 +1412,25 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
           if((spellRef.currentPP||0) > 0) spellRef.currentPP--;
           setActiveEnemy(snapTgt);
           const ctx = makeSpellCtx('player','enemy', spellIdx);
+          const usedUp = noteBloodKeeps(spellRef.id);
           spellRef.execute(ctx);
           if(!combat.over && spellRef.element==='Water' && status.player.deepCurrentActive){
             status.player.deepCurrentActive = false;
             log('💠 Deep Current: '+spellRef.name+' fires again!','player');
             setActiveEnemy(snapTgt);
+            clearStoppedHits();
             const ctx2 = makeSpellCtx('player','enemy', spellIdx);
             spellRef.execute(ctx2);
           }
           if(!combat.over && payBloodCast()){
             setActiveEnemy(combat.enemies[snapTgt].alive ? snapTgt : combat.targetIdx);
+            clearStoppedHits();
+            restoreBloodKeeps(usedUp);
+            const longestCD = spellRef.currentCD || 0;   // Drown picks its cooldown by what it did
+            combat._secondCast = true;
             spellRef.execute(makeSpellCtx('player','enemy', spellIdx));
+            combat._secondCast = false;
+            spellRef.currentCD = Math.max(longestCD, spellRef.currentCD || 0);
           }
           updateHPBars(); renderStatusTags(); updateStatsUI();
         }, opts);

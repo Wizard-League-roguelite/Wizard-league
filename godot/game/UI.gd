@@ -553,6 +553,8 @@ func doBasicAttack(ctx = null):
 		Helpers.applyRoot("player", "enemy", JS.round(_ib.call(1, 0.5, 0.9)))
 	if JS.eq(State.playerElement, "Lightning"):
 		var extraShock = JS.round(_ib.call(1, 0.5, 0.9) * (1 + (Helpers.effectPowerFor("player") / 50.0)))
+		if JS.t(State.status.get("enemy").get("hitStopped")):
+			return
 		State.status.get("enemy").shockStacks = (JS.or_(State.status.get("enemy").get("shockStacks"), 0)) + extraShock
 		log_("⚡ Spark Strike: +" + JS.s(extraShock) + " extra Shock (×" + JS.s(State.status.get("enemy").get("shockStacks")) + ")", "status")
 	if JS.eq(State.playerElement, "Plasma"):
@@ -1689,16 +1691,25 @@ func _renderCardHand(isMyTurn = null, queueFull = null, cdPreviewReduce = null):
 						spellRef[0].currentPP -= 1
 					State.setActiveEnemy(snapTgt[0])
 					var ctx = Hit.makeSpellCtx("player", "enemy", spellIdx[0])
+					var usedUp = BattleMoves.noteBloodKeeps(spellRef[0].id)
 					JS.callm(spellRef[0], "execute", [ctx])
 					if ((not JS.t(State.combat.get("over")) and spellRef[0].get("element") == "Water") and JS.t(State.status.get("player").get("deepCurrentActive"))):
 						State.status.get("player").deepCurrentActive = false
 						log_("💠 Deep Current: " + JS.s(spellRef[0].get("name")) + " fires again!", "player")
 						State.setActiveEnemy(snapTgt[0])
+						BattleChoices.clearStoppedHits()
 						var ctx2 = Hit.makeSpellCtx("player", "enemy", spellIdx[0])
 						JS.callm(spellRef[0], "execute", [ctx2])
 					if (not JS.t(State.combat.get("over")) and BattleMoves.payBloodCast()):
 						State.setActiveEnemy((snapTgt[0] if JS.t(JS.idx(State.combat.get("enemies"), snapTgt[0]).get("alive")) else State.combat.get("targetIdx")))
+						BattleChoices.clearStoppedHits()
+						BattleMoves.restoreBloodKeeps(usedUp)
+						var longestCD = JS.or_(spellRef[0].get("currentCD"), 0)
+						# Drown picks its cooldown by what it did
+						State.combat._secondCast = true
 						JS.callm(spellRef[0], "execute", [Hit.makeSpellCtx("player", "enemy", spellIdx[0])])
+						State.combat._secondCast = false
+						spellRef[0].currentCD = max(longestCD, JS.or_(spellRef[0].get("currentCD"), 0))
 					updateHPBars()
 					renderStatusTags()
 					updateStatsUI()

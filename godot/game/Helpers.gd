@@ -357,12 +357,16 @@ func advanceToNextGym():
 # ── Status application helpers ────────────────────────────────────────────────
 func applyBurn(defenderSide = null, stacks = null, sourcePow = null):
 	var s = JS.idx(State.status, defenderSide)
+	if JS.t(s.get("hitStopped")):
+		return
 	s.burnStacks = (JS.or_(s.get("burnStacks"), 0)) + stacks
 	if sourcePow != null:
 		s.burnSourcePower = sourcePow
 	UI.log_("🔥 Burn +" + JS.s(stacks) + " (×" + JS.s(s.get("burnStacks")) + ")", "status")
 
 func applyFoam(attackerSide = null, defenderSide = null, stacks = null):
+	if JS.t(JS.idx(State.status, defenderSide).get("hitStopped")):
+		return
 	var efx = effectPowerFor(attackerSide)
 	var scaledStacks = stacks * (1 + (efx / 50.0))
 	var s = JS.idx(State.status, defenderSide)
@@ -371,6 +375,8 @@ func applyFoam(attackerSide = null, defenderSide = null, stacks = null):
 	Hit._plasmaChargeOnDebuff(defenderSide)
 
 func applyFrost(attackerSide = null, defenderSide = null, stacks = null):
+	if JS.t(JS.idx(State.status, defenderSide).get("hitStopped")):
+		return
 	if (JS.eq(attackerSide, "player") and Main.hasPassive("ice_stay_frosty")):
 		stacks += 1
 	if JS.eq(attackerSide, "player"):
@@ -386,6 +392,8 @@ func applyFrost(attackerSide = null, defenderSide = null, stacks = null):
 		UI.log_("🧊 FROZEN! −1 action next turn. Next Ice hit deals 1.5× and consumes 10 stacks.", "status")
 
 func applyRoot(attackerSide = null, defenderSide = null, stacks = null):
+	if JS.t(JS.idx(State.status, defenderSide).get("hitStopped")):
+		return
 	var total = stacks
 	if (JS.eq(attackerSide, "player") and Main.hasPassive("nature_stay_rooted")):
 		total += 1
@@ -544,6 +552,7 @@ func resetStatusForBattle():
 		"stoneStanceThisTurn": false,
 		"firewallStacks": 0,
 		"barrier": false,
+		"hitStopped": false,
 		"phaseTurns": 0,
 		"lightningMult": 2.0,
 		"greasefirePending": false,
@@ -555,6 +564,7 @@ func resetStatusForBattle():
 		"debuffImmune": 0,
 		"overchargePowerPending": 0,
 		"chargeShotCharging": false,
+		"chargeShotDmgBonus": 0,
 		"rageBoostPow": 0,
 		"rageBoostTurns": 0,
 		"nextTurnPowerBonus": 0,
@@ -672,7 +682,7 @@ func applyEnemyElementalProc(element = null, enemyIdx = null):
 			UI.renderStatusTags()
 		"Earth":
 			# Reduce player block by 5 (armor crack)
-			if State.status.get("player").get("block") > 0:
+			if (State.status.get("player").get("block") > 0 and not JS.t(State.status.get("player").get("hitStopped"))):
 				var crack = min(5, State.status.get("player").get("block"))
 				State.status.get("player").block -= crack
 				UI.log_("🪨 Earth crack — your Armor reduced by " + JS.s(crack), "status")

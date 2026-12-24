@@ -6,7 +6,7 @@
 //               other half goes back to it. Wasted if it doesn't hit.
 //   Blood Cast  The next spell queued after it is cast twice, for some health. The health is paid
 //               when the second cast happens. Paying it is not attack damage.
-//   Steal       Take the target's Barrier, or else its extra Power, Stone or Armor.
+//   Steal       Take the target's Barrier, or else its Stone, or else its Armor.
 // From zone 2 on, enemies use them too (pickEnemyChoice in battleChoices.js).
 
 const MOVE_SLOTS          = 2;
@@ -23,10 +23,40 @@ const BATTLE_MOVES = {
     effectLines:[['counter', 'Works on the next attack from that enemy that hurts you this turn, so play it before the attack. If none comes, it is wasted.']] },
   _blood_cast: { id:'_blood_cast', emoji:'🩸', name:'Blood Cast', element:'Neutral', baseCooldown:BLOOD_CAST_COOLDOWN,
     desc:'Pay health to cast your next spell twice. It takes no action',
-    effectLines:[['bloodcast', 'Costs 10% of your max HP, paid when the second cast happens. Paying it does not break your Hex. It does not work on Basic Attack or Armor.']] },
+    effectLines:[['bloodcast', 'Costs 10% of your max HP, paid when the second cast happens. Paying it does not break your Hex. It passes over Basic Attack, Armor and spells that a second cast would not improve.']] },
   _steal: { id:'_steal', emoji:'🫳', name:'Steal', element:'Neutral', baseCooldown:STEAL_COOLDOWN,
     desc:"Take an enemy's Barrier or boost for yourself",
-    effectLines:[['steal', 'Takes the first of these it finds: Barrier, extra Power, Stone, Armor. If the target has none of them, it is wasted.']] },
+    effectLines:[['steal', 'Takes the first of these it finds: Barrier, Stone, Armor. If the target has none of them, it is wasted.']] },
+};
+
+// Spells that gain nothing from a second cast. Blood Cast passes them over for the next one.
+const BLOOD_CAST_SKIPS = ['molten_surge', 'temper', 'deep_current', 'recharge', 'residual_current',
+  'stone_stance', 'seed_surge', 'wind_wall', 'storm_rush'];
+
+// What a spell uses up, on the caster and on the enemies. Blood Cast puts it back for the second
+// cast, so both casts count the full amount.
+const BLOOD_CAST_KEEPS = {
+  melt_down:       { me:[], them:['block'] },
+  overheat:        { me:['burnStacks'], them:[] },
+  char_bloom:      { me:[], them:['burnStacks'] },
+  tsunami:         { me:[], them:['foamStacks'] },
+  cleanse_current: { me:['burnStacks','frostStacks','frozen','stunned','rootStacks','shockStacks','foamStacks'], them:[] },
+  shatter:         { me:[], them:['frostStacks','frozen'] },
+  blitz:           { me:[], them:['shockStacks'] },
+  static_cleanse:  { me:['burnStacks','frostStacks','frozen','stunned','rootStacks','shockStacks','foamStacks','block','stoneStacks','firewallStacks'], them:[] },
+  grounded:        { me:['burnStacks','frostStacks','frozen','stunned','rootStacks','shockStacks','foamStacks'], them:[] },
+  detonator:       { me:[], them:['surgeActive','surgeValue'] },
+  superheated:     { me:[], them:['surgeActive','surgeValue'] },
+  cataclysm:       { me:['stoneStacks'], them:[] },
+  natures_wrath:   { me:[], them:['rootStacks','overgrowthStacks'] },
+  reap:            { me:['seeds'], them:['seeds'] },
+  bloom_storm:     { me:[], them:['seeds'] },
+  static_bloom:    { me:[], them:['seeds'] },
+  break_momentum:  { me:['momentumStacks'], them:[] },
+  quintuple_hit:   { me:['tornadoAoENext'], them:[] },
+  twin_strike:     { me:['tornadoAoENext'], them:[] },
+  windy_takedown:  { me:['tornadoAoENext'], them:[] },
+  sleeper_gust:    { me:['tornadoAoENext'], them:[] },
 };
 
 // ── Owned and equipped ───────────────────────────────────────────────────────
@@ -133,7 +163,7 @@ function bindBloodCast(queue){
   queue.forEach(a => { a.castTwice = false; });
   const at = queue.findIndex(a => a.isBloodCast);
   if(at < 0) return null;
-  const isSpell = a => a.isSpellAction && !a.isPlasma;
+  const isSpell = a => a.isSpellAction && !a.isPlasma && !BLOOD_CAST_SKIPS.includes(a.spellObj.id);
   const before = queue.slice(0, at).filter(isSpell);
   const found = queue.slice(at + 1).find(isSpell) || (before.length > 0 ? before[before.length - 1] : null);
   if(!found) return null;
@@ -145,7 +175,7 @@ function bindBloodCast(queue){
 function commitBloodCast(queue){
   if(!queue.some(a => a.isBloodCast)) return queue;
   if(bindBloodCast(queue)) combat.moveCD._blood_cast = BLOOD_CAST_COOLDOWN;
-  else log('🩸 No spell for your Blood Cast, so it costs nothing.', 'status');
+  else log('🩸 No spell your Blood Cast can double, so it costs nothing.', 'status');
   return queue.filter(a => !a.isBloodCast);
 }
 
@@ -165,12 +195,28 @@ function payBloodCast(){
   return true;
 }
 
+// What the spell is about to use up, noted before the first cast. Null if it uses up nothing.
+function noteBloodKeeps(spellId){
+  const keeps = BLOOD_CAST_KEEPS[spellId];
+  if(!combat._castTwice || !keeps) return null;
+  const copy = (st, keys) => keys.map(k => k === 'seeds' ? (st.seeds||[]).map(seed => ({...seed})) : st[k]);
+  return { keeps, me:copy(status.player, keeps.me), them:combat.enemies.map(e => copy(e.status, keeps.them)) };
+}
+
+function restoreBloodKeeps(noted){
+  if(!noted) return;
+  noted.keeps.me.forEach((k, i) => { status.player[k] = noted.me[i]; });
+  combat.enemies.forEach((e, n) => {
+    if(!e.alive || n >= noted.them.length) return;
+    noted.keeps.them.forEach((k, i) => { e.status[k] = noted.them[n][i]; });
+  });
+}
+
 // ── Steal ────────────────────────────────────────────────────────────────────
 // What Steal would take from an enemy, or from the player if e is null
 function stealableFrom(e){
   const st = e ? e.status : status.player;
   if(st.barrier) return 'Barrier';
-  if(e && (e._staticPowerBonus||0) > 0) return 'Power';
   if(Math.floor(st.stoneStacks||0) > 0) return 'Stone';
   if(Math.floor(st.block||0) > 0) return 'Armor';
   return '';
@@ -186,14 +232,6 @@ function castSteal(enemyIdx){
   if(what === 'Barrier'){
     e.status.barrier = false;
     me.barrier = true;
-  } else if(what === 'Power'){
-    const bonus = e._staticPowerBonus;
-    e.statPow = Math.max(0, (e.statPow||0) - bonus);
-    e._staticPowerBonus = 0;
-    e._staticFieldTurns = 0;
-    me.rageBoostPow = (me.rageBoostTurns > 0 ? me.rageBoostPow : 0) + bonus;
-    me.rageBoostTurns = Math.max(me.rageBoostTurns||0, 3);   // the rest of this turn and two more
-    text = `${bonus} Power for two turns`;
   } else {
     text = _moveStacks(what, e.status, me);
   }

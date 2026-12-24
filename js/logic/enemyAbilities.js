@@ -139,11 +139,11 @@ function _buildEnemyAbilityFromSpell(id) {
       if (!combat.over && params.foam)       applyFoam('enemy', 'player', params.foam);
       if (!combat.over && params.frost)      applyFrost('enemy', 'player', params.frost);
       if (!combat.over && params.root)       applyRoot('enemy', 'player', params.root);
-      if (!combat.over && params.shock) {
+      if (!combat.over && params.shock && !status.player.hitStopped) {
         status.player.shockStacks = (status.player.shockStacks||0) + params.shock;
         log(`⚡ Shock +${params.shock} (×${status.player.shockStacks})`, 'status');
       }
-      if (!combat.over && params.crackArmor) {
+      if (!combat.over && params.crackArmor && !status.player.hitStopped) {
         const crack = Math.min(status.player.block || 0, params.crackArmor);
         if (crack > 0) { status.player.block -= crack; log(`🪨 Armor cracked by ${crack}!`, 'status'); }
       }

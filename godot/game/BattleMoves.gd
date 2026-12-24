@@ -9,7 +9,7 @@ extends Node
 # other half goes back to it. Wasted if it doesn't hit.
 # Blood Cast  The next spell queued after it is cast twice, for some health. The health is paid
 # when the second cast happens. Paying it is not attack damage.
-# Steal       Take the target's Barrier, or else its extra Power, Stone or Armor.
+# Steal       Take the target's Barrier, or else its Stone, or else its Armor.
 # From zone 2 on, enemies use them too (pickEnemyChoice in battleChoices.js).
 var MOVE_SLOTS = 2
 var MOVE_SLOTS_MAX = 3
@@ -19,6 +19,8 @@ var STEAL_COOLDOWN = 3
 var BLOOD_CAST_COST = 0.1
 var BATTLE_MOVE_IDS = null
 var BATTLE_MOVES = null
+var BLOOD_CAST_SKIPS = null
+var BLOOD_CAST_KEEPS = null
 
 func _boot():
 	# share of max HP, for both sides
@@ -48,7 +50,7 @@ func _boot():
 			"effectLines": [
 				[
 					"bloodcast",
-					"Costs 10% of your max HP, paid when the second cast happens. Paying it does not break your Hex. It does not work on Basic Attack or Armor.",
+					"Costs 10% of your max HP, paid when the second cast happens. Paying it does not break your Hex. It passes over Basic Attack, Armor and spells that a second cast would not improve.",
 				],
 			],
 		},
@@ -62,10 +64,67 @@ func _boot():
 			"effectLines": [
 				[
 					"steal",
-					"Takes the first of these it finds: Barrier, extra Power, Stone, Armor. If the target has none of them, it is wasted.",
+					"Takes the first of these it finds: Barrier, Stone, Armor. If the target has none of them, it is wasted.",
 				],
 			],
 		},
+	}
+	# Spells that gain nothing from a second cast. Blood Cast passes them over for the next one.
+	BLOOD_CAST_SKIPS = [
+		"molten_surge",
+		"temper",
+		"deep_current",
+		"recharge",
+		"residual_current",
+		"stone_stance",
+		"seed_surge",
+		"wind_wall",
+		"storm_rush",
+	]
+	# What a spell uses up, on the caster and on the enemies. Blood Cast puts it back for the second
+	# cast, so both casts count the full amount.
+	BLOOD_CAST_KEEPS = {
+		"melt_down": {"me": [], "them": ["block"]},
+		"overheat": {"me": ["burnStacks"], "them": []},
+		"char_bloom": {"me": [], "them": ["burnStacks"]},
+		"tsunami": {"me": [], "them": ["foamStacks"]},
+		"cleanse_current": {
+			"me": ["burnStacks", "frostStacks", "frozen", "stunned", "rootStacks", "shockStacks", "foamStacks"],
+			"them": [],
+		},
+		"shatter": {"me": [], "them": ["frostStacks", "frozen"]},
+		"blitz": {"me": [], "them": ["shockStacks"]},
+		"static_cleanse": {
+			"me": [
+				"burnStacks",
+				"frostStacks",
+				"frozen",
+				"stunned",
+				"rootStacks",
+				"shockStacks",
+				"foamStacks",
+				"block",
+				"stoneStacks",
+				"firewallStacks",
+			],
+			"them": [],
+		},
+		"grounded": {
+			"me": ["burnStacks", "frostStacks", "frozen", "stunned", "rootStacks", "shockStacks", "foamStacks"],
+			"them": [],
+		},
+		"detonator": {"me": [], "them": ["surgeActive", "surgeValue"]},
+		"superheated": {"me": [], "them": ["surgeActive", "surgeValue"]},
+		"cataclysm": {"me": ["stoneStacks"], "them": []},
+		"natures_wrath": {"me": [], "them": ["rootStacks", "overgrowthStacks"]},
+		"reap": {"me": ["seeds"], "them": ["seeds"]},
+		"bloom_storm": {"me": [], "them": ["seeds"]},
+		"static_bloom": {"me": [], "them": ["seeds"]},
+		"break_momentum": {"me": ["momentumStacks"], "them": []},
+		"quintuple_hit": {"me": ["tornadoAoENext"], "them": []},
+		"twin_strike": {"me": ["tornadoAoENext"], "them": []},
+		"windy_takedown": {"me": ["tornadoAoENext"], "them": []},
+		"sleeper_gust": {"me": ["tornadoAoENext"], "them": []},
 	}
 
 # ── Owned and equipped ───────────────────────────────────────────────────────
@@ -188,7 +247,7 @@ func bindBloodCast(queue = null):
 	var at = JS.findIndex(queue, func(a = null): return JS.t(a.get("isBloodCast")))
 	if at < 0:
 		return null
-	var isSpell = func(a = null): return ((not JS.t(a.get("isPlasma"))) if JS.t(a.get("isSpellAction")) else a.get("isSpellAction"))
+	var isSpell = func(a = null): return JS.andf(((not JS.t(a.get("isPlasma"))) if JS.t(a.get("isSpellAction")) else a.get("isSpellAction")), func(): return (not JS.includes(BLOOD_CAST_SKIPS, a.get("spellObj").id)))
 	var before = JS.filter(JS.slice(queue, 0, at), isSpell)
 	var found = JS.orf(JS.find(JS.slice(queue, at + 1), isSpell), func(): return (JS.idx(before, len(before) - 1) if len(before) > 0 else null))
 	if not JS.t(found):
@@ -203,7 +262,7 @@ func commitBloodCast(queue = null):
 	if JS.t(bindBloodCast(queue)):
 		State.combat.get("moveCD")._blood_cast = BLOOD_CAST_COOLDOWN
 	else:
-		UI.log_("🩸 No spell for your Blood Cast, so it costs nothing.", "status")
+		UI.log_("🩸 No spell your Blood Cast can double, so it costs nothing.", "status")
 	return JS.arr(queue).filter(func(a = null): return not JS.t(a.get("isBloodCast")))
 
 # True if the spell that was just cast is cast again. Pays for it.
@@ -221,14 +280,41 @@ func payBloodCast():
 	UI.updateHPBars()
 	return true
 
+# What the spell is about to use up, noted before the first cast. Null if it uses up nothing.
+func noteBloodKeeps(spellId = null):
+	var keeps = JS.idx(BLOOD_CAST_KEEPS, spellId)
+	if (not JS.t(State.combat.get("_castTwice")) or not JS.t(keeps)):
+		return null
+	var copy = func(st = null, keys = null): return JS.arr(keys).map(func(k = null): return (JS.arr(JS.or_(st.get("seeds"), [])).map(func(seed_ = null): return JS.merge([seed_])) if JS.eq(k, "seeds") else JS.idx(st, k)))
+	return {
+		"keeps": keeps,
+		"me": copy.call(State.status.get("player"), keeps.get("me")),
+		"them": JS.arr(State.combat.get("enemies")).map(func(e = null): return copy.call(e.get("status"), keeps.get("them"))),
+	}
+
+func restoreBloodKeeps(noted = null):
+	if not JS.t(noted):
+		return
+	var _arr2 = JS.iter(noted.get("keeps").get("me"))
+	for i in range(len(_arr2)):
+		var k = _arr2[i]
+		State.status.get("player")[k] = JS.idx(noted.get("me"), i)
+	var _arr3 = JS.iter(State.combat.get("enemies"))
+	for n in range(len(_arr3)):
+		var e = _arr3[n]
+		if (not JS.t(e.get("alive")) or n >= len(noted.get("them"))):
+			continue
+		var _arr4 = JS.iter(noted.get("keeps").get("them"))
+		for i in range(len(_arr4)):
+			var k = _arr4[i]
+			e.get("status")[k] = JS.idx(JS.idx(noted.get("them"), n), i)
+
 # ── Steal ────────────────────────────────────────────────────────────────────
 # What Steal would take from an enemy, or from the player if e is null
 func stealableFrom(e = null):
 	var st = (e.get("status") if JS.t(e) else State.status.get("player"))
 	if JS.t(st.get("barrier")):
 		return "Barrier"
-	if (JS.t(e) and (JS.or_(e.get("_staticPowerBonus"), 0)) > 0):
-		return "Power"
 	if floori(JS.or_(st.get("stoneStacks"), 0)) > 0:
 		return "Stone"
 	if floori(JS.or_(st.get("block"), 0)) > 0:
@@ -247,15 +333,6 @@ func castSteal(enemyIdx = null):
 	if what == "Barrier":
 		e.get("status").barrier = false
 		me.barrier = true
-	elif what == "Power":
-		var bonus = e.get("_staticPowerBonus")
-		e.statPow = max(0, (JS.or_(e.get("statPow"), 0)) - bonus)
-		e._staticPowerBonus = 0
-		e._staticFieldTurns = 0
-		me.rageBoostPow = (me.get("rageBoostPow") if me.get("rageBoostTurns") > 0 else 0) + bonus
-		me.rageBoostTurns = max(JS.or_(me.get("rageBoostTurns"), 0), 3)
-		# the rest of this turn and two more
-		text = JS.s(bonus) + " Power for two turns"
 	else:
 		text = _moveStacks(what, e.get("status"), me)
 	UI.log_("🫳 You steal " + text + " from " + JS.s(e.get("name")) + "!", "player")
@@ -307,9 +384,9 @@ func queueMove(id = null):
 	elif JS.eq(id, "_steal"):
 		Combat.queueAction(label, func(): return castSteal(snapTgt), {"spellObj": def})
 	else:
-		var _fn2 = func():
+		var _fn5 = func():
 			pass
-		Combat.queueAction(label, _fn2, {"spellObj": def, "isFree": true, "isBloodCast": true})
+		Combat.queueAction(label, _fn5, {"spellObj": def, "isFree": true, "isBloodCast": true})
 
 # Returns how many equipped moves are not in hand because they are cooling down or queued
 func addMoveCards(handEl = null, isMyTurn = null, queueFull = null):
@@ -321,11 +398,11 @@ func addMoveCards(handEl = null, isMyTurn = null, queueFull = null):
 		if ((JS.or_(JS.idx(State.combat.get("moveCD"), id), 0)) > 0 or queued):
 			away[0] += 1
 			continue
-		var _fn3 = func():
+		var _fn6 = func():
 			if (not JS.t(isMyTurn) or (JS.t(queueFull) and not JS.eq(id, "_blood_cast"))):
 				return
 			queueMove(id)
-		handEl.appendChild(UI._makeSpellCard(def, _fn3, false, false, moveCardHint(id)))
+		handEl.appendChild(UI._makeSpellCard(def, _fn6, false, false, moveCardHint(id)))
 	return away[0]
 
 # ── Winning one ──────────────────────────────────────────────────────────────
@@ -342,12 +419,12 @@ func showMoveRewardScreen():
 	document.getElementById("br-reroll-btn").style.display = "none"
 	cont.innerHTML = ""
 	for id in JS.iter(choices):
-		var _fn4 = func():
+		var _fn7 = func():
 			if gainMove(id):
 				BattleReward._afterRewardChosen()
 			else:
 				_showMoveSwap(id)
-		cont.appendChild(_moveChoiceRow(id, "Battle move", _fn4))
+		cont.appendChild(_moveChoiceRow(id, "Battle move", _fn7))
 	UI.showScreen("battle-reward-screen")
 
 # Every slot is taken: swap one out, or keep the new one for later
@@ -357,11 +434,11 @@ func _showMoveSwap(newId = null):
 	document.getElementById("br-sub").textContent = "Take one off to equip " + JS.s(JS.idx(BATTLE_MOVES, newId).get("name")) + "? You can change this on the map, in the deck editor."
 	cont.innerHTML = ""
 	for id in JS.iter(State.player.get("equippedMoves")):
-		var _fn5 = func():
+		var _fn8 = func():
 			unequipMove(id)
 			equipMove(newId)
 			BattleReward._afterRewardChosen()
-		cont.appendChild(_moveChoiceRow(id, "Take off", _fn5))
+		cont.appendChild(_moveChoiceRow(id, "Take off", _fn8))
 	var later = document.createElement("button")
 	later.className = "prog-choice-btn"
 	later.innerHTML = "<div class=\"pc-name\">Keep these</div><div class=\"pc-desc\">The new move waits in the deck editor.</div>"
@@ -391,13 +468,13 @@ func renderMovesEditor(cont = null):
 	for id in JS.iter(owned):
 		var def = JS.idx(BATTLE_MOVES, id)
 		var isOn = JS.includes(on, id)
-		var _fn6 = func():
+		var _fn9 = func():
 			if isOn:
 				unequipMove(id)
 			else:
 				equipMove(id)
 			BookEditor._beRender()
-		var row = BookEditor._beItemRow(JS.s(def.get("emoji")) + " " + JS.s(def.get("name")), def.get("desc"), _fn6, UI.makeSpellInfoBtn(def))
+		var row = BookEditor._beItemRow(JS.s(def.get("emoji")) + " " + JS.s(def.get("name")), def.get("desc"), _fn9, UI.makeSpellInfoBtn(def))
 		var btn = row.lastChild
 		btn.textContent = ("Take off" if isOn else ("Slots full" if len(on) >= moveSlots() else "Equip"))
 		btn.disabled = (not isOn and len(on) >= moveSlots())

@@ -32,6 +32,8 @@ function resetTurnChoices(){
   combat.attackDmgTaken = 0;      // by the player, this turn
   combat._enemyChoiceMade = false;
   combat._castTwice = false;
+  combat._secondCast = false;
+  clearStoppedHits();
   resetCounters();
   (combat.enemies||[]).forEach(e => {
     e._attackDmgTaken = 0;
@@ -86,14 +88,24 @@ function castBarrier(){
 }
 
 // Spends the Barrier of that side, if there is one. True if the hit was stopped.
+// status.hitStopped stays true until that side is hit again or the next cast starts, so that nothing
+// the hit was carrying lands either (see applyFrost, applyRoot, applyFoam, applyBurn, _applySurge).
 function barrierStops(side){
+  status[side].hitStopped = false;
+  if(side === 'player' && playerElement === 'Plasma' && status.player.stallActive) return false;   // Stall takes the hit already
   if(!status[side].barrier) return false;
   status[side].barrier = false;
+  status[side].hitStopped = true;
   const name = side === 'player' ? 'Your' : combat.enemies[combat.activeEnemyIdx].name + "'s";
   log(`🔷 ${name} Barrier stops the hit and shatters!`, 'status');
   _fxPop(side, side === 'player' ? 0 : combat.activeEnemyIdx, 'Blocked!', '#8fd0ff', 24);
   renderStatusTags();
   return true;
+}
+
+function clearStoppedHits(){
+  status.player.hitStopped = false;
+  combat.enemies.forEach(e => { e.status.hitStopped = false; });
 }
 
 // ── The enemy's side ─────────────────────────────────────────────────────────
@@ -157,7 +169,10 @@ function _doubleEnemySpell(idx, action){
     once();
     if(!e._bloodPaid || !e.alive || combat.over) return;
     log(`🩸 ${e.name} casts it again!`, 'enemy');
+    clearStoppedHits();
+    combat._secondCast = true;
     once();
+    combat._secondCast = false;
   };
 }
 
@@ -240,7 +255,7 @@ function battleTipLines(){
   if(queued.some(a => a.isBloodCast)){
     const twice = bindBloodCast(queued);
     lines.push(twice ? { good:true, text:`${twice.spellObj.name} will be cast twice, for ${bloodCastCost(maxHPFor('player'))} HP.` }
-      : { good:false, text:'Blood Cast needs a spell this turn.' });
+      : { good:false, text:'Blood Cast needs a spell it can double this turn.' });
   }
   const hexPlanned = combat.hexTarget >= 0 || (combat.actionQueue||[]).some(a => a.spellObj && a.spellObj.id === '_hex');
   if(hexPlanned){

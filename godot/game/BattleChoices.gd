@@ -43,6 +43,8 @@ func resetTurnChoices():
 	# by the player, this turn
 	State.combat._enemyChoiceMade = false
 	State.combat._castTwice = false
+	State.combat._secondCast = false
+	clearStoppedHits()
 	BattleMoves.resetCounters()
 	for e in JS.iter(JS.or_(State.combat.get("enemies"), [])):
 		e._attackDmgTaken = 0
@@ -91,15 +93,27 @@ func castBarrier():
 	UI.log_("🔷 You raise a Barrier. It stops the next hit completely.", "player")
 
 # Spends the Barrier of that side, if there is one. True if the hit was stopped.
+# status.hitStopped stays true until that side is hit again or the next cast starts, so that nothing
+# the hit was carrying lands either (see applyFrost, applyRoot, applyFoam, applyBurn, _applySurge).
 func barrierStops(side = null):
+	JS.idx(State.status, side).hitStopped = false
+	if ((JS.eq(side, "player") and JS.eq(State.playerElement, "Plasma")) and JS.t(State.status.get("player").get("stallActive"))):
+		return false
+	# Stall takes the hit already
 	if not JS.t(JS.idx(State.status, side).get("barrier")):
 		return false
 	JS.idx(State.status, side).barrier = false
+	JS.idx(State.status, side).hitStopped = true
 	var name_ = ("Your" if JS.eq(side, "player") else JS.s(JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx")).get("name")) + "'s")
 	UI.log_("🔷 " + name_ + " Barrier stops the hit and shatters!", "status")
 	BattleFx._fxPop(side, (0 if JS.eq(side, "player") else State.combat.get("activeEnemyIdx")), "Blocked!", "#8fd0ff", 24)
 	UI.renderStatusTags()
 	return true
+
+func clearStoppedHits():
+	State.status.get("player").hitStopped = false
+	for e in JS.iter(State.combat.get("enemies")):
+		e.get("status").hitStopped = false
 
 # ── The enemy's side ─────────────────────────────────────────────────────────
 # Returns the move for an enemy that is about to plan its turn, or ''
@@ -202,7 +216,10 @@ func _doubleEnemySpell(idx = null, action = null):
 		if ((not JS.t(e.get("_bloodPaid")) or not JS.t(e.get("alive"))) or JS.t(State.combat.get("over"))):
 			return
 		UI.log_("🩸 " + JS.s(e.get("name")) + " casts it again!", "enemy")
+		clearStoppedHits()
+		State.combat._secondCast = true
 		once.call()
+		State.combat._secondCast = false
 	action.fn = _fn1
 
 func _enemyChoiceAct(idx = null, choice = null):
@@ -296,7 +313,7 @@ func battleTipLines():
 		lines.append(({
 			"good": true,
 			"text": JS.s(twice.get("spellObj").get("name")) + " will be cast twice, for " + JS.s(BattleMoves.bloodCastCost(Helpers.maxHPFor("player"))) + " HP.",
-		} if JS.t(twice) else {"good": false, "text": "Blood Cast needs a spell this turn."}))
+		} if JS.t(twice) else {"good": false, "text": "Blood Cast needs a spell it can double this turn."}))
 	var hexPlanned = (JS.un(State.combat.get("hexTarget")) >= 0 or JS.some(JS.or_(State.combat.get("actionQueue"), []), func(a = null): return (JS.t(a.get("spellObj")) and a.get("spellObj").get("id") == "_hex")))
 	if hexPlanned:
 		lines.append(({"good": false, "text": "An attack broke your Hex."} if JS.un(State.combat.get("attackDmgTaken")) > 0 else {"good": true, "text": "Your Hex holds if no attack gets past your Armor or Barrier this turn."}))

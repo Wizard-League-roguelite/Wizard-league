@@ -674,10 +674,10 @@ func _buildEnemyAbilityFromSpell(id = null):
 			Helpers.applyFrost("enemy", "player", params.get("frost"))
 		if (not JS.t(State.combat.get("over")) and JS.t(params.get("root"))):
 			Helpers.applyRoot("enemy", "player", params.get("root"))
-		if (not JS.t(State.combat.get("over")) and JS.t(params.get("shock"))):
+		if ((not JS.t(State.combat.get("over")) and JS.t(params.get("shock"))) and not JS.t(State.status.get("player").get("hitStopped"))):
 			State.status.get("player").shockStacks = (JS.or_(State.status.get("player").get("shockStacks"), 0)) + JS.un(params.get("shock"))
 			UI.log_("⚡ Shock +" + JS.s(params.get("shock")) + " (×" + JS.s(State.status.get("player").get("shockStacks")) + ")", "status")
-		if (not JS.t(State.combat.get("over")) and JS.t(params.get("crackArmor"))):
+		if ((not JS.t(State.combat.get("over")) and JS.t(params.get("crackArmor"))) and not JS.t(State.status.get("player").get("hitStopped"))):
 			var crack = min(JS.or_(State.status.get("player").get("block"), 0), params.get("crackArmor"))
 			if crack > 0:
 				State.status.get("player").block -= crack

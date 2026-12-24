@@ -329,7 +329,7 @@ func _boot():
 		"hex": {
 			"icon": "🕸️",
 			"name": "Hex",
-			"text": "Attack damage is damage from hits and spells that gets past Armor. Burn, Frost and zone effects do not count.",
+			"text": "Attack damage is damage from hits and spells that gets past Armor. Burn, Frost and zone effects do not count, and neither does damage from your own spells.",
 		},
 		"counter": {
 			"icon": "↩️",
@@ -339,13 +339,13 @@ func _boot():
 		"bloodcast": {
 			"icon": "🩸",
 			"name": "Blood Cast",
-			"text": "Everything the spell does happens twice. It uses the spell and its cooldown only once.",
+			"text": "Everything the spell does happens twice. If it uses something up, such as Foam, Stone or Seeds, both casts count the full amount. It uses the spell and its cooldown only once.",
 		},
 		"steal": {"icon": "🫳", "name": "Steal", "text": "All of it moves from one wizard to the other."},
 		"barrier": {
 			"icon": "🔷",
 			"name": "Barrier",
-			"text": "Stops one hit completely, with any Burn or Stun it carries. Each strike of a spell with several hits counts as one hit. It stays until something hits it. Burn and Frost already on you go through it.",
+			"text": "Stops one hit completely, with everything it brings, such as Burn, Frost, Root or Stun. A spell that only applies effects, with no hit, gets past it. Each strike of a spell with several hits counts as one hit. It stays until something hits it. Burn and Frost already on you go through it.",
 		},
 		"special": {"icon": "✦", "name": "Special", "text": ""},
 	}
@@ -589,7 +589,8 @@ func spellEffectLines(spellObj = null):
 	if JS.t(spellObj.get("effectLines")):
 		return spellObj.get("effectLines")
 	var fn = JS.idx(SPELL_EFFECT_LINES, spellObj.id)
-	return (fn.call(JS.or_(spellObj.get("incantationLevel"), 1)) if JS.t(fn) else [])
+	var lines = (fn.call(JS.or_(spellObj.get("incantationLevel"), 1)) if JS.t(fn) else [])
+	return (JS.concat(lines, [[["bloodcast", "A second cast would add nothing, so Blood Cast passes this spell over."]]]) if JS.includes(BattleMoves.BLOOD_CAST_SKIPS, spellObj.id) else lines)
 
 func SPELL_EFFECT_LINES__ember_storm(L = null):
 	return [

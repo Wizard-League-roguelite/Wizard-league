@@ -325,11 +325,11 @@ const SPELL_EFFECT_GLOSSARY = {
   protect:  { icon:'🌀', name:'Protection',  text:'' },
   actions:  { icon:'➕', name:'Actions',     text:'' },
   cooldown: { icon:'⏳', name:'Cooldown',    text:'' },
-  hex:      { icon:'🕸️', name:'Hex',        text:'Attack damage is damage from hits and spells that gets past Armor. Burn, Frost and zone effects do not count.' },
+  hex:      { icon:'🕸️', name:'Hex',        text:'Attack damage is damage from hits and spells that gets past Armor. Burn, Frost and zone effects do not count, and neither does damage from your own spells.' },
   counter:  { icon:'↩️', name:'Counter',    text:'You still take half, so the attack breaks your Hex. Armor and Barrier work first, and a hit they stop does not use up the Counter. The returned half ignores Armor.' },
-  bloodcast:{ icon:'🩸', name:'Blood Cast', text:'Everything the spell does happens twice. It uses the spell and its cooldown only once.' },
+  bloodcast:{ icon:'🩸', name:'Blood Cast', text:'Everything the spell does happens twice. If it uses something up, such as Foam, Stone or Seeds, both casts count the full amount. It uses the spell and its cooldown only once.' },
   steal:    { icon:'🫳', name:'Steal',      text:'All of it moves from one wizard to the other.' },
-  barrier:  { icon:'🔷', name:'Barrier',    text:'Stops one hit completely, with any Burn or Stun it carries. Each strike of a spell with several hits counts as one hit. It stays until something hits it. Burn and Frost already on you go through it.' },
+  barrier:  { icon:'🔷', name:'Barrier',    text:'Stops one hit completely, with everything it brings, such as Burn, Frost, Root or Stun. A spell that only applies effects, with no hit, gets past it. Each strike of a spell with several hits counts as one hit. It stays until something hits it. Burn and Frost already on you go through it.' },
   special:  { icon:'✦',  name:'Special',     text:'' },
 };
 
@@ -503,5 +503,6 @@ function spellEffectLines(spellObj) {
   if (!spellObj) return [];
   if (spellObj.effectLines) return spellObj.effectLines;
   const fn = SPELL_EFFECT_LINES[spellObj.id];
-  return fn ? fn(spellObj.incantationLevel || 1) : [];
+  const lines = fn ? fn(spellObj.incantationLevel || 1) : [];
+  return BLOOD_CAST_SKIPS.includes(spellObj.id) ? lines.concat([['bloodcast', 'A second cast would add nothing, so Blood Cast passes this spell over.']]) : lines;
 }

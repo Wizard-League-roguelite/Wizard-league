@@ -88,6 +88,7 @@ func startRound():
 		for e in JS.iter(Helpers.aliveEnemies()):
 			State.setActiveEnemy(JS.indexOf(State.combat.get("enemies"), e))
 			Hit.applyDirectDamage("player", "enemy", csDmg, "🎯⚡ Charge Shot")
+		BattleChoices.clearStoppedHits()
 		UI.log_("🎯⚡ Charge Shot FIRES! " + JS.s(csDmg) + " dmg to all", "player")
 		if JS.t(State.combat.get("over")):
 			return
@@ -907,8 +908,10 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 			State.combat._vortexUsedThisSequence = true
 			UI.log_("🌀 Vortex Strike! +50% damage.", "status")
 		State.combat._castTwice = (not (not JS.t(action.get("castTwice"))))
+		BattleChoices.clearStoppedHits()
 		JS.callm(action, "fn", [])
 		State.combat._castTwice = false
+		BattleChoices.clearStoppedHits()
 		State.combat.currentQueuePosition = 0
 		State.combat._vortexStrikeActive = false
 		State.combat._queueAbsPrioritySum = (JS.or_(State.combat.get("_queueAbsPrioritySum"), 0)) + abs(JS.or_(action.get("priority"), 0))
@@ -945,6 +948,7 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 			UI.renderStatusTags()
 		else:
 			State.combat._leaderActionMult = _leaderQueueMult(flatActions, idx)
+			BattleChoices.clearStoppedHits()
 			JS.callm(action, "fn", [])
 			State.combat._leaderActionMult = 1
 			BattleMoves.settleCounters()
@@ -1189,7 +1193,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 							Helpers.applyEnemyElementalProc(el, snapIdx)
 						if (JS.t(State.combat.get("activeZoneElement")) and not JS.t(State.combat.get("over"))):
 							var zfx = JS.idx(Encounters.ZONE_EFFECTS, State.combat.get("activeZoneElement"))
-							if JS.t(zfx):
+							if (JS.t(zfx) and not JS.t(State.status.get("player").get("hitStopped"))):
 								JS.callm(zfx, "apply", ["player", snapIdx])
 							UI.updateHPBars()
 							UI.renderStatusTags()
@@ -1247,6 +1251,7 @@ func executeOneEnemyAction(idx = null):
 		UI.renderStatusTags()
 		return
 	if e.get("basicCD") <= 0:
+		BattleChoices.clearStoppedHits()
 		e.basicCD = 1 + Helpers.enemyCooldownPenalty()
 		var el = Helpers.primaryElement(JS.or_(e.get("element"), ""))
 		Hit.performHit("enemy", "player", {
