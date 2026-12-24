@@ -1065,3 +1065,78 @@ function _znTickWizard(){
   }
   _znWizardRaf = requestAnimationFrame(_znTickWizard);
 }
+
+// ── Cobblestone roads ─────────────────────────────────────────────────────────
+// Seeded PRNG — stable rock shapes that don't shimmer each frame
+function _cobblePrng(seed) {
+  let s = seed | 0;
+  return function() {
+    s = (Math.imul(s, 1664525) + 1013904223) | 0;
+    return (s >>> 0) / 0xffffffff;
+  };
+}
+
+// Draws an irregular polygon cobblestone centred at (cx,cy) with avg radius r
+function _drawCobbleStone(ctx, cx, cy, r, seed) {
+  const rng = _cobblePrng(seed);
+  const nV  = 6 + (rng() > 0.5 ? 1 : 0); // 6 or 7 sides
+  const base = rng() * Math.PI;            // random starting angle
+  const v    = 24 + Math.round(rng() * 14);
+  ctx.fillStyle   = `rgb(${v},${v-1},${v-2})`;
+  ctx.strokeStyle = '#09080a';
+  ctx.lineWidth   = 0.9;
+  ctx.beginPath();
+  for (let i = 0; i < nV; i++) {
+    const a  = base + (i / nV) * Math.PI * 2;
+    const ir = r * (0.62 + rng() * 0.52); // irregular radius per vertex
+    const vx = cx + Math.cos(a) * ir;
+    const vy = cy + Math.sin(a) * ir * 0.72; // slight y-squish (perspective)
+    i === 0 ? ctx.moveTo(vx, vy) : ctx.lineTo(vx, vy);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Subtle lighter highlight near top-left of each stone
+  ctx.fillStyle = `rgba(255,255,255,${0.04 + rng()*0.04})`;
+  ctx.beginPath();
+  ctx.ellipse(cx - r*0.18, cy - r*0.22, r*0.30, r*0.20, -0.5, 0, Math.PI*2);
+  ctx.fill();
+}
+
+// Draws cobblestone path along a quadratic bezier
+function _drawCobblestonePath(ctx, x0, y0, cpx, cpy, x1, y1, pathW) {
+  // Mortar base
+  ctx.strokeStyle = '#0c0b09'; ctx.lineWidth = pathW + 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo(cpx,cpy,x1,y1); ctx.stroke();
+  ctx.strokeStyle = '#161412'; ctx.lineWidth = pathW;
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo(cpx,cpy,x1,y1); ctx.stroke();
+
+  const roughLen = Math.hypot(x1-x0, y1-y0) * 1.22;
+  const stoneR   = Math.max(2.5, pathW * 0.34);
+  const spacing  = stoneR * 1.55;
+  const nStones  = Math.max(6, Math.ceil(roughLen / spacing));
+  // Seed from endpoints so same path = same pattern
+  let baseSeed = Math.round(x0*11 + y0*17 + x1*7 + y1*5);
+
+  for (let s = 0; s < nStones; s++) {
+    const rng = _cobblePrng(baseSeed + s * 97);
+    // Slightly jittered t position
+    const t2 = Math.max(0.01, Math.min(0.99, (s + 0.5 + (rng() - 0.5) * 0.5) / nStones));
+    const mt = 1 - t2;
+    const px = mt*mt*x0 + 2*mt*t2*cpx + t2*t2*x1;
+    const py = mt*mt*y0 + 2*mt*t2*cpy + t2*t2*y1;
+    // Normal direction for lateral scatter
+    const dtx = 2*(1-t2)*(cpx-x0) + 2*t2*(x1-cpx);
+    const dty = 2*(1-t2)*(cpy-y0) + 2*t2*(y1-cpy);
+    const tLen = Math.sqrt(dtx*dtx+dty*dty) || 1;
+    const nx = -(dty/tLen), ny = dtx/tLen;
+    // Three lanes across full path width
+    const lanes = [-0.40, 0, 0.40];
+    lanes.forEach((lane, li) => {
+      const lRng = _cobblePrng(baseSeed + s * 97 + li * 1009);
+      const across = lane * pathW + (lRng() - 0.5) * pathW * 0.18;
+      const sr = stoneR * (0.78 + lRng() * 0.44);
+      _drawCobbleStone(ctx, px + nx*across, py + ny*across, sr, baseSeed + s * 131 + li * 53 + 77);
+    });
+  }
+}

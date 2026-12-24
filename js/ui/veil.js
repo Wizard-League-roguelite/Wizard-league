@@ -173,9 +173,9 @@ function _drawRuinedPortalPreview(canvas, content) {
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
 
-  if (typeof _drawRuinedPortal === 'function') {
-    _drawRuinedPortal(ctx, W / 2, groundY, W * 0.34, false);
-  }
+  const cell = Math.max(2, Math.floor(H / 60));
+  ctx.setTransform(cell, 0, 0, cell, 0, 0);
+  laPortal(ctx, Math.round(W / 2 / cell), Math.round(groundY / cell) + 2, false);
 }
 
 // ── Mistgate cinematic — plays when returning to lobby after beating the Game Master ──

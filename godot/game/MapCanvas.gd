@@ -948,3 +948,90 @@ func _znTickWizard():
 	if (JS.t(_znWizardX) or JS.t(_znWizardY)):
 		Progression._drawMapPlayer(ctx, _znWizardX, _znWizardY, JS.dateNow())
 	_znWizardRaf = JS.requestAnimationFrame(_znTickWizard)
+
+# ── Cobblestone roads ─────────────────────────────────────────────────────────
+# Seeded PRNG — stable rock shapes that don't shimmer each frame
+func _cobblePrng(seed_ = null):
+	var s = [null]
+	s[0] = int(seed_)
+	var _fn15 = func():
+		s[0] = int(JS.imul(s[0], 1664525) + 1013904223)
+		return (JS.ushr(s[0], 0)) / 4294967295.0
+	return _fn15
+
+# Draws an irregular polygon cobblestone centred at (cx,cy) with avg radius r
+func _drawCobbleStone(ctx = null, cx = null, cy = null, r = null, seed_ = null):
+	var rng = _cobblePrng(seed_)
+	var nV = 6 + (1 if rng.call() > 0.5 else 0)
+	# 6 or 7 sides
+	var base = rng.call() * PI
+	# random starting angle
+	var v = 24 + JS.round(rng.call() * 14)
+	ctx.fillStyle = "rgb(" + JS.s(v) + "," + JS.s(v - 1) + "," + JS.s(v - 2) + ")"
+	ctx.strokeStyle = "#09080a"
+	ctx.lineWidth = 0.9
+	ctx.beginPath()
+	for i in range(ceili(nV)):
+		var a = base + (((i / float(nV)) * PI) * 2)
+		var ir = r * (0.62 + (rng.call() * 0.52))
+		# irregular radius per vertex
+		var vx = cx + (cos(a) * ir)
+		var vy = cy + ((sin(a) * ir) * 0.72)
+		# slight y-squish (perspective)
+		if i == 0:
+			ctx.moveTo(vx, vy)
+		else:
+			ctx.lineTo(vx, vy)
+	ctx.closePath()
+	ctx.fill()
+	ctx.stroke()
+	# Subtle lighter highlight near top-left of each stone
+	ctx.fillStyle = "rgba(255,255,255," + JS.s(0.04 + (rng.call() * 0.04)) + ")"
+	ctx.beginPath()
+	ctx.ellipse(cx - (r * 0.18), cy - (r * 0.22), r * 0.3, r * 0.2, -0.5, 0, PI * 2)
+	ctx.fill()
+
+# Draws cobblestone path along a quadratic bezier
+func _drawCobblestonePath(ctx = null, x0 = null, y0 = null, cpx = null, cpy = null, x1 = null, y1 = null, pathW = null):
+	# Mortar base
+	ctx.strokeStyle = "#0c0b09"
+	ctx.lineWidth = pathW + 3
+	ctx.lineCap = "round"
+	ctx.beginPath()
+	ctx.moveTo(x0, y0)
+	ctx.quadraticCurveTo(cpx, cpy, x1, y1)
+	ctx.stroke()
+	ctx.strokeStyle = "#161412"
+	ctx.lineWidth = pathW
+	ctx.beginPath()
+	ctx.moveTo(x0, y0)
+	ctx.quadraticCurveTo(cpx, cpy, x1, y1)
+	ctx.stroke()
+	var roughLen = JS.hypot([x1 - x0, y1 - y0]) * 1.22
+	var stoneR = max(2.5, pathW * 0.34)
+	var spacing = stoneR * 1.55
+	var nStones = max(6, ceili(roughLen / float(spacing)))
+	# Seed from endpoints so same path = same pattern
+	var baseSeed = JS.round((((x0 * 11) + (y0 * 17)) + (x1 * 7)) + (y1 * 5))
+	for s in range(ceili(nStones)):
+		var rng = _cobblePrng(baseSeed + (s * 97))
+		# Slightly jittered t position
+		var t2 = max(0.01, min(0.99, ((s + 0.5) + ((rng.call() - 0.5) * 0.5)) / float(nStones)))
+		var mt = 1 - t2
+		var px = (((mt * mt) * x0) + (((2 * mt) * t2) * cpx)) + ((t2 * t2) * x1)
+		var py = (((mt * mt) * y0) + (((2 * mt) * t2) * cpy)) + ((t2 * t2) * y1)
+		# Normal direction for lateral scatter
+		var dtx = ((2 * (1 - t2)) * (cpx - x0)) + ((2 * t2) * (x1 - cpx))
+		var dty = ((2 * (1 - t2)) * (cpy - y0)) + ((2 * t2) * (y1 - cpy))
+		var tLen = JS.or_(sqrt((dtx * dtx) + (dty * dty)), 1)
+		var nx = -(dty / float(tLen))
+		var ny = dtx / float(tLen)
+		# Three lanes across full path width
+		var lanes = [-0.4, 0, 0.4]
+		var _arr16 = JS.iter(lanes)
+		for li in range(len(_arr16)):
+			var lane = _arr16[li]
+			var lRng = _cobblePrng((baseSeed + (s * 97)) + (li * 1009))
+			var across = (lane * pathW) + (((lRng.call() - 0.5) * pathW) * 0.18)
+			var sr = stoneR * (0.78 + (lRng.call() * 0.44))
+			_drawCobbleStone(ctx, px + (nx * across), py + (ny * across), sr, ((baseSeed + (s * 131)) + (li * 53)) + 77)

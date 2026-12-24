@@ -76,8 +76,9 @@
 #app-tabs button.news::after { content:''; position:absolute; top:8px; left:calc(50% + 10px); width:9px; height:9px; border-radius:50%; background:#ff6a4a; }
 #app-tabs button[data-tab="play"] { flex:1.25; height:66px; margin:0 5px 9px; border-radius:16px; border:2px solid #ffe2a0; background:linear-gradient(180deg, #ffd878, #d08a28); color:#2a1404; font-size:1.12rem; box-shadow:0 4px 0 #6a3e10, 0 6px 16px rgba(0,0,0,.5); }
 .app #between-runs-screen.active { height:100dvh; min-height:0; }
+.app #lobby-hud { left:calc(12px + env(safe-area-inset-left)); top:calc(12px + env(safe-area-inset-top)); }
 #lobby-map-box { position:absolute; inset:0 0 var(--tabs) 0; }
-.app #between-runs-screen > button[onclick="showSaveSelect()"] { display:none; }
+.app #lobby-files, .app #lobby-go { display:none; }
 .app #lobby-panel { inset:0 0 var(--tabs) 0 !important; z-index:10; box-sizing:border-box; padding:calc(14px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 24px max(14px, env(safe-area-inset-left)) !important; background:#120c09 !important; overscroll-behavior:contain; animation:appFade .16s; }
 .app #lobby-panel > button { display:none; }
 .app .lobby-panel-title { padding:6px 0 8px; font-size:1.25rem; letter-spacing:.04em; color:#ffe2a0; }
@@ -89,11 +90,9 @@
 .app .prog-choice-btn:not(.spell-btn-el):not(.neutral-btn), .app .choice-btn, .app .pbl-card, .app .shop-item-row { border:1px solid #7a5830; background:linear-gradient(180deg, #33241a, #1a110c); }
 .app .prog-choices, .app #passive-choices-screen { background:none; border:none; box-shadow:none; }
 .app #passive-choices-screen { display:flex; flex-direction:column; gap:.65rem; }
-.app .choice-btn[style*="translateY(-1px)"] { border-color:#ffd070 !important; box-shadow:0 0 0 1px #ffd070; }
 .app .prog-choice-btn .pc-name { font-size:1.08rem; }
 .app .prog-choice-btn .pc-desc { font-size:.92rem; color:#d4c4a4; }
 .app .prog-choice-btn .pc-tag { font-size:.7rem; color:#b89c6c; }
-.app #passive-screen > .btn-main:not(#passive-start-btn) { border-color:#a87c3c; background:linear-gradient(180deg, #3e2b1a, #20150d); color:#f0d8a4; box-shadow:none; }
 .app .choice-title, .app .pbl-card-label { font-size:1.05rem; }
 .app .choice-desc { font-size:.95rem; line-height:1.4; color:#cbbda4; }
 .app .pbl-card-sub { font-size:.85rem; color:#b8a684; }

@@ -283,15 +283,13 @@ function showElementScreen(){
   grid.innerHTML = '';
   playerElement = ''; playerEmoji = ''; playerColor = '';
   document.getElementById('start-battle-btn').style.display = 'none';
-  document.getElementById('selected-label').textContent = '';
 
   picked.forEach(def => {
     const card = document.createElement('div');
     card.className = 'element-card';
     card.id = 'card-' + def.el;
     card.innerHTML = `
-      <div class="crack crack-1"></div><div class="crack crack-2"></div><div class="crack crack-3"></div>
-      <span class="emoji">${def.emoji}</span>
+      <span class="emoji" style="background:radial-gradient(circle, ${def.color}66, ${def.color}11 72%);">${def.emoji}</span>
       <span class="name" style="color:${def.color}">${def.el}</span>
       <span class="mechanic">${def.mechanic}</span>
     `;
@@ -307,8 +305,9 @@ function selectElement(el, emoji, color){
   document.querySelectorAll('.element-card').forEach(c => c.classList.remove('selected'));
   const card = document.getElementById('card-' + el);
   if (card) card.classList.add('selected');
-  document.getElementById('selected-label').textContent = `Selected: ${emoji} ${el}`;
-  document.getElementById('start-battle-btn').style.display = 'block';
+  const go = document.getElementById('start-battle-btn');
+  go.textContent = `Choose ${el}`;
+  go.style.display = 'block';
 }
 
 // Legacy shim — old calls to goToElementSelect still work
@@ -331,7 +330,7 @@ function showPassiveScreen(element){
     confirmStartPassive(pendingStartPassive);
   };
 
-  title.textContent = `Choose a ${element} Passive`;
+  title.textContent = `Choose your ${element} passive`;
   sub.textContent   = 'Pick one to start your run. You can earn others later.';
   list.innerHTML    = '';
 
@@ -352,10 +351,9 @@ function showPassiveScreen(element){
     btn.addEventListener('click', () => {
       pendingStartPassive = ch.id;
       list.querySelectorAll('button.choice-btn').forEach(b => {
-        b.style.borderColor = '#2b2b36'; b.style.transform = '';
+        b.classList.remove('picked');
       });
-      btn.style.borderColor = '#ffffff66';
-      btn.style.transform   = 'translateY(-1px)';
+      btn.classList.add('picked');
       startBtn.disabled = false;
     });
     list.appendChild(btn);
