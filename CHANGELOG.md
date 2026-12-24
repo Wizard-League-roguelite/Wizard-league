@@ -13,6 +13,15 @@
 - Tsunami is one big wave per enemy instead of a small hit per Foam, for the same damage. Burn set off by Extinguish counts as Burn, not as an attack
 - A line under the turn order says what is at stake, and tapping an enemy's card explains what it does
 
+### New maps and battle arenas
+- Every zone's map is now its own place: lava rivers and a volcano, a storm field of lightning masts, a forest with an ancient tree, islands in the sky joined by rope bridges, and more
+- Roads run past cliffs and cross rivers on bridges. Campfires have tents, shops have stalls, and the leader waits in a hall at the end of the road
+- Battles stand on a stone duelling ring in the zone you are walking through, with its landmark behind you. The scenery changes from battle to battle
+- Badge Trials take place in a stadium, with a crowd and the leader's banners. Your rival has a ring of standing stones
+- Embers, snow, fireflies, rain and wind drift over the map and the arena
+- Names on the map have a dark backing, so they can be read on snow and sand
+- Fixed: the volume slider covered the staff notice on narrow windows
+
 ### Feels like a phone app
 - On phones, the lobby has tabs along the bottom: Decks, Staffs, Play, Talents and More
 - The installed game fills the whole screen, with no status or address bar

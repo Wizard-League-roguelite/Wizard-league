@@ -197,12 +197,12 @@ function _fxPool(ctx, x, y, rx, color) {
 
 function battleFxGround(ctx, W, H) {
   const side = ctx.createLinearGradient(0, 0, W, 0);
-  side.addColorStop(0, 'rgba(4,2,10,0.55)'); side.addColorStop(0.22, 'rgba(4,2,10,0)');
-  side.addColorStop(0.78, 'rgba(4,2,10,0)'); side.addColorStop(1, 'rgba(4,2,10,0.55)');
+  side.addColorStop(0, 'rgba(4,2,10,0.34)'); side.addColorStop(0.18, 'rgba(4,2,10,0)');
+  side.addColorStop(0.82, 'rgba(4,2,10,0)'); side.addColorStop(1, 'rgba(4,2,10,0.34)');
   ctx.fillStyle = side; ctx.fillRect(0, 0, W, H);
-  const down = ctx.createLinearGradient(0, H * 0.5, 0, H);
-  down.addColorStop(0, 'rgba(4,2,10,0)'); down.addColorStop(1, 'rgba(4,2,10,0.82)');
-  ctx.fillStyle = down; ctx.fillRect(0, Math.round(H * 0.5), W, H);
+  const down = ctx.createLinearGradient(0, H * 0.6, 0, H);
+  down.addColorStop(0, 'rgba(4,2,10,0)'); down.addColorStop(1, 'rgba(4,2,10,0.62)');
+  ctx.fillStyle = down; ctx.fillRect(0, Math.round(H * 0.6), W, H);
 
   const pp = playerSpritePos(W, H);
   _fxPool(ctx, pp.x + pp.w / 2, pp.y + pp.h, pp.w * 1.05, '#ffd890');

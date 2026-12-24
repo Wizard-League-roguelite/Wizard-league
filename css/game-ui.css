@@ -191,7 +191,7 @@
 .zn-rival .zn-circle { width:72px; height:72px; border-radius:16px; }
 .zn-gym .zn-circle { width:98px; height:98px; border-width:4px; border-radius:22px; }
 .zn-shop .zn-circle, .zn-campfire .zn-circle { border-radius:14px; }
-.zn-label { font-size:.72rem; font-weight:700; letter-spacing:.02em; color:#d8c4a0; text-shadow:0 1px 3px #000, 0 0 8px #000; margin-top:3px; }
+.zn-label { font-size:.72rem; font-weight:700; letter-spacing:.02em; color:#d8c4a0; text-shadow:0 1px 2px #000; margin-top:4px; padding:1px 7px 2px; border-radius:8px; background:rgba(16,9,10,.74); }
 .zn-gym .zn-label { font-size:1rem; color:#ffe2a0; }
 .zn-node { cursor:pointer; transition:opacity .2s; }
 .zn-node:hover .zn-circle { filter:brightness(1.25); }
@@ -246,7 +246,7 @@
   .zn-gym .zn-circle { width:86px; height:86px; }
   .zn-label { font-size:.66rem; }
   #part-sighting { top:112px; left:auto; right:8px; transform:none; animation:none; }
-  #map-screen.active ~ #vol-widget { top:112px !important; }
+  #map-screen.active ~ #vol-widget { top:172px !important; }
   #zn-preview { flex-wrap:wrap; padding:12px; gap:10px; }
   .zp-icon { width:52px; height:52px; }
   .zp-foot { flex-basis:100%; }
