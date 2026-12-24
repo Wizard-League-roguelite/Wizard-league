@@ -293,13 +293,27 @@ func _generateShopStock():
 			"buy": _fn22,
 		},
 	]
-	var _fn23 = func():
+	if len(BattleMoves.unownedMoves()) > 0:
+		var _fn23 = func():
+			_closeShopForReward()
+			BattleMoves.showMoveRewardScreen()
+		rewardPool.append({
+			"id": "s_move",
+			"label": "New Move",
+			"emoji": "🤺",
+			"tag": "Reward",
+			"desc": "Choose a battle move: Counter, Blood Cast or Steal.",
+			"cost": c.call(150),
+			"_modal": true,
+			"buy": _fn23,
+		})
+	var _fn24 = func():
 		State.player.bonusActions = (JS.or_(State.player.get("bonusActions"), 0)) + 1
 		UI.log_("⚡ Extra action per turn!", "item")
-	var _fn24 = func():
+	var _fn25 = func():
 		State.player.revives = (JS.or_(State.player.get("revives"), 0)) + 1
 		UI.log_("❤ Extra life gained!", "item")
-	var _fn25 = func():
+	var _fn26 = func():
 		_closeShopForReward()
 		BattleReward.showPassiveChoiceScreen("Shop")
 	var powerPool = [
@@ -310,7 +324,7 @@ func _generateShopStock():
 			"tag": "Power",
 			"desc": "Permanently gain +1 action per turn.",
 			"cost": c.call(250),
-			"buy": _fn23,
+			"buy": _fn24,
 		},
 		{
 			"id": "s_life",
@@ -319,7 +333,7 @@ func _generateShopStock():
 			"tag": "Power",
 			"desc": "Survive one killing blow — revive at 75% HP.",
 			"cost": c.call(200),
-			"buy": _fn24,
+			"buy": _fn25,
 		},
 		{
 			"id": "s_rival",
@@ -329,7 +343,7 @@ func _generateShopStock():
 			"desc": "Study your rival's techniques — choose from 3 passives.",
 			"cost": c.call(400),
 			"_modal": true,
-			"buy": _fn25,
+			"buy": _fn26,
 		},
 	]
 	# ── Pick one per slot ───────────────────────────────────────────────────
@@ -364,13 +378,13 @@ func _renderShop():
 		var statusLabel = ("<span style=\"font-size:.65rem;color:#838383;margin-left:.4rem;\">SOLD</span>" if JS.t(item.get("bought")) else "")
 		row.innerHTML = "<div><div class=\"shop-item-name\">" + JS.s(item.get("emoji")) + " " + JS.s(item.get("label")) + statusLabel + "</div><div class=\"shop-item-desc\">[" + JS.s(item.get("tag")) + "] " + JS.s(item.get("desc")) + "</div></div><div class=\"shop-item-cost\">" + JS.s(item.get("cost")) + "g</div>"
 		if canBuy:
-			var _fn26 = func():
+			var _fn27 = func():
 				State.player.gold -= item.get("cost")
 				item.bought = true
 				JS.callm(item, "buy", [])
 				if not JS.t(item.get("_modal")):
 					_renderShop()
-			row.onclick = _fn26
+			row.onclick = _fn27
 		c.appendChild(row)
 	UI.updateStatsUI()
 	UI.showScreen("shop-screen")

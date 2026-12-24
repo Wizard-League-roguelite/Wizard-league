@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Real decisions in battle
+- Hex: every wizard can cast it. Take no attack damage that turn and the target loses its next turn
+- Barrier: every wizard can raise one. It stops the next hit completely, so it also keeps a Hex safe
+- Three moves to win during a run, at New Move stops on the map and in shops. Two can be equipped at a time, and swapped in the deck editor
+- Counter: pick who you think will attack you. You take half of it and they take the rest
+- Blood Cast: pay 10% of your max HP to cast your next spell twice. Spells that use something up, such as Tsunami or Cataclysm, count all of it both times
+- Steal: take an enemy's Barrier, or else its Stone or Armor
+- From the second zone on, enemies use all of these too
+- Tsunami is one big wave per enemy instead of a small hit per Foam, for the same damage. Burn set off by Extinguish counts as Burn, not as an attack
+- A line under the turn order says what is at stake, and tapping an enemy's card explains what it does
+
+### New maps and battle arenas
+- Every zone's map is now its own place: lava rivers and a volcano, a storm field of lightning masts, a forest with an ancient tree, islands in the sky joined by rope bridges, and more
+- Roads run past cliffs and cross rivers on bridges. Campfires have tents, shops have stalls, and the leader waits in a hall at the end of the road
+- Battles stand on a stone duelling ring in the zone you are walking through, with its landmark behind you. The scenery changes from battle to battle
+- Badge Trials take place in a stadium, with a crowd and the leader's banners. Your rival has a ring of standing stones
+- Embers, snow, fireflies, rain and wind drift over the map and the arena
+- Names on the map have a dark backing, so they can be read on snow and sand
+- Fixed: the volume slider covered the staff notice on narrow windows
+
+### A new town to start runs from
+- The lobby is repainted: a bright pixel-art town with bigger buildings, a castle over a moat, and the lands of Fire, Nature, Lightning and Air on the horizon
+- A card shows your Phos and the deck, staff and Mist your next run starts with. On phones held upright it shows your name and Phos
+- Computers get a Begin run button. With a run in progress it becomes Continue run, and the phone's Play button says Resume
+- Tap a place twice to go straight in, and tap during the walk into the castle to skip it. That walk is also shorter
+- Choosing your element and first passive now happens in the castle hall, with bigger cards and a way back to town
+- Fixed: the red dot on the Talent tree looked at the old talents, so it could show with nothing to buy
+
 ### Feels like a phone app
 - On phones, the lobby has tabs along the bottom: Decks, Staffs, Play, Talents and More
 - The installed game fills the whole screen, with no status or address bar

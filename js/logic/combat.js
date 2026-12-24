@@ -13,6 +13,9 @@
 // Tick player CDs once per round (called at end of round, not start).
 function _tickPlayerCDs(){
   if(combat.basicCD>0) combat.basicCD--;
+  if(combat.hexCD>0) combat.hexCD--;
+  if(combat.barrierCD>0) combat.barrierCD--;
+  BATTLE_MOVE_IDS.forEach(id=>{ if(combat.moveCD[id]>0) combat.moveCD[id]--; });
   // Tick all books' spells so CDs advance regardless of which book is active
   (player.spellbooks||[]).forEach(book => {
     book.spells.forEach(s=>{ if(s.currentCD>0) s.currentCD--; });
@@ -83,6 +86,7 @@ function startRound(){
       setActiveEnemy(combat.enemies.indexOf(e));
       applyDirectDamage('player','enemy', csDmg, '🎯⚡ Charge Shot');
     });
+    clearStoppedHits();
     log(`🎯⚡ Charge Shot FIRES! ${csDmg} dmg to all`, 'player');
     if(combat.over) return;
   }
@@ -272,7 +276,7 @@ function startRound(){
   // Player stunned: skip planning, all enemies act
   if(status.player.stunned>0){
     status.player.stunned--;
-    log(`${playerEmoji} You are stunned — skip your turn!`,'status');
+    log(`${playerEmoji} You cannot act this turn!`,'status');
     renderStatusTags();
     setPlayerTurnUI(false);
     _tickPlayerCDs(); // stun = lost turn, still tick CDs
@@ -383,8 +387,10 @@ function startRound(){
   combat._echoReady = true;  // reset echo for this turn
 
   // Pre-build enemy queues now so intents are visible during player planning
+  resetTurnChoices();
   combat.prebuiltEnemyQueues = combat.enemies.map((e, i) => {
     if (!e.alive) return [];
+    if (takeHexedTurn(e)) { e.intentQueue = []; return []; }
     let actions = actionsPerTurnFor('enemy') + (e.bonusActions||0);
     const penalty = e.status.nextTurnActionPenalty || 0;
     if (penalty > 0) {
@@ -446,6 +452,7 @@ function queueAction(label, fn, opts){
     hintFn:             (opts && opts.hintFn) || null,
     priority:           ((opts && opts.priority) || 0) + (combat._aoPriorityShift || 0) + _airQueuePriorityBonus(),
     laterShift,
+    isBloodCast:        !!(opts && opts.isBloodCast),
     queueSeq:           combat._queueSeq,
   });
   // Wind Surge: the shift starts with the next action queued, not this one
@@ -521,10 +528,18 @@ function renderQueue(){
       playedRow.innerHTML = '';
       // ── Build interleaved preview (same logic as commitEndTurn) ────────────
       const _previewFlat = (() => {
-        const pq = combat.actionQueue;
+        const all = combat.actionQueue;
+        const twice = bindBloodCast(all);
+        const pq = all.filter(a => !a.isBloodCast);   // not an action of its own, so it changes no order
+        const withBloodCast = flat => {
+          const bi = all.findIndex(a => a.isBloodCast);
+          if (bi < 0) return flat;
+          const at = twice ? flat.findIndex(x => x.action === twice) : 0;
+          return [...flat.slice(0, at), { isPlayer:true, action:all[bi], qIdx:bi, eab:0 }, ...flat.slice(at)];
+        };
         const eq = combat.prebuiltEnemyQueues;
         if (!eq || pq.length === 0 && !eq.some(q => q && q.length)) {
-          return pq.map((a, qi) => ({ isPlayer:true, action:a, qIdx:qi, eab:0 }));
+          return withBloodCast(pq.map(a => ({ isPlayer:true, action:a, qIdx:all.indexOf(a), eab:0 })));
         }
         const participants = [];
         if (pq.length > 0) participants.push({ id:'player', queue:pq });
@@ -544,7 +559,7 @@ function renderQueue(){
         for (let slot = 0; slot < maxLen; slot++) {
           participants.forEach(p => {
             if (slot < p.queue.length)
-              flat.push({ isPlayer: p.id==='player', p, action: p.queue[slot], qIdx: slot, eab:0 });
+              flat.push({ isPlayer: p.id==='player', p, action: p.queue[slot], qIdx: p.id==='player' ? all.indexOf(p.queue[slot]) : slot, eab:0 });
           });
         }
         flat.forEach((e, i) => { e._nat = i; });
@@ -558,7 +573,7 @@ function renderQueue(){
           if (entry.isPlayer)
             entry.eab = flat.slice(0, i).filter(e => !e.isPlayer).length;
         });
-        return flat;
+        return withBloodCast(flat);
       })();
 
       let _dragSrcQIdx = null;
@@ -602,6 +617,7 @@ function renderQueue(){
       }
     }
     if(typeof renderEnemyCards === 'function') renderEnemyCards();
+    renderBattleTip();
     // Sync the arena end-turn panel (deck mode)
     if(typeof _renderArenaEndTurn === 'function') _renderArenaEndTurn(combat.playerTurn && !combat.over);
     // Keep the hidden #end-turn-btn in sync (other code reads its state)
@@ -712,7 +728,7 @@ function commitEndTurn(){
   setPlayerTurnUI(false);
 
   // Split player queue: non-Plasma first, Plasma last
-  const allPlayerActions = [...combat.actionQueue];
+  const allPlayerActions = commitBloodCast([...combat.actionQueue]);
   combat.actionQueue = [];
   renderQueue();
 
@@ -830,6 +846,7 @@ function resolveFlat(flatActions, idx, chainGen){
       return;
     }
     if(combat.over) return;
+    settleTurnChoices();
     _tickPlayerCDs(); // round fully resolved — tick CDs now
     if(!combat.enemies[combat.targetIdx]||!combat.enemies[combat.targetIdx].alive)
       combat.targetIdx=firstAliveIdx();
@@ -855,7 +872,11 @@ function resolveFlat(flatActions, idx, chainGen){
     if(!_prevWasPlayer) combat._vortexUsedThisSequence = false;
     combat._vortexStrikeActive = hasPassive('air_vortex_strike') && playerElement==='Air' && _prevWasPlayer && !combat._vortexUsedThisSequence;
     if(combat._vortexStrikeActive){ combat._vortexUsedThisSequence = true; log('🌀 Vortex Strike! +50% damage.', 'status'); }
+    combat._castTwice = !!action.castTwice;
+    clearStoppedHits();
     action.fn();
+    combat._castTwice = false;
+    clearStoppedHits();
     combat.currentQueuePosition = 0;
     combat._vortexStrikeActive = false;
     combat._queueAbsPrioritySum = (combat._queueAbsPrioritySum || 0) + Math.abs(action.priority || 0);
@@ -871,6 +892,7 @@ function resolveFlat(flatActions, idx, chainGen){
       if(_turbGain > 0) addMomentumStacks(_turbGain);
     }
     if(!combat.over && action.isSpellAction) _applyBookSpellEffect(action);
+    settleCounters();
     updateHPBars(); renderStatusTags();
     if(!isPlasmaFinal && player.hp <= 0 && !combat.over){
       log('💀 You dropped to 0 HP — Plasma heals may save you!', 'status');
@@ -889,8 +911,10 @@ function resolveFlat(flatActions, idx, chainGen){
       renderStatusTags();
     } else {
       combat._leaderActionMult = _leaderQueueMult(flatActions, idx);
+      clearStoppedHits();
       action.fn();
       combat._leaderActionMult = 1;
+      settleCounters();
       updateHPBars(); renderStatusTags();
     }
     renderEnemyCards();
@@ -976,6 +1000,10 @@ function buildEnemyQueueFor(idx, count){
     }
     return q;
   }
+
+  // A Hex, a Barrier or another battle move takes one action
+  const choice = pickEnemyChoice(e, count);
+  if(choice) count--;
 
   const cdPenalty=enemyCooldownPenaltyFor(idx);
   let cd=e.basicCD;
@@ -1085,7 +1113,7 @@ function buildEnemyQueueFor(idx, count){
             if(!combat.over) applyEnemyElementalProc(el, snapIdx);
             if(combat.activeZoneElement && !combat.over){
               const zfx = ZONE_EFFECTS[combat.activeZoneElement];
-              if(zfx) zfx.apply('player', snapIdx);
+              if(zfx && !status.player.hitStopped) zfx.apply('player', snapIdx);
               updateHPBars(); renderStatusTags();
             }
           }});
@@ -1118,6 +1146,7 @@ function buildEnemyQueueFor(idx, count){
       cd--;
     }
   }
+  if(choice) queueEnemyChoice(idx, choice, q);
   e.basicCD=Math.max(0,cd);
   return q;
 }
@@ -1127,6 +1156,7 @@ function executeOneEnemyAction(idx){
   const e=combat.enemies[idx];
   if(!e||!e.alive) return;
   setActiveEnemy(idx);
+  if(takeHexedTurn(e)) return;
   if(e.status.stunned>0){
     e.status.stunned--;
     log(`${e.emoji} ${e.name} is stunned!`,'status');
@@ -1134,6 +1164,7 @@ function executeOneEnemyAction(idx){
     return;
   }
   if(e.basicCD<=0){
+    clearStoppedHits();
     e.basicCD=1+enemyCooldownPenalty();
     const el = primaryElement(e.element||'');
     performHit('enemy','player',{baseDamage:e.enemyDmg, effects:enemyElementalEffects(el), isBasic:true, isEnemyAttack:true, abilityElement:el});

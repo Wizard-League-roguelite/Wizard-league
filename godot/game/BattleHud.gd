@@ -32,9 +32,22 @@ func turnCard(isPlayer = null, action = null, enemy = null, order = null, reveal
 			icon = SpellIcons.spellIconSVG({"id": id, "element": JS.or_((enemy.get("element") if JS.t(enemy) else enemy), "Neutral")}, 26)
 	var name_ = ("Hidden" if hidden else JS.replace(label, JS.re("^[^\\sA-Za-z]+\\s*", ""), ""))
 	card.className = "played-card " + ("mine" if JS.t(isPlayer) else "theirs")
-	card.innerHTML = ("<div class=\"pc-order\">" + JS.s(order) + "</div><div class=\"pc-emoji\">" + icon + "</div><div class=\"pc-name\">" + name_ + "</div>") + ("<div class=\"pc-dmg\">" + JS.s(JS.idx(dmg, 1)) + "</div>" if (JS.t(dmg) and JS.num(JS.idx(dmg, 1)) > 0) else "") + ("<div class=\"pc-priority\">" + ("↑" if pri > 0 else "↓") + JS.s(abs(pri)) + "</div>" if pri != 0 else "")
+	card.innerHTML = ("<div class=\"pc-order\">" + JS.s(order) + "</div><div class=\"pc-emoji\">" + icon + "</div><div class=\"pc-name\">" + name_ + "</div>") + ("<div class=\"pc-dmg\">" + JS.s(JS.idx(dmg, 1)) + ("×2" if JS.t(action.get("castTwice")) else "") + "</div>" if (JS.t(dmg) and JS.num(JS.idx(dmg, 1)) > 0) else ("<div class=\"pc-dmg\">×2</div>" if (JS.t(action.get("castTwice")) and not hidden) else "")) + ("<div class=\"pc-priority\">" + ("↑" if pri > 0 else "↓") + JS.s(abs(pri)) + "</div>" if pri != 0 else "")
+	if ((not JS.t(isPlayer) and JS.t(intent)) and not hidden):
+		card.onclick = func(): return showEnemyMoveInfo(enemy, intent, name_, hint)
 	card.title = ("Tap to take this back. Drag to reorder." if JS.t(isPlayer) else JS.s((enemy.get("name") if JS.t(enemy) else "Enemy")) + ": " + name_ + ("\n" + JS.s(hint) if JS.t(hint) else ""))
 	return card
+
+# Tapping an enemy's card opens the same panel as the ℹ button on a spell
+func showEnemyMoveInfo(enemy = null, intent = null, name_ = null, hint = null):
+	UI.showSpellInfo({
+		"id": JS.or_(intent.get("id"), "power_strike"),
+		"name": name_,
+		"element": JS.or_((enemy.get("element") if JS.t(enemy) else enemy), "Neutral"),
+		"isEnemyMove": true,
+		"desc": JS.s((enemy.get("name") if JS.t(enemy) else "The enemy")) + " does this when you end your turn." + (" " + JS.s(hint) if JS.t(hint) else ""),
+		"effectLines": JS.or_(intent.get("lines"), []),
+	})
 
 # While the turn plays out, the same row stays up and marks the action that is happening
 func showTurnOrder(flatActions = null):

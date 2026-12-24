@@ -1589,7 +1589,7 @@ func SPELL_CATALOGUE__extinguish__execute(s = null):
 	# Trigger enemy burn tick now
 	if (JS.t(e) and e.get("status").get("burnStacks") > 0):
 		var tickDmg = JS.round(e.get("status").get("burnStacks") * Helpers.burnDmgPerStack("player", Helpers.effectPowerFor("player")))
-		Hit.applyDirectDamage("player", "enemy", tickDmg, "🔥 Burn (triggered)")
+		Hit.applyDirectDamage("player", "enemy", tickDmg, "🔥 Burn (triggered)", {"noSurge": true})
 		if JS.t(State.combat.get("over")):
 			return
 	var eRemoved = (ceili((JS.or_(e.get("status").get("burnStacks"), 0)) / 2.0) if JS.t(e) else 0)
@@ -1616,7 +1616,8 @@ func SPELL_CATALOGUE__fire_rage__execute(s = null):
 	var total = Helpers.totalEnemyBurnStacks() + (JS.or_(State.status.get("player").get("burnStacks"), 0))
 	var boost = floori(total / 2.0)
 	var rageTurns = 1 + JS.round(Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 1, 1.0))
-	State.status.get("player").rageBoostPow = boost
+	# Cast twice by Blood Cast, it adds up
+	State.status.get("player").rageBoostPow = boost + (State.status.get("player").get("rageBoostPow") if JS.t(State.combat.get("_secondCast")) else 0)
 	State.status.get("player").rageBoostTurns = rageTurns
 	JS.callm(s, "log", ["😤 Fire Rage! +" + JS.s(boost) + " Power for " + JS.s(rageTurns) + " turn" + ("s" if rageTurns > 1 else ""), "player"])
 
@@ -1644,7 +1645,7 @@ func SPELL_CATALOGUE__forge_blast__execute(s = null):
 	var pts = floori((8 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 2, 0.9)) + (JS.callm(s, "attackPow", []) * 0.5))
 	var burn = JS.round(8 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 2, 0.9))
 	Hit.applyMelt("player", "enemy", pts, "💥 Forge Blast")
-	if JS.t(State.combat.get("over")):
+	if (JS.t(State.combat.get("over")) or JS.t(State.status.get("enemy").get("hitStopped"))):
 		return
 	JS.callm(s, "hit", [{"baseDamage": 0, "effects": [{"type": "burn", "stacks": burn}], "abilityElement": "Fire"}])
 	JS.callm(s, "log", ["💥 Forge Blast! +" + JS.s(burn) + " Burn", "player"])
@@ -1654,6 +1655,9 @@ func SPELL_CATALOGUE__crucible__execute(s = null):
 	var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
 	if (not JS.t(e) or not JS.t(e.get("alive"))):
 		return
+	if BattleChoices.barrierStops("enemy"):
+		return
+	# before the Armor grows, or it would only help the target
 	var baseArmor = JS.or_(e.get("status").get("block"), 0)
 	var armorMult = 2 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 0.5, 0.9)
 	var boosted = floori(baseArmor * armorMult)
@@ -1720,6 +1724,8 @@ func SPELL_CATALOGUE__smelt__execute(s = null):
 	var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
 	if (not JS.t(e) or not JS.t(e.get("alive"))):
 		return
+	if BattleChoices.barrierStops("enemy"):
+		return
 	var pts = floori((8 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 2, 0.9)) + (JS.callm(s, "attackPow", []) * 0.5))
 	var burn = JS.or_(e.get("status").get("burnStacks"), 0)
 	if (burn > 0 and pts > 0):
@@ -1765,6 +1771,8 @@ func SPELL_CATALOGUE__melt_down__execute(s = null):
 	var this = JS._this
 	var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
 	if (not JS.t(e) or not JS.t(e.get("alive"))):
+		return
+	if BattleChoices.barrierStops("enemy"):
 		return
 	var armor = JS.or_(e.get("status").get("block"), 0)
 	var mult = 1.5 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 0.2, 0.9)
@@ -1902,12 +1910,8 @@ func SPELL_CATALOGUE__tsunami__execute(s = null):
 			continue
 		var idx = JS.indexOf(State.combat.get("enemies"), e)
 		State.setActiveEnemy(idx)
-		for i in range(ceili(foam)):
-			if JS.t(State.combat.get("over")):
-				continue
-			Hit.applyDirectDamage("player", "enemy", dmgPerFoam, "🌊 Tsunami")
-		if (not JS.t(State.combat.get("over")) and JS.callm(s, "attackPow", []) > 0):
-			Hit.applyDirectDamage("player", "enemy", JS.callm(s, "attackPow", []), "🌊 Tsunami (Power)")
+		# One wave per enemy, so a Barrier or a Counter takes all of it
+		Hit.applyDirectDamage("player", "enemy", (ceili(foam) * dmgPerFoam) + JS.callm(s, "attackPow", []), "🌊 Tsunami")
 		if not JS.t(State.combat.get("over")):
 			if Main.hasPassive("water_abyssal_pain"):
 				var reapply = floori(foam / 2.0)
@@ -1930,7 +1934,7 @@ func SPELL_CATALOGUE__frost_bolt__execute(s = null):
 func SPELL_CATALOGUE__ice_block__execute(s = null):
 	var this = JS._this
 	var frost = 2.0 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 0.4, 0.9)
-	State.status.get("player").phaseTurns = 1
+	State.status.get("player").phaseTurns = (State.status.get("player").get("phaseTurns") + 1 if JS.t(State.combat.get("_secondCast")) else 1)
 	for e in JS.iter(Helpers.aliveEnemies()):
 		var idx = JS.indexOf(State.combat.get("enemies"), e)
 		State.setActiveEnemy(idx)
@@ -1978,7 +1982,7 @@ func SPELL_CATALOGUE__shatter__execute(s = null):
 func SPELL_CATALOGUE__frozen_ground__execute(s = null):
 	var this = JS._this
 	var turns = JS.round(3 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 1, 1.0))
-	State.status.get("player").frozenGroundTurns = turns
+	State.status.get("player").frozenGroundTurns = turns + (State.status.get("player").get("frozenGroundTurns") if JS.t(State.combat.get("_secondCast")) else 0)
 	JS.callm(s, "log", ["🌍❄️ Frozen Ground! " + JS.s(turns) + " rounds of frost", "player"])
 
 func SPELL_CATALOGUE__cryostasis__execute(s = null):
@@ -2021,7 +2025,7 @@ func SPELL_CATALOGUE__zap__execute(s = null):
 			shockAmt += 1
 		shockAmt += JS.or_(State.player.get("_talentShockBonus"), 0)
 		var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
-		if (JS.t(e) and JS.t(e.get("alive"))):
+		if ((JS.t(e) and JS.t(e.get("alive"))) and not JS.t(e.get("status").get("hitStopped"))):
 			e.get("status").shockStacks = (JS.or_(e.get("status").get("shockStacks"), 0)) + shockAmt
 			UI.log_("⚡ Shock +" + JS.toFixed(shockAmt, 1) + " (×" + JS.toFixed(e.get("status").get("shockStacks"), 1) + ")", "status")
 			Hit._plasmaChargeOnDebuff("enemy")
@@ -2153,6 +2157,8 @@ func SPELL_CATALOGUE__static_cleanse__execute(s = null):
 		JS.callm(s, "log", ["🧹 Static Cleanse — nothing to clear", "player"])
 
 func SPELL_CATALOGUE__charge_shot__execute(s = null):
+	if JS.t(State.combat.get("_secondCast")):
+		State.status.get("player").chargeShotDmgBonus = ((JS.or_(State.status.get("player").get("chargeShotDmgBonus"), 0)) + 50) + JS.callm(s, "attackPow", [])
 	State.status.get("player").chargeShotCharging = true
 	JS.callm(s, "log", ["🎯⚡ Charge Shot charging — fires next round!", "player"])
 
@@ -2173,7 +2179,7 @@ func SPELL_CATALOGUE__thunder_strike__execute(s = null):
 	JS.callm(s, "hit", [{"baseDamage": 35 + dmgBonus, "effects": [], "abilityElement": "Lightning"}])
 	if not JS.t(State.combat.get("over")):
 		var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
-		if (JS.t(e) and JS.t(e.get("alive"))):
+		if ((JS.t(e) and JS.t(e.get("alive"))) and not JS.t(e.get("status").get("hitStopped"))):
 			e.get("status").shockStacks = (JS.or_(e.get("status").get("shockStacks"), 0)) + shockAmt
 			UI.log_("⚡ Thunder Strike! +" + JS.s(shockAmt) + " Shock (×" + JS.toFixed(e.get("status").get("shockStacks"), 1) + ")", "status")
 		JS.callm(s, "log", ["🌩️ Thunder Strike!", "player"])
@@ -2304,7 +2310,7 @@ func SPELL_CATALOGUE__seismic_wave__execute(s = null):
 	if not JS.t(State.combat.get("over")):
 		var stripAmt = JS.round(5 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 1, 1.0))
 		var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
-		if JS.t(e):
+		if (JS.t(e) and not JS.t(e.get("status").get("hitStopped"))):
 			e.get("status").block = max(0, (JS.or_(e.get("status").get("block"), 0)) - stripAmt)
 		State.status.get("player").block = (JS.or_(State.status.get("player").get("block"), 0)) + stripAmt
 		JS.callm(s, "log", ["🌊🪨 Seismic Wave! Armor Strip −" + JS.s(stripAmt) + " enemy, +" + JS.s(stripAmt) + " yours", "player"])
@@ -2458,7 +2464,7 @@ func SPELL_CATALOGUE__living_forest__execute(s = null):
 func SPELL_CATALOGUE__spreading_vines__execute(s = null):
 	var this = JS._this
 	var turns = JS.round(3 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 1, 1.0))
-	State.status.get("player").spreadingVinesTurns = turns
+	State.status.get("player").spreadingVinesTurns = turns + (State.status.get("player").get("spreadingVinesTurns") if JS.t(State.combat.get("_secondCast")) else 0)
 	JS.callm(s, "log", ["🌿🌍 Spreading Vines! " + JS.s(turns) + " rounds of root to all", "player"])
 
 func SPELL_CATALOGUE__nourish__execute(s = null):
@@ -3004,7 +3010,8 @@ func SPELL_CATALOGUE__vampiric_strike__execute(s = null):
 	var this = JS._this
 	var lifesteal = 0.4 + Incantations._incantationBonus(JS.or_(this.get("incantationLevel"), 1), 0.08, 0.9)
 	JS.callm(s, "hit", [{"baseDamage": 30, "effects": []}])
-	JS.callm(s, "healSelf", [JS.round((30 + JS.callm(s, "attackPow", [])) * lifesteal)])
+	if not JS.t(State.status.get("enemy").get("hitStopped")):
+		JS.callm(s, "healSelf", [JS.round((30 + JS.callm(s, "attackPow", [])) * lifesteal)])
 	JS.callm(s, "log", ["🩸 Vampiric Strike!", "player"])
 
 func SPELL_CATALOGUE__war_cry__execute(s = null):
@@ -3132,7 +3139,7 @@ func SPELL_CATALOGUE__arc_load__execute(s = null):
 	JS.callm(s, "hit", [{"baseDamage": dmg, "effects": [], "abilityElement": "Lightning"}])
 	if (not JS.t(State.combat.get("over")) and momentum > 0):
 		var e = JS.idx(State.combat.get("enemies"), State.combat.get("activeEnemyIdx"))
-		if (JS.t(e) and JS.t(e.get("alive"))):
+		if ((JS.t(e) and JS.t(e.get("alive"))) and not JS.t(e.get("status").get("hitStopped"))):
 			e.get("status").shockStacks = (JS.or_(e.get("status").get("shockStacks"), 0)) + momentum
 			JS.callm(s, "log", ["💨⚡ Arc Load! " + JS.s(dmg) + " dmg + " + JS.s(momentum) + " Shock from Momentum (×" + JS.s(e.get("status").get("shockStacks")) + " total).", "player"])
 

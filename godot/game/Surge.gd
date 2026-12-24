@@ -36,8 +36,15 @@ func _applySurge(targetSide = null, value = null, label = null):
 		tStatus = e.get("status")
 	else:
 		tStatus = State.status.get("player")
+	if JS.t(tStatus.get("hitStopped")):
+		return
 	label = JS.or_(label, "⚡ Surge")
 	if JS.t(tStatus.get("surgeActive")):
+		if JS.t(State.combat.get("_secondCast")):
+			# Blood Cast loads both
+			tStatus.surgeValue = (JS.or_(tStatus.get("surgeValue"), 0)) + value
+			UI.log_(label + ": +" + JS.s(value) + " dmg → " + JS.s(tStatus.get("surgeValue")) + " stored", "status")
+			return
 		# Amplified: adding Surge to already-Surged target adds 25% of new value
 		if Main.hasPassive("lightning_amplified"):
 			var bonus = JS.round(value * 0.25)
@@ -231,6 +238,8 @@ func leaderSurgeThreshold():
 
 func _loadLeaderSurge(value = null):
 	var s = State.status.get("player")
+	if JS.t(s.get("hitStopped")):
+		return
 	if s.get("leaderSurge") > 0:
 		UI.log_("⚡ Your Surge holds at " + JS.s(s.get("leaderSurge")) + ".", "status")
 		return

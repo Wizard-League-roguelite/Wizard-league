@@ -4,6 +4,11 @@ extends Node
 var MENU_SCREENS = null
 var _menuRaf = 0
 var _menuLast = 0
+var HALL_SCREENS = null
+var _hallRaf = 0
+var _hallLast = 0
+var _hallStill = null
+var _hallKey = ""
 
 func _boot():
 	# ===== mainMenu.js =====
@@ -11,6 +16,8 @@ func _boot():
 	# The picture is the meadow and castle from the opening, drawn with the cutscene kit
 	# (cutsceneKit.js), on its own canvas. It stops as soon as another screen opens.
 	MENU_SCREENS = ["title-screen", "save-select-screen", "hub-screen"]
+	# ── The castle hall, behind the screens that set up a run ─────────────────────
+	HALL_SCREENS = ["element-screen", "passive-screen"]
 	# The title is already on screen when the page loads
 	drawTitleMenu()
 	startMenuScene()
@@ -120,9 +127,54 @@ func drawTitleMenu():
 		go.textContent = "New game"
 		go.onclick = func(): return Main.selectSaveSlot(0)
 
+func _hallTick(now = null):
+	_hallRaf = 0
+	var canvas = document.getElementById("hall-canvas")
+	if not JS.some(HALL_SCREENS, func(id = null): return document.getElementById(id).classList.contains("active")):
+		canvas.style.display = "none"
+		_hallStill = null
+		_hallKey = ""
+		return
+	if (now - _hallLast) >= 60:
+		_hallLast = now
+		var W = window.innerWidth
+		var H = window.innerHeight
+		var p = max(2, JS.round(min(W, H) / 230.0))
+		var w = ceili(W / float(p))
+		var h = ceili(H / float(p))
+		var color = JS.or_(State.playerColor, "#7844a4")
+		var key = JS.join([W, H, color], "|")
+		if not JS.eq(_hallKey, key):
+			_hallKey = key
+			if (not JS.eq(canvas.width, W) or not JS.eq(canvas.height, H)):
+				canvas.width = W
+				canvas.height = H
+			if not JS.t(_hallStill):
+				_hallStill = document.createElement("canvas")
+			_hallStill.width = W
+			_hallStill.height = H
+			var g = _hallStill.getContext("2d")
+			g.setTransform(p, 0, 0, p, 0, 0)
+			LobbyArt.laHall(g, w, h, color)
+		var ctx = canvas.getContext("2d")
+		ctx.setTransform(1, 0, 0, 1, 0, 0)
+		ctx.drawImage(_hallStill, 0, 0)
+		ctx.setTransform(p, 0, 0, p, 0, 0)
+		var _arr2 = JS.iter(LobbyArt.laHallPillars(w))
+		for i in range(len(_arr2)):
+			var x = _arr2[i]
+			LobbyArt.laGlow(ctx, "255,170,80", x, h * 0.52, 46, 0.3)
+			LobbyArt.laTorch(ctx, x, JS.round(h * 0.52), now * 0.06, i * 2)
+	_hallRaf = JS.requestAnimationFrame(_hallTick)
+
 # Called by showScreen
 func menuForScreen(id = null):
 	if JS.eq(id, "title-screen"):
 		drawTitleMenu()
+	if JS.indexOf(HALL_SCREENS, id) >= 0:
+		document.getElementById("hall-canvas").style.display = "block"
+		if not JS.t(_hallRaf):
+			_hallLast = 0
+			_hallRaf = JS.requestAnimationFrame(_hallTick)
 	if JS.indexOf(MENU_SCREENS, id) >= 0:
 		startMenuScene()

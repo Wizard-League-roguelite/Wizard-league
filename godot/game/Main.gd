@@ -272,12 +272,11 @@ func showElementScreen():
 	State.playerEmoji = ""
 	State.playerColor = ""
 	document.getElementById("start-battle-btn").style.display = "none"
-	document.getElementById("selected-label").textContent = ""
 	for def in JS.iter(picked):
 		var card = document.createElement("div")
 		card.className = "element-card"
 		card.id = "card-" + JS.s(def.get("el"))
-		card.innerHTML = "\n      <div class=\"crack crack-1\"></div><div class=\"crack crack-2\"></div><div class=\"crack crack-3\"></div>\n      <span class=\"emoji\">" + JS.s(def.get("emoji")) + "</span>\n      <span class=\"name\" style=\"color:" + JS.s(def.get("color")) + "\">" + JS.s(def.get("el")) + "</span>\n      <span class=\"mechanic\">" + JS.s(def.get("mechanic")) + "</span>\n    "
+		card.innerHTML = "\n      <span class=\"emoji\" style=\"background:radial-gradient(circle, " + JS.s(def.get("color")) + "66, " + JS.s(def.get("color")) + "11 72%);\">" + JS.s(def.get("emoji")) + "</span>\n      <span class=\"name\" style=\"color:" + JS.s(def.get("color")) + "\">" + JS.s(def.get("el")) + "</span>\n      <span class=\"mechanic\">" + JS.s(def.get("mechanic")) + "</span>\n    "
 		card.onclick = func(): return selectElement(def.get("el"), def.get("emoji"), def.get("color"))
 		grid.appendChild(card)
 	UI.showScreen("element-screen")
@@ -291,8 +290,9 @@ func selectElement(el = null, emoji = null, color = null):
 	var card = document.getElementById("card-" + JS.s(el))
 	if JS.t(card):
 		card.classList.add("selected")
-	document.getElementById("selected-label").textContent = "Selected: " + JS.s(emoji) + " " + JS.s(el)
-	document.getElementById("start-battle-btn").style.display = "block"
+	var go = document.getElementById("start-battle-btn")
+	go.textContent = "Choose " + JS.s(el)
+	go.style.display = "block"
 
 # Legacy shim — old calls to goToElementSelect still work
 func goToElementSelect():
@@ -313,7 +313,7 @@ func showPassiveScreen(element = null):
 			return
 		confirmStartPassive(window.get("pendingStartPassive"))
 	startBtn.onclick = _fn3
-	title.textContent = "Choose a " + JS.s(element) + " Passive"
+	title.textContent = "Choose your " + JS.s(element) + " passive"
 	sub.textContent = "Pick one to start your run. You can earn others later."
 	list.innerHTML = ""
 	if not JS.t(len(choices)):
@@ -331,10 +331,8 @@ func showPassiveScreen(element = null):
 		var _fn4 = func():
 			window.pendingStartPassive = ch.id
 			for b in JS.iter(list.querySelectorAll("button.choice-btn")):
-				b.style.borderColor = "#2b2b36"
-				b.style.transform = ""
-			btn.style.borderColor = "#ffffff66"
-			btn.style.transform = "translateY(-1px)"
+				b.classList.remove("picked")
+			btn.classList.add("picked")
 			startBtn.disabled = false
 		btn.addEventListener("click", _fn4)
 		list.appendChild(btn)

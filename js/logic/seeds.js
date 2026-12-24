@@ -61,6 +61,7 @@ function _seedLabel(type) {
 // ─── BLOOM ───────────────────────────────────────────────────────────────────
 function _bloomSeed(targetSide, seed, enemyIdx, opts) {
   if (!seed || seed.stacks <= 0) return;
+  clearStoppedHits();   // each Seed is its own effect
   const prevActive = combat.activeEnemyIdx;
   if (targetSide === 'enemy' && enemyIdx !== undefined) setActiveEnemy(enemyIdx);
 
@@ -302,6 +303,7 @@ function _plantLeaderSeed(type, stacks, power, timer){
 }
 
 function _bloomLeaderSeed(seed){
+  clearStoppedHits();
   const label = `🌸 ${_seedLabel(seed.type)} Seed (×${seed.stacks})`;
   const wasRooted = (status.player.rootStacks||0) > 0;
   if(seed.type === 'damage'){

@@ -584,6 +584,28 @@ function _libRenderMechanics(cont) {
   _guideEntry(cont, 'Block',
     'Flat damage reduction per hit — reusable, never depleted. Also applies to Burn and Frost damage. Currently granted by the Earth Hard Shell passive (10 flat reduction per hit).');
 
+  _guideSection(cont, 'Battle Choices', '⚖️');
+  _guideEntry(cont, '🕸️ Hex',
+    'Cast it on an enemy. If no <b>attack damage</b> reaches your HP that turn, the target loses its whole next turn. Hits that your Armor or a Barrier stops completely are fine, and so are Burn, Frost and zone effects. Cooldown ' + HEX_COOLDOWN + '.<br>'
+    + 'From the second zone on, enemies cast it on you. Get a hit past the caster\'s Armor that turn, or you lose your next turn.',
+    '#b48ad0');
+  _guideEntry(cont, '🔷 Barrier',
+    'Stops <b>one hit</b> completely, however big. It stays until something hits it, and you can hold one at a time. A hit it stops brings no Burn, Frost, Root or Stun either. Spells with several hits break it with the first one. Cooldown ' + BARRIER_COOLDOWN + '.<br>'
+    + 'From the second zone on, enemies raise them too. Break one with a small hit before you use a big one.',
+    '#70b0e0');
+  _guideEntry(cont, '🤺 Moves you win',
+    'Counter, Blood Cast and Steal are won at <b>New Move</b> stops on the map and in shops. You can equip ' + MOVE_SLOTS + ' at a time, and swap them on the map in the deck editor. From the second zone on, enemies use them too.',
+    '#7fd0a8');
+  _guideEntry(cont, '↩️ Counter',
+    'Pick the enemy you think will hit you, before it does. You take <b>half</b> of its next attack that gets past your Armor, and it takes the rest. It is wasted if no attack hurts you. The half you take still breaks your Hex. Cooldown ' + COUNTER_COOLDOWN + '.',
+    '#e0b060');
+  _guideEntry(cont, '🩸 Blood Cast',
+    'Pay ' + Math.round(BLOOD_CAST_COST * 100) + '% of your max HP to cast your next spell <b>twice</b>. If the spell uses something up, such as Foam or Stone, both casts count all of it. It takes no action, and paying does not break your Hex. It passes over the few spells that a second cast would not improve; their info panel says so. Cooldown ' + BLOOD_CAST_COOLDOWN + '.',
+    '#d06060');
+  _guideEntry(cont, '🫳 Steal',
+    'Takes the target\'s <b>Barrier</b>. If it has none, it takes Stone or Armor instead. It is wasted if there is nothing to take. Cooldown ' + STEAL_COOLDOWN + '.',
+    '#80c090');
+
   _guideSection(cont, 'Status Effects', '💥');
   _guideEntry(cont, '🔥 Burn',
     'Stacks accumulate on a target. Each turn, deals <b>stacks × damage-per-stack</b> to HP, bypassing armor.<br>'

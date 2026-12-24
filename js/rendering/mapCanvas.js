@@ -409,6 +409,7 @@ const _MAP_REWARD_CFG = {
   primary_spell: { iconType:'arcane', label:'Starting Spell', color:'#c080ff', sub:'#7050b0', anim:'mapSpellGlow 2.2s ease-in-out infinite' },
   spell:         { iconType:'tome',   label:'Spell Reward',   color:'#a080ff', sub:'#6040a0', anim:'mapSpellGlow 2.8s ease-in-out infinite' },
   incantation:   { iconType:'scroll', label:'Incantation',    color:'#e08030', sub:'#905020', anim:'mapScrollFloat 2.6s ease-in-out infinite' },
+  move:          { iconType:'crossed',label:'New Move',       color:'#7fd0a8', sub:'#407860', anim:'mapPowerPulse 2.2s ease-in-out infinite' },
   minor:         { iconType:'gem',    label:'Pick Up',        color:'#c8a060', sub:'#887040', anim:'mapPickupFloat 2.6s ease-in-out infinite' },
   major:         { iconType:'star',   label:'Power Up',       color:'#e8d060', sub:'#a08040', anim:'mapPowerPulse 2.2s ease-in-out infinite' },
 };
@@ -672,35 +673,27 @@ function _pickZoneGraphEnc(zoneEl){
 
 // Draw a full-height zone background + cobblestone paths onto the scrollable stage canvas.
 // nodePositions: {id -> {x,y}} so paths can be drawn in terrain space.
-function _drawZoneBgTall(canvas, W, H, nodePositions, edges){
-  const ctx = canvas.getContext('2d');
-  if(!ctx) return;
+// The land is painted once for each zone and size, then kept. The state of the roads changes with every stop.
+let _znLandOf = null, _znLandSize = '';
+function _drawZoneLand(canvas, W, H, nodePositions, edges){
+  const size = `${currentZoneElement}|${W}|${H}`;
+  if(_znLandOf === _zoneGraph && _znLandSize === size) return;
+  _znLandOf = _zoneGraph; _znLandSize = size;
+  canvas.width  = W;
+  canvas.height = H;
+  // Sky fraction matches node positioning so the leader's hall always stands on the horizon
+  drawMapLand(canvas.getContext('2d'), W, H, Math.round(H * ZN_SKY_FRAC), nodePositions, edges);
+}
 
-  // Sky fraction matches node positioning so gym always lands in terrain
-  const horizY = Math.round(H * ZN_SKY_FRAC);
-  const tick   = Date.now() % 100000;
-
-  // Reset shared canvas state so the tall canvas gets a clean draw
-  if(typeof _clouds !== 'undefined')        { _clouds.length = 0; }
-  if(typeof _lastCloudTick !== 'undefined') { _lastCloudTick = 0; }
-  if(typeof _starCache !== 'undefined')     { _starCache = null; }
-
-  // Sky, stars, moon, nebulae, clouds
-  if(typeof _drawNightSky === 'function')   _drawNightSky(ctx, W, H, horizY, tick);
-
-  // Mountains, ground, pools, trees and rocks around the paths
-  if(nodePositions && edges) drawMapLand(ctx, W, H, horizY, nodePositions, edges);
-
-  // Cobblestone paths between nodes — drawn on top of terrain
-  if(nodePositions && edges && typeof _drawCobblestonePath === 'function'){
-    for(const [fid, tid] of edges){
-      const f = nodePositions[fid], t = nodePositions[tid];
-      if(!f || !t) continue;
-      const c = znPathBend(fid, tid, f, t);
-      _drawCobblestonePath(ctx, f.x, f.y, c.x, c.y, t.x, t.y, 13);
-    }
-    drawPathStates(ctx, nodePositions);
+function _znLayer(stage, id, z){
+  let c = document.getElementById(id);
+  if(!c){
+    c = document.createElement('canvas');
+    c.id = id;
+    c.style.cssText = `position:absolute;top:0;left:0;pointer-events:none;z-index:${z};image-rendering:pixelated;image-rendering:crisp-edges;`;
+    stage.insertBefore(c, stage.querySelector('.zn-node'));
   }
+  return c;
 }
 
 function _znColToX(col, w){
@@ -731,14 +724,6 @@ function drawZoneMap(){
   svg.setAttribute('width',  stageW);
   svg.setAttribute('height', stageH);
 
-  // Background art canvas — lives inside the stage so it scrolls with the map
-  let bgC = document.getElementById('zone-bg-canvas');
-  if(!bgC){
-    bgC = document.createElement('canvas');
-    bgC.id = 'zone-bg-canvas';
-    bgC.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges;';
-    stage.insertBefore(bgC, stage.firstChild);
-  }
   // Pre-calculate node pixel positions (needed for both bg paths and node divs)
   const {nodes, edges} = _zoneGraph;
   const nodePositions = {};
@@ -746,12 +731,13 @@ function drawZoneMap(){
     nodePositions[n.id] = znNodePos(n, stageW, stageH);
   }
 
-  // Background + cobblestone paths (drawn together on one canvas)
-  bgC.width  = stageW;
-  bgC.height = stageH;
-  bgC.style.width  = stageW + 'px';
-  bgC.style.height = stageH + 'px';
-  _drawZoneBgTall(bgC, stageW, stageH, nodePositions, edges);
+  // The land, and over it the state of each road
+  const land = _znLayer(stage, 'zone-bg-canvas', 0), roads = _znLayer(stage, 'zone-road-canvas', 0);
+  [land, roads].forEach(c => { c.style.width = stageW + 'px'; c.style.height = stageH + 'px'; });
+  _drawZoneLand(land, stageW, stageH, nodePositions, edges);
+  roads.width  = stageW;
+  roads.height = stageH;
+  drawPathStates(roads.getContext('2d'), nodePositions);
 
   // SVG is no longer used for edges — clear it
   svg.innerHTML = '';
@@ -1072,8 +1058,85 @@ function _znTickWizard(){
   const ctx = wc.getContext('2d');
   ctx.clearRect(0, 0, W, H);
   drawPathLights(ctx, W, H);
+  const view = document.getElementById('zone-map-overlay');
+  if(view) drawZoneAir(ctx, currentZoneElement, W, view.clientHeight, view.scrollTop, mapCell(W), performance.now()/1000, W < 700 ? 18 : 34);
   if(typeof _drawMapPlayer === 'function' && (_znWizardX || _znWizardY)){
     _drawMapPlayer(ctx, _znWizardX, _znWizardY, Date.now());
   }
   _znWizardRaf = requestAnimationFrame(_znTickWizard);
+}
+
+// ── Cobblestone roads ─────────────────────────────────────────────────────────
+// Seeded PRNG — stable rock shapes that don't shimmer each frame
+function _cobblePrng(seed) {
+  let s = seed | 0;
+  return function() {
+    s = (Math.imul(s, 1664525) + 1013904223) | 0;
+    return (s >>> 0) / 0xffffffff;
+  };
+}
+
+// Draws an irregular polygon cobblestone centred at (cx,cy) with avg radius r
+function _drawCobbleStone(ctx, cx, cy, r, seed) {
+  const rng = _cobblePrng(seed);
+  const nV  = 6 + (rng() > 0.5 ? 1 : 0); // 6 or 7 sides
+  const base = rng() * Math.PI;            // random starting angle
+  const v    = 24 + Math.round(rng() * 14);
+  ctx.fillStyle   = `rgb(${v},${v-1},${v-2})`;
+  ctx.strokeStyle = '#09080a';
+  ctx.lineWidth   = 0.9;
+  ctx.beginPath();
+  for (let i = 0; i < nV; i++) {
+    const a  = base + (i / nV) * Math.PI * 2;
+    const ir = r * (0.62 + rng() * 0.52); // irregular radius per vertex
+    const vx = cx + Math.cos(a) * ir;
+    const vy = cy + Math.sin(a) * ir * 0.72; // slight y-squish (perspective)
+    i === 0 ? ctx.moveTo(vx, vy) : ctx.lineTo(vx, vy);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Subtle lighter highlight near top-left of each stone
+  ctx.fillStyle = `rgba(255,255,255,${0.04 + rng()*0.04})`;
+  ctx.beginPath();
+  ctx.ellipse(cx - r*0.18, cy - r*0.22, r*0.30, r*0.20, -0.5, 0, Math.PI*2);
+  ctx.fill();
+}
+
+// Draws cobblestone path along a quadratic bezier
+function _drawCobblestonePath(ctx, x0, y0, cpx, cpy, x1, y1, pathW) {
+  // Mortar base
+  ctx.strokeStyle = '#0c0b09'; ctx.lineWidth = pathW + 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo(cpx,cpy,x1,y1); ctx.stroke();
+  ctx.strokeStyle = '#161412'; ctx.lineWidth = pathW;
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo(cpx,cpy,x1,y1); ctx.stroke();
+
+  const roughLen = Math.hypot(x1-x0, y1-y0) * 1.22;
+  const stoneR   = Math.max(2.5, pathW * 0.34);
+  const spacing  = stoneR * 1.55;
+  const nStones  = Math.max(6, Math.ceil(roughLen / spacing));
+  // Seed from endpoints so same path = same pattern
+  let baseSeed = Math.round(x0*11 + y0*17 + x1*7 + y1*5);
+
+  for (let s = 0; s < nStones; s++) {
+    const rng = _cobblePrng(baseSeed + s * 97);
+    // Slightly jittered t position
+    const t2 = Math.max(0.01, Math.min(0.99, (s + 0.5 + (rng() - 0.5) * 0.5) / nStones));
+    const mt = 1 - t2;
+    const px = mt*mt*x0 + 2*mt*t2*cpx + t2*t2*x1;
+    const py = mt*mt*y0 + 2*mt*t2*cpy + t2*t2*y1;
+    // Normal direction for lateral scatter
+    const dtx = 2*(1-t2)*(cpx-x0) + 2*t2*(x1-cpx);
+    const dty = 2*(1-t2)*(cpy-y0) + 2*t2*(y1-cpy);
+    const tLen = Math.sqrt(dtx*dtx+dty*dty) || 1;
+    const nx = -(dty/tLen), ny = dtx/tLen;
+    // Three lanes across full path width
+    const lanes = [-0.40, 0, 0.40];
+    lanes.forEach((lane, li) => {
+      const lRng = _cobblePrng(baseSeed + s * 97 + li * 1009);
+      const across = lane * pathW + (lRng() - 0.5) * pathW * 0.18;
+      const sr = stoneR * (0.78 + lRng() * 0.44);
+      _drawCobbleStone(ctx, px + nx*across, py + ny*across, sr, baseSeed + s * 131 + li * 53 + 77);
+    });
+  }
 }

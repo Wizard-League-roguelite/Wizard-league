@@ -151,6 +151,7 @@ const _PBL_REWARD_CFG = {
   primary_spell: { emoji:'✦',  label:'Starting Spell', color:'#c080ff' },
   spell:         { emoji:'📜', label:'Spell Reward',   color:'#a080ff' },
   incantation:   { emoji:'📜', label:'Incantation',    color:'#e08030' },
+  move:          { emoji:'🤺', label:'New Move',       color:'#7fd0a8' },
   minor:         { emoji:'💰', label:'Pick Up',        color:'#c8a060' },
   major:         { emoji:'⚡', label:'Power Up',       color:'#e8d060' },
 };
@@ -329,6 +330,8 @@ function showBattleRewardScreen(isGym, isSpellBattle, isRival) {
   if (rewardType === 'gym') { _doGymRewardFlow(); return; }
   if (rewardType === 'rival') { showPassiveChoiceScreen('rival'); return; }
 
+  if (rewardType === 'move') { showMoveRewardScreen(); return; }
+
   if (rewardType === 'incantation') {
     if (title) title.textContent = '✦ Incantation ✦';
     if (sub) sub.textContent = 'Choose a spell to upgrade.';
@@ -404,6 +407,11 @@ function initZoneRewardSequence() {
     const typeB = _pickReward(typeA);
     _zoneRewardSequence.push([typeA, typeB]);
   }
+
+  // Up to two New Move stops per zone: one on the second row, so it can be won early, and one later
+  const movesLeft = unownedMoves().length;
+  if (movesLeft > 0) _zoneRewardSequence[2][Math.random() < 0.5 ? 0 : 1] = 'move';
+  if (movesLeft > 1) _zoneRewardSequence[7 + Math.floor(Math.random() * 4)][1] = 'move';
 }
 
 // encIdx: 0 = left encounter, 1 = right encounter
@@ -460,6 +468,8 @@ function buildMajorUpgradePool() {
       apply(){ const b=activeBook(); if(b){ b.spellSlots++; log('📖 Spell slot added!','win'); } } },
     { w: _showPassiveSlot ? 80 : 0, label:'Extra Passive Slot', emoji:'📿', tag:'Power Up', desc:'+1 passive slot in your global roster.',
       apply(){ player.passiveSlots = (player.passiveSlots||6) + 1; log('📿 Passive roster expanded!','win'); } },
+    { w: (player.moves||[]).length > moveSlots() && moveSlots() < MOVE_SLOTS_MAX ? 80 : 0, label:'Extra Move Slot', emoji:'🤺', tag:'Power Up', desc:'Equip one more battle move at a time.',
+      apply(){ addMoveSlot(); log('🤺 Move slot added!','win'); } },
     { w:Math.max(22, 66 - (player.bonusActions||0)*20), label:'Extra Action', emoji:'⚡', tag:'Power Up', desc:'Permanently gain +1 action per turn in combat.',
       apply(){ player.bonusActions=(player.bonusActions||0)+1; log('⚡ Extra action per turn!','win'); } },
     { w:lifeWeight, label:'Extra Life',emoji:'❤️', tag:'Power Up', desc:'Survive one killing blow — revive at 75% HP.',

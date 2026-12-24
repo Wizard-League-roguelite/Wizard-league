@@ -25,9 +25,15 @@ function _applySurge(targetSide, value, label) {
   } else {
     tStatus = status.player;
   }
+  if (tStatus.hitStopped) return;
   label = label || '⚡ Surge';
 
   if (tStatus.surgeActive) {
+    if (combat._secondCast) {   // Blood Cast loads both
+      tStatus.surgeValue = (tStatus.surgeValue || 0) + value;
+      log(`${label}: +${value} dmg → ${tStatus.surgeValue} stored`, 'status');
+      return;
+    }
     // Amplified: adding Surge to already-Surged target adds 25% of new value
     if (hasPassive('lightning_amplified')) {
       const bonus = Math.round(value * 0.25);
@@ -258,6 +264,7 @@ function leaderSurgeThreshold(){ return Math.round(maxHPFor('player') * LEADER_S
 
 function _loadLeaderSurge(value){
   const s = status.player;
+  if(s.hitStopped) return;
   if(s.leaderSurge > 0){ log(`⚡ Your Surge holds at ${s.leaderSurge}.`, 'status'); return; }
   s.leaderSurge = value;
   s.leaderSurgeMeter = 0;

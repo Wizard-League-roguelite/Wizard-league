@@ -107,6 +107,9 @@ function renderEnemyCards(){
     if(!row) return;
     const s = e.status;
     if(s.burnStacks>0)       { const v=Math.round(s.burnStacks); row.appendChild(tag(`🔥${v}`,'tag-burn',`Burn ×${v} — deals ${v} dmg/turn`)); }
+    if(s.barrier)            row.appendChild(tag('🔷','tag-block','Barrier — the next hit does nothing'));
+    if(e._counterOn)         row.appendChild(tag('↩️','tag-phase','Counter — half of your next attack on it comes back to you'));
+    if(e._hexed || e._hexedNow) row.appendChild(tag('🕸️','tag-phase','Hexed — loses this turn'));
     if(s.stunned>0)          row.appendChild(tag(`❄${s.stunned}t`,'tag-stun',`Stunned — skips ${s.stunned} turn(s)`));
     const silencedTurns = (e._silenced||0) + (e._silencedNow ? 1 : 0); // counts the turn in progress
     if(silencedTurns>0)      row.appendChild(tag(`🤫${silencedTurns}t`,'tag-stun',`Silenced — no abilities for ${silencedTurns} turn(s)`));
@@ -187,6 +190,8 @@ function renderStatusTags(){
     if(s.overgrowthStacks>0) { const v=Math.round(s.overgrowthStacks); pr.appendChild(tag(`🌿G${v}`,'tag-root',`Overgrowth ×${v} — enhanced root, +${v*ROOT_POWER_PER_STACK} bonus damage`)); }
     if(s.foamStacks>0)       { const v=Math.floor(s.foamStacks); pr.appendChild(tag(`🫧${v}`,'tag-block',`Foam ×${v} — -${Math.floor(v*1.5)} Defense (less Armor gained; at negative Defense, enemy hits deal bonus damage)`)); }
     if(s.shockStacks>0)      { const v=Math.round(s.shockStacks); pr.appendChild(tag(`⚡${v}`,'tag-stun',`Shock ×${v} — reduces your outgoing damage by ${Math.round(shockReductionFor('player', s.shockStacks)*100)}%`)); }
+    if(s.barrier)            pr.appendChild(tag('🔷','tag-block','Barrier — the next hit on you does nothing'));
+    if(combat.counterOn >= 0) pr.appendChild(tag('↩️','tag-phase','Counter — you take half of the next attack from the enemy you picked, and it takes the rest'));
     if(s.block>0)            { const v=Math.round(s.block); pr.appendChild(tag(`🛡${v}`,'tag-block',`Armor ${v} — absorbs ${v} incoming damage`)); }
     if(s.phaseTurns>0)       pr.appendChild(tag('🔮','tag-phase',`Phase — immune to damage for ${s.phaseTurns} turn(s)`));
     if(s.frostStacks>0)      { const v=Math.round(s.frostStacks); pr.appendChild(tag(`❄️${v}`,'tag-stun',`Frost ×${v} — -${v} ATK/EFX/Armor; at 10 stacks: Frozen (stunned)`)); }
@@ -349,6 +354,7 @@ function doBasicAttack(ctx){
   if(playerElement==='Nature')    { applyRoot('player','enemy', Math.round(_ib(1, 0.5, 0.90))); }
   if(playerElement==='Lightning') {
     const extraShock = Math.round(_ib(1, 0.5, 0.90) * (1 + effectPowerFor('player')/50));
+    if(status.enemy.hitStopped) return;
     status.enemy.shockStacks = (status.enemy.shockStacks||0) + extraShock;
     log(`⚡ Spark Strike: +${extraShock} extra Shock (×${status.enemy.shockStacks})`, 'status');
   }
@@ -1088,7 +1094,7 @@ function showSpellInfo(spell) {
   const elemColor = _ELEM_CARD_COLORS[primaryElement(spell.element)] || _ELEM_CARD_COLORS.Neutral;
   const rarityHTML = rarityInfo
     ? `<span style="color:${rarityInfo.color || '#8a6a30'};">${rarityInfo.label}</span>` : '';
-  const cdHTML = spell.baseCooldown > 0
+  const cdHTML = spell.isEnemyMove ? '' : spell.baseCooldown > 0
     ? `<span>Cooldown ${spell.baseCooldown}</span>` : '<span>No cooldown</span>';
 
   const rows = spellEffectLines(spell).map(line => {
@@ -1118,7 +1124,7 @@ function showSpellInfo(spell) {
       `<div class="si-scroll">` +
         (spell.desc ? `<div class="si-desc">${spell.desc}</div>` : '') +
         rows +
-        (rows ? `<div class="si-foot">These are base numbers. Your stats and passives can change them.</div>` : '') +
+        (rows && !spell.isEnemyMove ? `<div class="si-foot">These are base numbers. Your stats and passives can change them.</div>` : '') +
       `</div>` +
     `</div>`;
   overlay.onclick = e => { e.stopPropagation(); if (e.target === overlay) closeSpellInfo(); };
@@ -1294,6 +1300,41 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
         armorOutOfPP ? 'No PP' : `+${armAmt} Block`
       );
       handEl.appendChild(card);
+      // Barrier and Hex go with Armor in every deck. They aren't stored in the deck, so they take no slot.
+      const barrierQueued = (combat.actionQueue||[]).some(a => a.label === '🔷 Barrier');
+      if((combat.barrierCD||0) > 0 || barrierQueued || status.player.barrier) deckCount++;
+      else {
+        const _barrierCard = {id:'_barrier', emoji:'🔷', name:'Barrier', element:'Neutral', baseCooldown: BARRIER_COOLDOWN,
+          desc: 'Stops the next hit completely, however big it is',
+          effectLines: [['barrier', 'The next hit on you does nothing, so it cannot break your Hex either.']]};
+        handEl.appendChild(_makeSpellCard(
+          _barrierCard,
+          () => {
+            if(!isMyTurn || queueFull) return;
+            queueAction('🔷 Barrier', () => castBarrier(), {spellObj: _barrierCard});
+          },
+          false,
+          false,
+          'Stops one hit'
+        ));
+      }
+      const hexQueued = (combat.actionQueue||[]).some(a => a.label === '🕸️ Hex');
+      deckCount += addMoveCards(handEl, isMyTurn, queueFull);
+      if((combat.hexCD||0) > 0 || hexQueued) { deckCount++; return; }
+      const _hexCard = {id:'_hex', emoji:'🕸️', name:'Hex', element:'Neutral', baseCooldown: HEX_COOLDOWN,
+        desc: 'Take no attack damage this turn, and the target loses its next turn',
+        effectLines: [['hex', 'If no attack damages you this turn, the target does nothing next turn. If one does, the Hex is lost.']]};
+      handEl.appendChild(_makeSpellCard(
+        _hexCard,
+        () => {
+          if(!isMyTurn || queueFull) return;
+          const snapTgt = combat.targetIdx;
+          queueAction('🕸️ Hex', () => castHex(snapTgt), {spellObj: _hexCard});
+        },
+        false,
+        false,
+        'Stops the target next turn'
+      ));
       return;
     }
     // ── Regular spell ─────────────────────────────────────────────────────
@@ -1371,13 +1412,25 @@ function _renderCardHand(isMyTurn, queueFull, cdPreviewReduce) {
           if((spellRef.currentPP||0) > 0) spellRef.currentPP--;
           setActiveEnemy(snapTgt);
           const ctx = makeSpellCtx('player','enemy', spellIdx);
+          const usedUp = noteBloodKeeps(spellRef.id);
           spellRef.execute(ctx);
           if(!combat.over && spellRef.element==='Water' && status.player.deepCurrentActive){
             status.player.deepCurrentActive = false;
             log('💠 Deep Current: '+spellRef.name+' fires again!','player');
             setActiveEnemy(snapTgt);
+            clearStoppedHits();
             const ctx2 = makeSpellCtx('player','enemy', spellIdx);
             spellRef.execute(ctx2);
+          }
+          if(!combat.over && payBloodCast()){
+            setActiveEnemy(combat.enemies[snapTgt].alive ? snapTgt : combat.targetIdx);
+            clearStoppedHits();
+            restoreBloodKeeps(usedUp);
+            const longestCD = spellRef.currentCD || 0;   // Drown picks its cooldown by what it did
+            combat._secondCast = true;
+            spellRef.execute(makeSpellCtx('player','enemy', spellIdx));
+            combat._secondCast = false;
+            spellRef.currentCD = Math.max(longestCD, spellRef.currentCD || 0);
           }
           updateHPBars(); renderStatusTags(); updateStatsUI();
         }, opts);

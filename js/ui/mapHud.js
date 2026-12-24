@@ -57,10 +57,10 @@ function drawPathStates(ctx, pos) {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.quadraticCurveTo(c.x, c.y, t.x, t.y);
-    if (walked)     { ctx.strokeStyle = 'rgba(255,196,90,0.55)'; ctx.lineWidth = 6; }
-    else if (now)   { ctx.strokeStyle = 'rgba(255,236,180,0.40)'; ctx.lineWidth = 12; }
-    else if (live)  { ctx.strokeStyle = 'rgba(236,216,184,0.30)'; ctx.lineWidth = 11; }
-    else            { ctx.strokeStyle = 'rgba(4,3,10,0.62)'; ctx.lineWidth = 15; }
+    if (walked)     { ctx.strokeStyle = 'rgba(255,206,100,0.62)'; ctx.lineWidth = 5; }
+    else if (now)   { ctx.strokeStyle = 'rgba(255,236,180,0.42)'; ctx.lineWidth = 12; }
+    else if (live)  return ctx.restore();
+    else            { ctx.strokeStyle = 'rgba(8,4,16,0.46)'; ctx.lineWidth = 17; }
     ctx.stroke();
     ctx.restore();
   });
@@ -169,138 +169,4 @@ function goToPickedNode() {
   if (id < 0 || _znTravelling) return;
   closeMapCard();
   _startNodeEncounter(id);
-}
-
-// ── The land under the paths ──────────────────────────────────────────────────
-// far, near: the ground from the horizon to the start. spot: patches on it. pool: what lies in the hollows.
-const MAP_LAND = {
-  Fire:      { far: '#3a1410', near: '#190908', spot: ['#48190f', '#140606'], rim: '#5c1a08', pool: '#d8480c', shine: '#ffb040', rock: ['#5a3a34', '#2c1a18'], tree: 'dead' },
-  Water:     { far: '#1c5a70', near: '#0c2c44', spot: ['#23687e', '#0b2840'], rim: '#c8b078', pool: '#2a8ab0', shine: '#a0e4f4', rock: ['#5a7484', '#283c4a'], tree: 'palm' },
-  Ice:       { far: '#a4c4dc', near: '#5a80a4', spot: ['#bcd8ea', '#6c92b4'], rim: '#e4f2fa', pool: '#4a90c0', shine: '#c8f0ff', rock: ['#c0d4e4', '#5c7c98'], tree: 'snow' },
-  Lightning: { far: '#38305c', near: '#17132c', spot: ['#443a6e', '#130f26'], rim: '#4c4478', pool: '#7a6ad0', shine: '#ffe870', rock: ['#6a6088', '#2c2744'], tree: 'singed' },
-  Earth:     { far: '#7a5228', near: '#3a2410', spot: ['#8a6032', '#301c0c'], rim: '#9a7040', pool: '#5a3816', shine: '#c89858', rock: ['#a08058', '#54391e'], tree: 'scrub' },
-  Nature:    { far: '#3c7a30', near: '#17401c', spot: ['#4a8c38', '#143818'], rim: '#6a7c3c', pool: '#2c7c98', shine: '#a4e0ec', rock: ['#7c887c', '#38443c'], tree: 'pine' },
-  Plasma:    { far: '#4a1c60', near: '#1c0a30', spot: ['#5a2474', '#180828'], rim: '#7a2c88', pool: '#d040c0', shine: '#ffb0ff', rock: ['#7c5890', '#34204a'], tree: 'spire' },
-  Air:       { far: '#6484a8', near: '#263c60', spot: ['#7898ba', '#223656'], rim: '#a8c4dc', pool: '#c4dcf0', shine: '#ffffff', rock: ['#a4b8cc', '#506884'], tree: 'cloud' },
-};
-
-function _mapDeadTree(ctx, x, y, s) {
-  const u = Math.max(2, Math.round(s * 2.4));
-  ctx.fillStyle = '#0e0605';
-  [[-1, -13, 2, 13], [1, -9, 4, 1], [4, -13, 1, 5], [-5, -7, 4, 1], [-5, -11, 1, 5], [-2, -16, 1, 4], [1, -15, 1, 3]].forEach(r => ctx.fillRect(x + r[0] * u, y + r[1] * u, r[2] * u, r[3] * u));
-  ctx.fillStyle = '#e0561a';
-  ctx.fillRect(x - u, y - 3 * u, u, 2 * u);
-}
-
-function _mapTree(ctx, kind, x, y, s) {
-  switch (kind) {
-    case 'dead':   _mapDeadTree(ctx, x, y, s);                  break;
-    case 'palm':   _palmTree(ctx, x, y, s);                     break;
-    case 'snow':   _snowPine(ctx, x, y, s);                     break;
-    case 'singed': _lightningTree(ctx, x, y, s);                break;
-    case 'scrub':  _scrubTree(ctx, x, y, s);                    break;
-    case 'spire':  _crystalSpire(ctx, x, y, s, 0, x);           break;
-    case 'cloud':  _cloudPlatform(ctx, x, y, Math.round(46 * s), Math.round(16 * s), true); break;
-    default:       _drawPine(ctx, x, y, s);                     break;
-  }
-}
-
-// A rough round patch, built from square pixels
-function _mapBlob(ctx, x, y, rx, ry, color, seed) {
-  const u = 4;
-  ctx.fillStyle = color;
-  for (let dy = -ry; dy < ry; dy += u) {
-    const k = dy / ry;
-    const w = Math.sqrt(Math.max(0, 1 - k * k)) * rx;
-    const left = Math.round((x - w - Math.sin(dy * 0.31 + seed) * rx * 0.13) / u) * u;
-    const right = Math.round((x + w + Math.sin(dy * 0.23 + seed * 2) * rx * 0.13) / u) * u;
-    ctx.fillRect(left, Math.round((y + dy) / u) * u, Math.max(u, right - left), u);
-  }
-}
-
-function _mapRock(ctx, x, y, s, land) {
-  _mapBlob(ctx, x, y + 4, 15 * s, 7 * s, 'rgba(0,0,0,0.35)', x);
-  _mapBlob(ctx, x, y - 3 * s, 12 * s, 9 * s, land.rock[1], x);
-  _mapBlob(ctx, x - 2 * s, y - 6 * s, 8 * s, 5 * s, land.rock[0], x + 1);
-}
-
-function _mapPool(ctx, x, y, s, land) {
-  _mapBlob(ctx, x, y, 58 * s, 25 * s, land.rim, x);
-  _mapBlob(ctx, x, y + 3, 49 * s, 19 * s, land.pool, x);
-  ctx.fillStyle = land.shine;
-  for (let i = 0; i < 5; i++) ctx.fillRect(Math.round(x - 30 * s + i * 13 * s), Math.round(y - 6 * s + (i * 7 % 4) * 5 * s), Math.round(10 * s), 3);
-}
-
-function drawMapLand(ctx, W, H, horizY, pos, edges) {
-  const land = MAP_LAND[currentZoneElement] || MAP_LAND.Earth;
-  const rnd = i => { const v = Math.sin(i * 127.1 + currentGymIdx * 31.7 + 9.2) * 43758.5; return v - Math.floor(v); };
-
-  // Mountains behind it, the far range paler than the near one
-  for (let range = 0; range < 3; range++) {
-    ctx.fillStyle = land.far;
-    const high = horizY * (0.52 - range * 0.13), wide = 210 - range * 45;
-    ctx.globalAlpha = 0.3 + range * 0.22;
-    for (let x = 0; x < W; x += 4) {
-      const at = (x + range * 97) / wide, i = Math.floor(at), k = at - i;
-      const from = 0.25 + rnd(i + range * 50) * 0.75, to = 0.25 + rnd(i + 1 + range * 50) * 0.75;
-      const dip = Math.abs(k - 0.5) * 2;   // 1 at a peak, 0 in the valley between two
-      const top = high * (k < 0.5 ? from : to) * (0.35 + 0.65 * dip) + Math.sin(x * 0.13 + range) * 4;
-      const y = Math.round((horizY - top) / 4) * 4;
-      ctx.fillRect(x, y, 4, horizY + 14 - y);
-    }
-  }
-  ctx.globalAlpha = 1;
-
-  // The ground, with a rolling edge against the sky
-  const g = ctx.createLinearGradient(0, horizY, 0, H);
-  g.addColorStop(0, land.far); g.addColorStop(0.55, land.near); g.addColorStop(1, land.near);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, horizY + 14, W, H - horizY - 14);
-  ctx.fillStyle = land.far;
-  for (let x = 0; x < W; x += 4) {
-    const top = Math.round((horizY + Math.sin(x * 0.011) * 8 + Math.sin(x * 0.031 + 2) * 4) / 4) * 4;
-    ctx.fillRect(x, top, 4, horizY + 14 - top);
-  }
-
-  // Everything stays off the paths and the stops
-  const taken = [];
-  edges.forEach(e => {
-    const f = pos[e[0]], t = pos[e[1]], c = znPathBend(e[0], e[1], f, t);
-    for (let k = 0; k <= 1.001; k += 0.1) taken.push(znPathPoint(f, c, t, k));
-  });
-  const room = (x, y, r) => taken.every(p => Math.abs(p.x - x) > r + 14 || Math.abs(p.y - y) > r * 0.6 + 26);
-
-  const patches = Math.round(W * H / 42000);
-  ctx.globalAlpha = 0.34;
-  for (let i = 0; i < patches; i++) {
-    const r = 40 + rnd(i + 900) * 90;
-    _mapBlob(ctx, rnd(i + 300) * W, horizY + 50 + rnd(i + 600) * (H - horizY - 50), r, r * 0.36, land.spot[i % 2], i);
-  }
-  ctx.globalAlpha = 1;
-
-  const things = [];
-  const place = (count, seed, r, kind) => {
-    for (let i = 0; i < count; i++) {
-      const x = Math.round(rnd(seed + i * 3) * W), y = Math.round(horizY + 60 + rnd(seed + i * 3 + 1) * (H - horizY - 80));
-      if (!room(x, y, r)) continue;
-      if (things.some(o => Math.abs(o.x - x) < r + o.r && Math.abs(o.y - y) < (r + o.r) * 0.6)) continue;
-      things.push({ x: x, y: y, r: r, kind: kind, s: 0.8 + rnd(seed + i * 3 + 2) * 0.5 });
-    }
-  };
-  const many = W * H / 1000000;
-  place(Math.round(12 * many), 2000, 60, 'pool');
-  place(Math.round((land.tree === 'cloud' ? 50 : 110) * many), 3000, 20, 'tree');
-  place(Math.round(60 * many), 5000, 14, 'rock');
-  things.sort((a, b) => a.y - b.y);
-  things.forEach(o => {
-    if (o.kind === 'pool') _mapPool(ctx, o.x, o.y, o.s, land);
-    else if (o.kind === 'rock') _mapRock(ctx, o.x, o.y, o.s, land);
-    else _mapTree(ctx, land.tree, o.x, o.y, o.s);
-  });
-
-  // Darker towards the sides, so the paths stand out
-  const v = ctx.createLinearGradient(0, 0, W, 0);
-  v.addColorStop(0, 'rgba(6,3,10,0.5)'); v.addColorStop(0.2, 'rgba(6,3,10,0)'); v.addColorStop(0.8, 'rgba(6,3,10,0)'); v.addColorStop(1, 'rgba(6,3,10,0.5)');
-  ctx.fillStyle = v;
-  ctx.fillRect(0, 0, W, H);
 }

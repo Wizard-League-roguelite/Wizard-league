@@ -261,6 +261,7 @@
       const news = b.dataset.tab === 'more' ? MORE.some(m => hasNews(m[0])) : hasNews(b.dataset.tab);
       b.classList.toggle('news', news);
     });
+    bar.querySelector('[data-tab="play"] span').textContent = runIsSaved() ? 'Resume' : 'Play';
   }
   function hasNews(id) {
     return id !== 'play' && typeof _lobbyBuildingHasNotif === 'function' && !!_lobbyBuildingHasNotif(id);

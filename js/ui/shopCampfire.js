@@ -125,6 +125,9 @@ function _generateShopStock() {
     { id:'s_incant', label:'Incantation',  emoji:'✦',  tag:'Reward', desc:'Choose a spell to upgrade.',                   cost:c(150), _modal:true, buy(){ _closeShopForReward(); showIncantationChoiceScreen('Shop'); } },
   ];
 
+  if (unownedMoves().length > 0) rewardPool.push(
+    { id:'s_move', label:'New Move', emoji:'🤺', tag:'Reward', desc:'Choose a battle move: Counter, Blood Cast or Steal.', cost:c(150), _modal:true, buy(){ _closeShopForReward(); showMoveRewardScreen(); } });
+
   const powerPool = [
     { id:'s_action', label:'Extra Action',   emoji:'⚡', tag:'Power', desc:'Permanently gain +1 action per turn.',                    cost:c(250), buy(){ player.bonusActions=(player.bonusActions||0)+1; log('⚡ Extra action per turn!','item'); } },
     { id:'s_life',   label:'Extra Life',     emoji:'❤️', tag:'Power', desc:'Survive one killing blow — revive at 75% HP.',            cost:c(200), buy(){ player.revives=(player.revives||0)+1; log('❤ Extra life gained!','item'); } },

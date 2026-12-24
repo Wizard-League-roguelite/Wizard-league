@@ -159,8 +159,9 @@ func _beRenderBrowse():
 				_beMoveItem = {"kind": "spell", "id": sp.id, "spellObj": sp, "srcBookIdx": _beTab}
 				_beRender()
 			cont.appendChild(_beItemRow(JS.s(sp.get("emoji")) + " " + JS.s(sp.get("name")), JS.or_(sp.get("desc"), ""), _fn6, UI.makeSpellInfoBtn(sp)))
-	# Passives — global (not per-book)
+	# Passives and moves — global (not per-book)
 	if JS.eq(_beTab, 0):
+		BattleMoves.renderMovesEditor(cont)
 		var globalPassives = JS.or_(State.player.get("passives"), [])
 		var passiveCap = JS.or_(State.player.get("passiveSlots"), 6)
 		cont.appendChild(_beSectionHdr("✦ Passives (Global) — " + JS.s(len(globalPassives)) + " / " + JS.s(passiveCap)))

@@ -169,6 +169,7 @@ func buildMapNodes(encounters = null, specials = null, canvasW = null, canvasH =
 			"primary_spell": {"label": "Starting Spell", "color": "#c080ff", "icon": "✦"},
 			"spell": {"label": "Spell Reward", "color": "#a080ff", "icon": "📜"},
 			"incantation": {"label": "Incantation", "color": "#e08030", "icon": "📜"},
+			"move": {"label": "New Move", "color": "#7fd0a8", "icon": "🤺"},
 			"minor": {"label": "Pick Up", "color": "#c8a060", "icon": "💰"},
 			"major": {"label": "Power Up", "color": "#e8d060", "icon": "⚡"},
 		}, slotReward), func(): return {"label": "Battle", "color": "#888888", "icon": "⚔"})
@@ -301,7 +302,7 @@ func _mapHover(e = null):
 	var r = _mapCanvas.getBoundingClientRect()
 	var scaleX = _mapCanvas.width / float(r.width)
 	var scaleY = _mapCanvas.height / float(r.height)
-	_mapHovered = _hitNode((e.clientX - JS.un(r.get("left"))) * scaleX, (e.clientY - JS.un(r.get("top"))) * scaleY)
+	_mapHovered = _hitNode((e.clientX - r.get("left")) * scaleX, (e.clientY - r.get("top")) * scaleY)
 	_mapCanvas.style.cursor = ("pointer" if _mapHovered >= 0 else "default")
 
 func _mapClick(e = null):
@@ -311,7 +312,7 @@ func _mapClick(e = null):
 	var r = _mapCanvas.getBoundingClientRect()
 	var scaleX = _mapCanvas.width / float(r.width)
 	var scaleY = _mapCanvas.height / float(r.height)
-	var idx = _hitNode((e.clientX - JS.un(r.get("left"))) * scaleX, (e.clientY - JS.un(r.get("top"))) * scaleY)
+	var idx = _hitNode((e.clientX - r.get("left")) * scaleX, (e.clientY - r.get("top")) * scaleY)
 	if idx < 0:
 		return
 	_startTravel(JS.idx(_mapNodes, idx))

@@ -20,6 +20,13 @@ func _boot():
 func _tickPlayerCDs():
 	if State.combat.get("basicCD") > 0:
 		State.combat.basicCD -= 1
+	if JS.un(State.combat.get("hexCD")) > 0:
+		State.combat.hexCD -= 1
+	if JS.un(State.combat.get("barrierCD")) > 0:
+		State.combat.barrierCD -= 1
+	for id in JS.iter(BattleMoves.BATTLE_MOVE_IDS):
+		if JS.un(JS.idx(State.combat.get("moveCD"), id)) > 0:
+			State.combat.get("moveCD")[id] -= 1
 	# Tick all books' spells so CDs advance regardless of which book is active
 	for book in JS.iter(JS.or_(State.player.get("spellbooks"), [])):
 		for s in JS.iter(book.get("spells")):
@@ -81,6 +88,7 @@ func startRound():
 		for e in JS.iter(Helpers.aliveEnemies()):
 			State.setActiveEnemy(JS.indexOf(State.combat.get("enemies"), e))
 			Hit.applyDirectDamage("player", "enemy", csDmg, "🎯⚡ Charge Shot")
+		BattleChoices.clearStoppedHits()
 		UI.log_("🎯⚡ Charge Shot FIRES! " + JS.s(csDmg) + " dmg to all", "player")
 		if JS.t(State.combat.get("over")):
 			return
@@ -260,7 +268,7 @@ func startRound():
 	if State.status.get("player").get("stunned") > 0:
 		var delay = [null]
 		State.status.get("player").stunned -= 1
-		UI.log_(JS.s(State.playerEmoji) + " You are stunned — skip your turn!", "status")
+		UI.log_(JS.s(State.playerEmoji) + " You cannot act this turn!", "status")
 		UI.renderStatusTags()
 		UI.setPlayerTurnUI(false)
 		_tickPlayerCDs()
@@ -369,8 +377,12 @@ func startRound():
 	State.combat._echoReady = true
 	# reset echo for this turn
 	# Pre-build enemy queues now so intents are visible during player planning
+	BattleChoices.resetTurnChoices()
 	var _fn4 = func(e = null, i = null):
 		if not JS.t(e.get("alive")):
+			return []
+		if JS.t(BattleChoices.takeHexedTurn(e)):
+			e.intentQueue = []
 			return []
 		var actions = Helpers.actionsPerTurnFor("enemy") + (JS.or_(e.get("bonusActions"), 0))
 		var penalty = JS.or_(e.get("status").get("nextTurnActionPenalty"), 0)
@@ -440,6 +452,7 @@ func queueAction(label = null, fn = null, opts = null):
 		"hintFn": JS.or_((opts.get("hintFn") if JS.t(opts) else opts), null),
 		"priority": ((JS.or_((opts.get("priority") if JS.t(opts) else opts), 0)) + (JS.or_(State.combat.get("_aoPriorityShift"), 0))) + _airQueuePriorityBonus(),
 		"laterShift": laterShift,
+		"isBloodCast": (not (not (JS.t(opts) and JS.t(opts.get("isBloodCast"))))),
 		"queueSeq": State.combat.get("_queueSeq"),
 	})
 	# Wind Surge: the shift starts with the next action queued, not this one
@@ -520,23 +533,33 @@ func renderQueue():
 			var _order = [null]
 			playedRow.innerHTML = ""
 			# ── Build interleaved preview (same logic as commitEndTurn) ────────────
-			var _fn10 = func():
-				var pq = State.combat.get("actionQueue")
+			var _fn11 = func():
+				var all = State.combat.get("actionQueue")
+				var twice = BattleMoves.bindBloodCast(all)
+				var pq = JS.arr(all).filter(func(a = null): return not JS.t(a.get("isBloodCast")))
+				# not an action of its own, so it changes no order
+				var _fn5 = func(flat = null):
+					var bi = JS.findIndex(all, func(a = null): return JS.t(a.get("isBloodCast")))
+					if bi < 0:
+						return flat
+					var at = (JS.findIndex(flat, func(x = null): return JS.eq(x.get("action"), twice)) if JS.t(twice) else 0)
+					return JS.arr(JS.slice(flat, 0, at)) + [{"isPlayer": true, "action": JS.idx(all, bi), "qIdx": bi, "eab": 0}] + JS.arr(JS.slice(flat, at))
+				var withBloodCast = _fn5
 				var eq = State.combat.get("prebuiltEnemyQueues")
 				if (not JS.t(eq) or (len(pq) == 0 and not JS.some(eq, func(q = null): return (JS.t(q) and JS.t(len(q)))))):
-					return JS.map(pq, func(a = null, qi = null): return {"isPlayer": true, "action": a, "qIdx": qi, "eab": 0})
+					return withBloodCast.call(JS.arr(pq).map(func(a = null): return {"isPlayer": true, "action": a, "qIdx": JS.indexOf(all, a), "eab": 0}))
 				var participants = []
 				if len(pq) > 0:
 					participants.append({"id": "player", "queue": pq})
-				var _arr5 = JS.iter(State.combat.get("enemies"))
-				for i in range(len(_arr5)):
-					var e = _arr5[i]
+				var _arr6 = JS.iter(State.combat.get("enemies"))
+				for i in range(len(_arr6)):
+					var e = _arr6[i]
 					if not JS.t(e.get("alive")):
 						continue
 					var q = JS.or_(JS.idx(eq, i), [])
 					if len(q) > 0:
 						participants.append({"id": "enemy_" + JS.s(i), "idx": i, "queue": q})
-				var _fn6 = func(a = null, b = null):
+				var _fn7 = func(a = null, b = null):
 					if len(b.get("queue")) != len(a.get("queue")):
 						return len(b.get("queue")) - len(a.get("queue"))
 					if a.get("id") == "player":
@@ -544,31 +567,37 @@ func renderQueue():
 					if b.get("id") == "player":
 						return 1
 					return 0
-				JS.sort(participants, _fn6)
+				JS.sort(participants, _fn7)
 				var flat = []
 				var maxLen = JS.arrMax(JS.arr(JS.arr(participants).map(func(p = null): return len(p.get("queue")))) + [0])
 				for slot in range(ceili(maxLen)):
 					for p in JS.iter(participants):
 						if slot < len(p.get("queue")):
-							flat.append({"isPlayer": p.get("id") == "player", "p": p, "action": p.get("queue")[slot], "qIdx": slot, "eab": 0})
-				var _arr7 = JS.iter(flat)
-				for i in range(len(_arr7)):
-					var e = _arr7[i]
+							flat.append({
+								"isPlayer": p.get("id") == "player",
+								"p": p,
+								"action": p.get("queue")[slot],
+								"qIdx": (JS.indexOf(all, p.get("queue")[slot]) if p.get("id") == "player" else slot),
+								"eab": 0,
+							})
+				var _arr8 = JS.iter(flat)
+				for i in range(len(_arr8)):
+					var e = _arr8[i]
 					e._nat = i
-				var _fn8 = func(a = null, b = null):
+				var _fn9 = func(a = null, b = null):
 					var pa = JS.or_((a.get("action").get("priority") if JS.t(a.get("action")) else a.get("action")), 0)
 					var pb = JS.or_((b.get("action").get("priority") if JS.t(b.get("action")) else b.get("action")), 0)
 					if pb != pa:
 						return pb - pa
 					return JS.un(a.get("_nat")) - JS.un(b.get("_nat"))
-				JS.sort(flat, _fn8)
-				var _arr9 = JS.iter(flat)
-				for i in range(len(_arr9)):
-					var entry = _arr9[i]
+				JS.sort(flat, _fn9)
+				var _arr10 = JS.iter(flat)
+				for i in range(len(_arr10)):
+					var entry = _arr10[i]
 					if JS.t(entry.get("isPlayer")):
 						entry.eab = len(JS.arr(JS.slice(flat, 0, i)).filter(func(e = null): return not JS.t(e.get("isPlayer"))))
-				return flat
-			var _previewFlat = (_fn10).call()
+				return withBloodCast.call(flat)
+			var _previewFlat = (_fn11).call()
 			_dragSrcQIdx[0] = null
 			_order[0] = 0
 			for entry in JS.iter(_previewFlat):
@@ -581,21 +610,21 @@ func renderQueue():
 					pc.draggable = true
 					pc.title = "Drag to reorder · Click to unqueue"
 					pc.onclick = func(): return removeFromQueue(qIdx)
-					var _fn11 = func(e = null):
+					var _fn12 = func(e = null):
 						_dragSrcQIdx[0] = qIdx
 						pc.style.opacity = "0.5"
 						e.dataTransfer.effectAllowed = "move"
-					pc.addEventListener("dragstart", _fn11)
-					var _fn12 = func():
+					pc.addEventListener("dragstart", _fn12)
+					var _fn13 = func():
 						pc.style.opacity = ""
-					pc.addEventListener("dragend", _fn12)
-					var _fn13 = func(e = null):
+					pc.addEventListener("dragend", _fn13)
+					var _fn14 = func(e = null):
 						e.preventDefault()
 						pc.classList.add("drag-over")
 						e.dataTransfer.dropEffect = "move"
-					pc.addEventListener("dragover", _fn13)
+					pc.addEventListener("dragover", _fn14)
 					pc.addEventListener("dragleave", func(): return pc.classList.remove("drag-over"))
-					var _fn14 = func(e = null):
+					var _fn15 = func(e = null):
 						e.preventDefault()
 						pc.classList.remove("drag-over")
 						if (_dragSrcQIdx[0] == null or JS.eq(_dragSrcQIdx[0], qIdx)):
@@ -605,22 +634,23 @@ func renderQueue():
 						_dragSrcQIdx[0] = null
 						renderQueue()
 						UI.renderSpellButtons()
-					pc.addEventListener("drop", _fn14)
+					pc.addEventListener("drop", _fn15)
 				playedRow.appendChild(pc)
 			# Drop zone on card-hand-area to drag a played card back to hand (unqueue)
 			var handArea = document.getElementById("card-hand-area")
 			if JS.t(handArea):
-				var _fn15 = func(e = null):
+				var _fn16 = func(e = null):
 					e.preventDefault()
 					e.dataTransfer.dropEffect = "move"
-				handArea.ondragover = _fn15
-				var _fn16 = func(e = null):
+				handArea.ondragover = _fn16
+				var _fn17 = func(e = null):
 					e.preventDefault()
 					if _dragSrcQIdx[0] != null:
 						removeFromQueue(_dragSrcQIdx[0])
 						_dragSrcQIdx[0] = null
-				handArea.ondrop = _fn16
+				handArea.ondrop = _fn17
 		UI.renderEnemyCards()
+		BattleChoices.renderBattleTip()
 		# Sync the arena end-turn panel (deck mode)
 		UI._renderArenaEndTurn(((not JS.t(State.combat.get("over"))) if JS.t(State.combat.get("playerTurn")) else State.combat.get("playerTurn")))
 		# Keep the hidden #end-turn-btn in sync (other code reads its state)
@@ -634,9 +664,9 @@ func renderQueue():
 	if (not JS.t(State.combat.get("actionQueue")) or len(State.combat.get("actionQueue")) == 0):
 		slots.innerHTML = "<span class=\"queue-empty\">No actions queued — select actions below</span>"
 	else:
-		var _arr17 = JS.iter(State.combat.get("actionQueue"))
-		for i in range(len(_arr17)):
-			var a = _arr17[i]
+		var _arr18 = JS.iter(State.combat.get("actionQueue"))
+		for i in range(len(_arr18)):
+			var a = _arr18[i]
 			var s = document.createElement("div")
 			s.className = "queue-slot"
 			var tname = (" → " + JS.s(JS.idx(State.combat.get("enemies"), a.get("targetIdx")).get("name")) if JS.t(JS.idx(State.combat.get("enemies"), a.get("targetIdx"))) else "")
@@ -696,28 +726,28 @@ func queueSwitchBook(bookIdx = null):
 	State.switchBook(bookIdx)
 	UI.renderSpellButtons()
 	updateActionUI()
-	var _fn18 = func():
+	var _fn19 = func():
 		if not JS.eq(State.player.get("activeBookIdx"), bookIdx):
 			State.switchBook(bookIdx)
 		UI.renderSpellButtons()
 		updateActionUI()
-	var _fn19 = func():
+	var _fn20 = func():
 		State.switchBook(prevIdx)
 		UI.renderSpellButtons()
 		updateActionUI()
-	queueAction("📖 " + JS.s(book.get("name")), _fn18, {"isFree": isFreeSwitch, "undoOnQueue": _fn19})
+	queueAction("📖 " + JS.s(book.get("name")), _fn19, {"isFree": isFreeSwitch, "undoOnQueue": _fn20})
 	# Sticky: consume an extra action slot when leaving the Tome of Time
 	if (isSticky and not isFreeSwitch):
-		var _fn20 = func():
+		var _fn21 = func():
 			UI.log_("⏳ Tome of Time: extra action spent leaving the book.", "status")
-		queueAction("⏳ Time Toll", _fn20, {})
+		queueAction("⏳ Time Toll", _fn21, {})
 
 func commitEndTurn():
 	if (not JS.t(State.combat.get("playerTurn")) or JS.t(State.combat.get("over"))):
 		return
 	UI.setPlayerTurnUI(false)
 	# Split player queue: non-Plasma first, Plasma last
-	var allPlayerActions = JS.arr(State.combat.get("actionQueue"))
+	var allPlayerActions = BattleMoves.commitBloodCast(JS.arr(State.combat.get("actionQueue")))
 	State.combat.actionQueue = []
 	renderQueue()
 	var normalPlayerActions = JS.arr(allPlayerActions).filter(func(a = null): return not JS.t(a.get("isPlasma")))
@@ -740,9 +770,9 @@ func commitEndTurn():
 			"hp": State.player.get("hp"),
 			"power": State.player.get("attackPower"),
 		})
-	var _arr21 = JS.iter(State.combat.get("enemies"))
-	for i in range(len(_arr21)):
-		var e = _arr21[i]
+	var _arr22 = JS.iter(State.combat.get("enemies"))
+	for i in range(len(_arr22)):
+		var e = _arr22[i]
 		if not JS.t(e.get("alive")):
 			continue
 		participants.append({
@@ -752,7 +782,7 @@ func commitEndTurn():
 			"hp": e.get("hp"),
 			"power": JS.or_(e.get("statPow"), 0),
 		})
-	var _fn22 = func(a = null, b = null):
+	var _fn23 = func(a = null, b = null):
 		if len(b.get("queue")) != len(a.get("queue")):
 			return len(b.get("queue")) - len(a.get("queue"))
 		# Equal queue length: player always goes first
@@ -761,12 +791,12 @@ func commitEndTurn():
 		if b.get("id") == "player":
 			return 1
 		return 0
-	JS.sort(participants, _fn22)
+	JS.sort(participants, _fn23)
 	# Log initiative order
-	var _fn23 = func(p = null):
+	var _fn24 = func(p = null):
 		var name_ = (State.playerName if p.get("id") == "player" else JS.idx(State.combat.get("enemies"), p.get("idx")).get("name"))
 		return ("🟢" if p.get("id") == "player" else "🔴") + JS.s(name_) + "(" + JS.s(len(p.get("queue"))) + ")"
-	var names = JS.arr(participants).map(_fn23)
+	var names = JS.arr(participants).map(_fn24)
 	if len(plasmaPlayerActions) > 0:
 		names.append("🔮Plasma(" + JS.s(len(plasmaPlayerActions)) + ")")
 	UI.log_("Initiative: " + JS.join(names, " → "), "system")
@@ -778,21 +808,21 @@ func commitEndTurn():
 			if slot < len(p.get("queue")):
 				flatActions.append({"p": p, "action": p.get("queue")[slot]})
 	# Priority sort: stable sort by priority descending, preserving round-robin tiebreak
-	var _arr24 = JS.iter(flatActions)
-	for i in range(len(_arr24)):
-		var entry = _arr24[i]
+	var _arr25 = JS.iter(flatActions)
+	for i in range(len(_arr25)):
+		var entry = _arr25[i]
 		entry._nat = i
-	var _fn25 = func(a = null, b = null):
+	var _fn26 = func(a = null, b = null):
 		var pa = JS.or_((a.get("action").get("priority") if JS.t(a.get("action")) else a.get("action")), 0)
 		var pb = JS.or_((b.get("action").get("priority") if JS.t(b.get("action")) else b.get("action")), 0)
 		if pb != pa:
 			return pb - pa
 		return JS.un(a.get("_nat")) - JS.un(b.get("_nat"))
-	JS.sort(flatActions, _fn25)
+	JS.sort(flatActions, _fn26)
 	# Compute EAB (enemy actions before) for each player action
-	var _arr26 = JS.iter(flatActions)
-	for i in range(len(_arr26)):
-		var entry = _arr26[i]
+	var _arr27 = JS.iter(flatActions)
+	for i in range(len(_arr27)):
+		var entry = _arr27[i]
 		if entry.get("p").get("id") == "player":
 			entry.enemyActionsBefore = len(JS.arr(JS.slice(flatActions, 0, i)).filter(func(e = null): return e.get("p").get("id") != "player"))
 	# Tailwind Carry: track if all player actions resolved first (EAB=0)
@@ -811,9 +841,9 @@ func commitEndTurn():
 	resolveFlat(flatActions, 0, State.combat.get("_gen"))
 
 func _tickAfterburn(phase = null):
-	var _arr27 = JS.iter(State.combat.get("enemies"))
-	for i in range(len(_arr27)):
-		var e = _arr27[i]
+	var _arr28 = JS.iter(State.combat.get("enemies"))
+	for i in range(len(_arr28)):
+		var e = _arr28[i]
 		if (not JS.t(e.get("alive")) or not (e.get("status").get("burnStacks") > 0)):
 			continue
 		State.setActiveEnemy(i)
@@ -844,6 +874,7 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 			return
 		if JS.t(State.combat.get("over")):
 			return
+		BattleChoices.settleTurnChoices()
 		_tickPlayerCDs()
 		# round fully resolved — tick CDs now
 		if (not JS.t(JS.idx(State.combat.get("enemies"), State.combat.get("targetIdx"))) or not JS.t(JS.idx(State.combat.get("enemies"), State.combat.get("targetIdx")).get("alive"))):
@@ -851,17 +882,17 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 		State.setActiveEnemy(State.combat.get("targetIdx"))
 		JS.setTimeout(startRound, 650)
 		return
-	var _d28 = JS.idx(flatActions, idx)
-	var p = JS.idx(_d28, "p")
-	var action = JS.idx(_d28, "action")
-	var isPlasmaFinal = JS.idx(_d28, "isPlasmaFinal")
+	var _d29 = JS.idx(flatActions, idx)
+	var p = JS.idx(_d29, "p")
+	var action = JS.idx(_d29, "action")
+	var isPlasmaFinal = JS.idx(_d29, "isPlasmaFinal")
 	BattleHud.stepTurnOrder(idx)
 	if (p.get("id") == "player" or ((JS.t(JS.idx(State.combat.get("enemies"), p.get("idx"))) and JS.t(JS.idx(State.combat.get("enemies"), p.get("idx")).get("alive"))) and not (JS.idx(State.combat.get("enemies"), p.get("idx")).get("status").get("stunned") > 0))):
 		BattleFx.battleFxLunge(("player" if p.get("id") == "player" else "enemy"), JS.or_(p.get("idx"), 0))
-	var _fn29 = func():
+	var _fn30 = func():
 		if not JS.t(State.combat.get("over")):
 			JS.setTimeout(func(): return resolveFlat(flatActions, idx + 1, chainGen), 320)
-	var next = _fn29
+	var next = _fn30
 	if p.get("id") == "player":
 		var snapTgt = (action.get("targetIdx") if action.get("targetIdx") != null else State.combat.get("targetIdx"))
 		State.combat.targetIdx = snapTgt
@@ -876,7 +907,11 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 		if JS.t(State.combat.get("_vortexStrikeActive")):
 			State.combat._vortexUsedThisSequence = true
 			UI.log_("🌀 Vortex Strike! +50% damage.", "status")
+		State.combat._castTwice = (not (not JS.t(action.get("castTwice"))))
+		BattleChoices.clearStoppedHits()
 		JS.callm(action, "fn", [])
+		State.combat._castTwice = false
+		BattleChoices.clearStoppedHits()
 		State.combat.currentQueuePosition = 0
 		State.combat._vortexStrikeActive = false
 		State.combat._queueAbsPrioritySum = (JS.or_(State.combat.get("_queueAbsPrioritySum"), 0)) + abs(JS.or_(action.get("priority"), 0))
@@ -891,6 +926,7 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 				Helpers.addMomentumStacks(_turbGain)
 		if (not JS.t(State.combat.get("over")) and JS.t(action.get("isSpellAction"))):
 			_applyBookSpellEffect(action)
+		BattleMoves.settleCounters()
 		UI.updateHPBars()
 		UI.renderStatusTags()
 		if ((not JS.t(isPlasmaFinal) and State.player.get("hp") <= 0) and not JS.t(State.combat.get("over"))):
@@ -912,8 +948,10 @@ func resolveFlat(flatActions = null, idx = null, chainGen = null):
 			UI.renderStatusTags()
 		else:
 			State.combat._leaderActionMult = _leaderQueueMult(flatActions, idx)
+			BattleChoices.clearStoppedHits()
 			JS.callm(action, "fn", [])
 			State.combat._leaderActionMult = 1
+			BattleMoves.settleCounters()
 			UI.updateHPBars()
 			UI.renderStatusTags()
 		UI.renderEnemyCards()
@@ -993,11 +1031,15 @@ func buildEnemyQueueFor(idx = null, count = null):
 	# Target dummy: never attacks, just stands still
 	if JS.t(e.get("isTargetDummy")):
 		for j in range(ceili(count)):
-			var _fn30 = func():
+			var _fn31 = func():
 				UI.log_("🎯 " + JS.s(e.get("name")) + " stands still.", "enemy")
-			q.append({"label": "Stand Still", "intentIdx": j, "fn": _fn30})
+			q.append({"label": "Stand Still", "intentIdx": j, "fn": _fn31})
 			e.get("intentQueue").append({"label": "Stand Still", "hidden": false})
 		return q
+	# A Hex, a Barrier or another battle move takes one action
+	var choice = BattleChoices.pickEnemyChoice(e, count)
+	if JS.t(choice):
+		count -= 1
 	var cdPenalty = Helpers.enemyCooldownPenaltyFor(idx)
 	var cd = e.get("basicCD")
 	for j in range(ceili(count)):
@@ -1011,7 +1053,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 				var snapHint = ("Heals 20% max HP" if snapItem.get("id") == "enemy_healing_draught" else "+15 Block")
 				var intentEntry = {"label": JS.s(snapItem.get("emoji")) + " " + JS.s(snapItem.get("name")), "hidden": false, "hint": snapHint}
 				e.get("intentQueue").append(intentEntry)
-				var _fn31 = func():
+				var _fn32 = func():
 					if (JS.t(State.combat.get("over")) or not JS.t(JS.idx(State.combat.get("enemies"), snapIdx).get("alive"))):
 						return
 					JS.callm(snapItem, "fn", [snapIdx])
@@ -1022,7 +1064,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 					"label": JS.s(snapItem.get("emoji")) + " " + JS.s(snapItem.get("name")),
 					"intentIdx": len(e.get("intentQueue")) - 1,
 					"_intentEntry": intentEntry,
-					"fn": _fn31,
+					"fn": _fn32,
 				})
 				cd = cdPenalty
 				continue
@@ -1035,12 +1077,12 @@ func buildEnemyQueueFor(idx = null, count = null):
 					EnemyAbilities.scaleLeaderSpells(gymE)
 					var intentEntry = {"label": "💢 Enrage", "hidden": false}
 					e.get("intentQueue").append(intentEntry)
-					var _fn32 = func():
+					var _fn33 = func():
 						UI.log_("💢 " + JS.s(gymE.get("name")) + " ENRAGES! Damage surges!", "enemy")
 						gymE.hp = min(gymE.get("enemyMaxHP"), (JS.or_(gymE.get("hp"), 0)) + 40)
 						EnemyAbilities.wakePhase2Passive(gymE)
 						UI.renderEnemyCards()
-					q.append({"label": "💢 Enrage", "intentIdx": len(e.get("intentQueue")) - 1, "fn": _fn32})
+					q.append({"label": "💢 Enrage", "intentIdx": len(e.get("intentQueue")) - 1, "fn": _fn33})
 					cd = 1 + cdPenalty
 					continue
 				gymE.gymHitCounter = (JS.or_(gymE.get("gymHitCounter"), 0)) + 1
@@ -1057,7 +1099,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 						"hint": (null if JS.t(spell.get("hintFn")) else JS.or_(JS.idx(EnemyAbilities.ENEMY_ABILITY_HINTS, spell.id), "")),
 					}
 					e.get("intentQueue").append(spellIntent)
-					var _fn33 = func():
+					var _fn34 = func():
 						if (JS.t(State.combat.get("over")) or not JS.t(JS.idx(State.combat.get("enemies"), snapIdx).get("alive"))):
 							return
 						State.setActiveEnemy(snapIdx)
@@ -1065,7 +1107,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 						UI.updateHPBars()
 						UI.renderStatusTags()
 						UI.updateStatsUI()
-					q.append({"label": spellLabel, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": spellIntent, "fn": _fn33})
+					q.append({"label": spellLabel, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": spellIntent, "fn": _fn34})
 					cd = cdPenalty
 					continue
 				var chargeLabel = ("⚡ Charge" if JS.t(isCharge) else "⚔ Attack")
@@ -1079,7 +1121,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 					"hintFn": func(): return _liveAttackHint(snapIdx, _snapGymDmg, _snapGymEl),
 				}
 				e.get("intentQueue").append(intentEntry)
-				var _fn34 = func():
+				var _fn35 = func():
 					State.setActiveEnemy(snapIdx)
 					var gem = JS.idx(State.combat.get("enemies"), snapIdx)
 					var dmg = (JS.round(gem.get("enemyDmg") * 2.5) if JS.t(isCharge) else gem.get("enemyDmg"))
@@ -1095,7 +1137,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 					})
 					if not JS.t(State.combat.get("over")):
 						Helpers.applyEnemyElementalProc(gemEl, snapIdx)
-				q.append({"label": chargeLabel, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry, "fn": _fn34})
+				q.append({"label": chargeLabel, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry, "fn": _fn35})
 			else:
 				# Try to use an ability this action (blocked if silenced)
 				var ability = (null if JS.un(e.get("_silenced")) > 0 else EnemyAbilities.pickEnemyAbility(e, State.currentGymIdx, true, (count - 1) - j))
@@ -1111,7 +1153,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 						"hint": (null if JS.t(snapAbility.get("hintFn")) else JS.or_(JS.idx(EnemyAbilities.ENEMY_ABILITY_HINTS, snapAbility.id), "")),
 					}
 					e.get("intentQueue").append(intentEntry)
-					var _fn35 = func():
+					var _fn36 = func():
 						if JS.t(State.combat.get("over")):
 							return
 						if not JS.t(JS.idx(State.combat.get("enemies"), snapIdx).get("alive")):
@@ -1121,7 +1163,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 						UI.updateHPBars()
 						UI.renderStatusTags()
 						UI.updateStatsUI()
-					q.append({"label": abilLabel, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry, "fn": _fn35})
+					q.append({"label": abilLabel, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry, "fn": _fn36})
 				else:
 					# Basic attack — 1-turn CD so it can't fire twice in one turn
 					var _el2 = Helpers.primaryElement(JS.or_(e.get("element"), ""))
@@ -1133,7 +1175,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 						"hintFn": func(): return _liveAttackHint(snapIdx, _snapDmg2, _snapEl2),
 					}
 					e.get("intentQueue").append(intentEntry)
-					var _fn36 = func():
+					var _fn37 = func():
 						State.setActiveEnemy(snapIdx)
 						var e2 = JS.idx(State.combat.get("enemies"), snapIdx)
 						var el = Helpers.primaryElement(JS.or_(e2.get("element"), ""))
@@ -1151,11 +1193,11 @@ func buildEnemyQueueFor(idx = null, count = null):
 							Helpers.applyEnemyElementalProc(el, snapIdx)
 						if (JS.t(State.combat.get("activeZoneElement")) and not JS.t(State.combat.get("over"))):
 							var zfx = JS.idx(Encounters.ZONE_EFFECTS, State.combat.get("activeZoneElement"))
-							if JS.t(zfx):
+							if (JS.t(zfx) and not JS.t(State.status.get("player").get("hitStopped"))):
 								JS.callm(zfx, "apply", ["player", snapIdx])
 							UI.updateHPBars()
 							UI.renderStatusTags()
-					q.append({"label": "⚔ Attack", "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry, "fn": _fn36})
+					q.append({"label": "⚔ Attack", "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry, "fn": _fn37})
 					cd = 1 + cdPenalty
 					# basic attack puts itself on CD — second slot uses ability or waits
 					continue
@@ -1176,7 +1218,7 @@ func buildEnemyQueueFor(idx = null, count = null):
 					"hint": (null if JS.t(snapAbility2.get("hintFn")) else JS.or_(JS.idx(EnemyAbilities.ENEMY_ABILITY_HINTS, snapAbility2.id), "")),
 				}
 				e.get("intentQueue").append(intentEntry2)
-				var _fn37 = func():
+				var _fn38 = func():
 					if JS.t(State.combat.get("over")):
 						return
 					if not JS.t(JS.idx(State.combat.get("enemies"), snapIdx).get("alive")):
@@ -1186,9 +1228,11 @@ func buildEnemyQueueFor(idx = null, count = null):
 					UI.updateHPBars()
 					UI.renderStatusTags()
 					UI.updateStatsUI()
-				q.append({"label": abilLabel2, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry2, "fn": _fn37})
+				q.append({"label": abilLabel2, "intentIdx": len(e.get("intentQueue")) - 1, "_intentEntry": intentEntry2, "fn": _fn38})
 			# else: no action available — slot consumed silently (no "Wait" shown)
 			cd -= 1
+	if JS.t(choice):
+		BattleChoices.queueEnemyChoice(idx, choice, q)
 	e.basicCD = max(0, cd)
 	return q
 
@@ -1199,12 +1243,15 @@ func executeOneEnemyAction(idx = null):
 	if (not JS.t(e) or not JS.t(e.get("alive"))):
 		return
 	State.setActiveEnemy(idx)
+	if JS.t(BattleChoices.takeHexedTurn(e)):
+		return
 	if e.get("status").get("stunned") > 0:
 		e.get("status").stunned -= 1
 		UI.log_(JS.s(e.get("emoji")) + " " + JS.s(e.get("name")) + " is stunned!", "status")
 		UI.renderStatusTags()
 		return
 	if e.get("basicCD") <= 0:
+		BattleChoices.clearStoppedHits()
 		e.basicCD = 1 + Helpers.enemyCooldownPenalty()
 		var el = Helpers.primaryElement(JS.or_(e.get("element"), ""))
 		Hit.performHit("enemy", "player", {
@@ -1258,13 +1305,13 @@ func useItemInCombat(idx = null):
 	var snapItem = JS.merge([item])
 	Spells.removeItemAt(idx)
 	renderCombatInventory()
-	var _fn38 = func():
+	var _fn39 = func():
 		var result = JS.callm(snapItem, "use", [])
 		if JS.t(result):
 			UI.log_(JS.s(snapItem.get("emoji")) + " " + JS.s(result), "item")
 		UI.updateHPBars()
 		UI.updateStatsUI()
-	queueAction(JS.s(snapItem.get("emoji")) + " " + JS.s(snapItem.get("name")), _fn38)
+	queueAction(JS.s(snapItem.get("emoji")) + " " + JS.s(snapItem.get("name")), _fn39)
 
 func renderCombatInventory():
 	var panel = document.getElementById("inv-panel")
@@ -1274,9 +1321,9 @@ func renderCombatInventory():
 	if count == 0:
 		panel.innerHTML = "<div class=\"inv-empty\">No items</div>"
 	else:
-		var _arr39 = JS.iter(State.player.get("inventory"))
-		for idx in range(len(_arr39)):
-			var item = _arr39[idx]
+		var _arr40 = JS.iter(State.player.get("inventory"))
+		for idx in range(len(_arr40)):
+			var item = _arr40[idx]
 			var b = document.createElement("button")
 			b.className = "inv-item-btn"
 			b.innerHTML = "<span>" + JS.s(item.get("emoji")) + " " + JS.s(item.get("name")) + " <span style=\"color:#878787;font-size:.67rem;\">— " + JS.s(item.get("desc")) + "</span></span><span style=\"color:#838383;font-size:.67rem;\">USE (1)</span>"
@@ -1376,16 +1423,16 @@ func endBattle(won = null):
 			staffLoot.won = Staffs.takeStaffReward("zone" + JS.s(State.currentGymIdx), State.combat.get("_staffPart"))
 			if JS.t(staffLoot.get("won")):
 				UI.log_("🪄 Staff part won: " + JS.s(JS.idx(Staffs.STAFF_PARTS, State.combat.get("_staffPart")).get("name")) + "!", "item")
-		var _fn40 = func():
-			BattleReward.showPostBattleLoot(isGym, JS.or_(State.combat.get("_isSpellBattle"), false), isRival, gold, _lootItemId[0], staffLoot)
-		var showLoot = _fn40
-		var beatenEl = (JS.find(State.combat.get("enemies"), func(e = null): return JS.t(e.get("isGym"))).get("element") if isGym else null)
 		var _fn41 = func():
+			BattleReward.showPostBattleLoot(isGym, JS.or_(State.combat.get("_isSpellBattle"), false), isRival, gold, _lootItemId[0], staffLoot)
+		var showLoot = _fn41
+		var beatenEl = (JS.find(State.combat.get("enemies"), func(e = null): return JS.t(e.get("isGym"))).get("element") if isGym else null)
+		var _fn42 = func():
 			if JS.t(beatenEl):
 				LeaderMoments.playLeaderMoment(beatenEl, showLoot)
 			else:
 				showLoot.call()
-		JS.setTimeout(_fn41, 900)
+		JS.setTimeout(_fn42, 900)
 	else:
 		if State.player.get("revives") > 0:
 			State.player.revives -= 1

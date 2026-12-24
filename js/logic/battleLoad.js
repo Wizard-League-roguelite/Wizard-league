@@ -95,6 +95,7 @@ function loadBattle(enc){
   combat._chosenRewardType = enc._rewardType || null;
   combat._staffPart = enc._staffPart || null;  // the part this wizard carries
   staffBattleStart();
+  resetBattleChoices();
   combat.activeZoneElement=(battleNumber === 1) ? null : ((inGymZone()&&!enc.isGym)?(currentGymDef()||{}).element:null);
   combat._echoReady = false;    // will be set true in startRound
   combat._swiftbladeSwitch = 0; // reset per-battle swiftblade switch counter

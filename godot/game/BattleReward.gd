@@ -39,6 +39,7 @@ func _boot():
 		"primary_spell": {"emoji": "✦", "label": "Starting Spell", "color": "#c080ff"},
 		"spell": {"emoji": "📜", "label": "Spell Reward", "color": "#a080ff"},
 		"incantation": {"emoji": "📜", "label": "Incantation", "color": "#e08030"},
+		"move": {"emoji": "🤺", "label": "New Move", "color": "#7fd0a8"},
 		"minor": {"emoji": "💰", "label": "Pick Up", "color": "#c8a060"},
 		"major": {"emoji": "⚡", "label": "Power Up", "color": "#e8d060"},
 	}
@@ -393,6 +394,9 @@ func showBattleRewardScreen(isGym = null, isSpellBattle = null, isRival = null):
 	if rewardType == "rival":
 		showPassiveChoiceScreen("rival")
 		return
+	if rewardType == "move":
+		BattleMoves.showMoveRewardScreen()
+		return
 	if rewardType == "incantation":
 		if JS.t(title):
 			title.textContent = "✦ Incantation ✦"
@@ -467,6 +471,12 @@ func initZoneRewardSequence():
 		var typeA = _pickReward.call()
 		var typeB = _pickReward.call(typeA)
 		_zoneRewardSequence.append([typeA, typeB])
+	# Up to two New Move stops per zone: one on the second row, so it can be won early, and one later
+	var movesLeft = len(BattleMoves.unownedMoves())
+	if movesLeft > 0:
+		JS.idx(_zoneRewardSequence, 2)[(0 if JS.random() < 0.5 else 1)] = "move"
+	if movesLeft > 1:
+		JS.idx(_zoneRewardSequence, 7 + floori(JS.random() * 4))[1] = "move"
 
 # encIdx: 0 = left encounter, 1 = right encounter
 func getZoneRewardType(battleSlot = null, gymIdx = null, encIdx = null):
@@ -586,12 +596,15 @@ func buildMajorUpgradePool():
 		State.player.passiveSlots = (JS.or_(State.player.get("passiveSlots"), 6)) + 1
 		UI.log_("📿 Passive roster expanded!", "win")
 	var _fn33 = func():
+		BattleMoves.addMoveSlot()
+		UI.log_("🤺 Move slot added!", "win")
+	var _fn34 = func():
 		State.player.bonusActions = (JS.or_(State.player.get("bonusActions"), 0)) + 1
 		UI.log_("⚡ Extra action per turn!", "win")
-	var _fn34 = func():
+	var _fn35 = func():
 		State.player.revives = (JS.or_(State.player.get("revives"), 0)) + 1
 		UI.log_("❤ Extra life gained!", "win")
-	var _fn35 = func():
+	var _fn36 = func():
 		_showPickupBookChoice()
 	var candidates = JS.arr([
 		{
@@ -611,12 +624,20 @@ func buildMajorUpgradePool():
 			"apply": _fn32,
 		},
 		{
+			"w": (80 if (len(JS.or_(State.player.get("moves"), [])) > BattleMoves.moveSlots() and BattleMoves.moveSlots() < BattleMoves.MOVE_SLOTS_MAX) else 0),
+			"label": "Extra Move Slot",
+			"emoji": "🤺",
+			"tag": "Power Up",
+			"desc": "Equip one more battle move at a time.",
+			"apply": _fn33,
+		},
+		{
 			"w": max(22, 66 - ((JS.or_(State.player.get("bonusActions"), 0)) * 20)),
 			"label": "Extra Action",
 			"emoji": "⚡",
 			"tag": "Power Up",
 			"desc": "Permanently gain +1 action per turn in combat.",
-			"apply": _fn33,
+			"apply": _fn34,
 		},
 		{
 			"w": lifeWeight,
@@ -624,7 +645,7 @@ func buildMajorUpgradePool():
 			"emoji": "❤️",
 			"tag": "Power Up",
 			"desc": "Survive one killing blow — revive at 75% HP.",
-			"apply": _fn34,
+			"apply": _fn35,
 		},
 		{
 			"w": bookWeight,
@@ -633,7 +654,7 @@ func buildMajorUpgradePool():
 			"tag": "Power Up",
 			"desc": "Add a new deck to your arsenal. Choose from 3 options.",
 			"_modal": true,
-			"apply": _fn35,
+			"apply": _fn36,
 		},
 	]).filter(func(c = null): return c.get("w") > 0)
 	# Weighted pick without replacement — return exactly 3
@@ -678,7 +699,7 @@ func _showPickupBookChoice():
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn"
 		btn.innerHTML = "\n      <div class=\"pc-tag\">" + rarityLabel + "</div>\n      <div class=\"pc-name\" style=\"color:" + rarityColor + ";\">" + JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + newBadge + "</div>\n      <div class=\"pc-desc\">" + JS.s((JS.idx(cat.get("levelDescs"), lvl) if JS.t(cat.get("levelDescs")) else cat.get("desc"))) + "</div>\n      <div class=\"pc-desc\" style=\"color:#b8724b;margin-top:2px;\">⚠ " + JS.s(cat.get("negative")) + "</div>"
-		var _fn36 = func():
+		var _fn37 = func():
 			if not isOwned:
 				if not JS.t(meta.get("ownedBookIds")):
 					meta.ownedBookIds = []
@@ -694,7 +715,7 @@ func _showPickupBookChoice():
 					State.player.get("spellbooks").append(instance)
 					UI.log_("📖 " + JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + " added as book " + JS.s(len(State.player.get("spellbooks"))) + "!", "win")
 			_afterRewardChosen()
-		btn.onclick = _fn36
+		btn.onclick = _fn37
 		cont.appendChild(btn)
 
 func _renderUpgradeChoices(tier = null):
@@ -709,12 +730,12 @@ func _renderUpgradeChoices(tier = null):
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn"
 		btn.innerHTML = "<div class=\"pc-tag\">" + JS.s(opt.get("tag")) + "</div><div class=\"pc-name\">" + JS.s(opt.get("emoji")) + " " + JS.s(opt.get("label")) + "</div><div class=\"pc-desc\">" + JS.s(opt.get("desc")) + "</div>"
-		var _fn37 = func():
+		var _fn38 = func():
 			JS.callm(opt, "apply", [])
 			UI.updateStatsUI()
 			if not JS.t(opt.get("_modal")):
 				_afterRewardChosen()
-		btn.onclick = _fn37
+		btn.onclick = _fn38
 		cont.appendChild(btn)
 	var rerollBtn = document.getElementById("br-reroll-btn")
 	var rerollCount = document.getElementById("br-reroll-count")
@@ -782,7 +803,7 @@ func showBookDiscoveryScreen():
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn"
 		btn.innerHTML = "<div class=\"pc-tag\">" + rarityLabel + "</div>\n      <div class=\"pc-name\" style=\"color:" + rarityColor + ";\">" + JS.s(cat.get("emoji")) + " " + JS.s(cat.get("name")) + newBadge + "</div>\n      <div class=\"pc-desc\">" + JS.s((JS.idx(cat.get("levelDescs"), lvl) if JS.t(cat.get("levelDescs")) else cat.get("desc"))) + "</div>\n      <div style=\"font-size:.66rem;color:#a7775f;margin-top:.2rem;\">⚠ " + JS.s(cat.get("negative")) + "</div>"
-		var _fn38 = func():
+		var _fn39 = func():
 			# Add to permanent collection if not already owned
 			if not isOwned:
 				if not JS.t(meta.get("ownedBookIds")):
@@ -803,7 +824,7 @@ func showBookDiscoveryScreen():
 					State.player.get("spellbooks").append(instance)
 					UI.log_("📖 " + JS.s(cat.get("name")) + " added to your spellbooks (book " + JS.s(len(State.player.get("spellbooks"))) + ").", "item")
 			_continueGymFlow()
-		btn.onclick = _fn38
+		btn.onclick = _fn39
 		cont.appendChild(btn)
 	UI.showScreen("bookdiscovery-screen")
 
@@ -856,54 +877,54 @@ func closeLevelUp():
 # ── SKILL POINT ──
 # showSkillPointScreen removed — replaced by battle reward system
 func buildSkillPointPool():
-	var _fn39 = func():
+	var _fn40 = func():
 		State.player.baseMaxHPBonus = (JS.or_(State.player.get("baseMaxHPBonus"), 0)) + 10
 		State.player.hp = min(Helpers.maxHPFor("player"), State.player.get("hp") + 10)
-	var _fn40 = func():
-		Helpers.applyHeal("player", 50, "✦ Skill Point Heal")
 	var _fn41 = func():
-		State.player.attackPower += 3
+		Helpers.applyHeal("player", 50, "✦ Skill Point Heal")
 	var _fn42 = func():
-		State.player.effectPower += 3
+		State.player.attackPower += 3
 	var _fn43 = func():
+		State.player.effectPower += 3
+	var _fn44 = func():
 		State.player.defense += 3
 	var opts = [
-		{"label": "+10 Max HP", "desc": "Permanently increase your max HP by 10.", "apply": _fn39},
-		{"label": "+50 HP Heal", "desc": "Immediately restore 50 HP.", "apply": _fn40},
-		{"label": "+3 Attack Power", "desc": "Permanently gain +3 Attack Power — scales hit damage.", "apply": _fn41},
+		{"label": "+10 Max HP", "desc": "Permanently increase your max HP by 10.", "apply": _fn40},
+		{"label": "+50 HP Heal", "desc": "Immediately restore 50 HP.", "apply": _fn41},
+		{"label": "+3 Attack Power", "desc": "Permanently gain +3 Attack Power — scales hit damage.", "apply": _fn42},
 		{
 			"label": "+3 Effect Power",
 			"desc": "Permanently gain +3 Effect Power — scales status potency.",
-			"apply": _fn42,
+			"apply": _fn43,
 		},
 		{
 			"label": "+3 Defense",
 			"desc": "Permanently gain +3 Defense — scales armor, healing, and dodge.",
-			"apply": _fn43,
+			"apply": _fn44,
 		},
 	]
 	# Add one entry per owned spell for upgrading (skip builtins)
-	var _arr44 = JS.iter(State.player.get("spellbook"))
-	for idx in range(len(_arr44)):
-		var s = _arr44[idx]
+	var _arr45 = JS.iter(State.player.get("spellbook"))
+	for idx in range(len(_arr45)):
+		var s = _arr45[idx]
 		if JS.t(s.get("isBuiltin")):
 			continue
 		var rank = JS.round(((JS.or_(s.get("dmgMult"), 1.0)) - 1.0) / 0.1)
-		var _fn45 = func():
+		var _fn46 = func():
 			JS.idx(State.player.get("spellbook"), idx).dmgMult = JS.round(((JS.or_(s.get("dmgMult"), 1.0)) + 0.1) * 100) / 100.0
 		opts.append({
 			"label": "Upgrade: " + JS.s(s.get("emoji")) + " " + JS.s(s.get("name")) + " (rank " + JS.s(rank) + ")",
 			"desc": "+10% damage multiplier. Current: " + JS.s(JS.round((JS.or_(s.get("dmgMult"), 1.0)) * 100)) + "%",
-			"apply": _fn45,
+			"apply": _fn46,
 		})
 	# Basic spell upgrade
 	var brank = JS.or_(State.player.get("basicUpgrade"), 0)
-	var _fn46 = func():
+	var _fn47 = func():
 		State.player.basicDmgMult = JS.round(((JS.or_(State.player.get("basicDmgMult"), 1.0)) + 0.1) * 100) / 100.0
 	opts.append({
 		"label": "Upgrade: ⚔ Basic Spell (rank " + JS.s(brank) + ")",
 		"desc": "+10% damage multiplier to Basic Spell.",
-		"apply": _fn46,
+		"apply": _fn47,
 	})
 	return opts
 
@@ -945,11 +966,11 @@ func showIncantationChoiceScreen(level = null):
 		btn.style.borderColor = rarityColor
 		var _incIconHTML = SpellIcons.spellIconSVG(spell, 48)
 		btn.innerHTML = ("<div class=\"pc-tag\" style=\"color:" + rarityColor + ";\">" + JS.s(rarityInfo.get("label")) + " · Level " + JS.s(JS.or_(spell.get("incantationLevel"), 1)) + " → " + JS.s(nextLevel) + "</div>") + ("<div style=\"display:flex;align-items:center;justify-content:center;padding:6px 0 4px;\">" + _incIconHTML + "</div>") + ("<div class=\"pc-name\">" + JS.s(spell.get("name")) + "</div>") + ("<div class=\"pc-desc\">" + (JS.or_(spell.get("desc"), "")) + "</div>") + ("<div class=\"pc-desc\" style=\"color:#c8e0ff;margin-top:2px;\">" + upgradeStr + "</div>")
-		var _fn47 = func():
+		var _fn48 = func():
 			spell.incantationLevel = (JS.or_(spell.get("incantationLevel"), 1)) + 1
 			UI.log_("✦ Incantation: " + JS.s(spell.get("emoji")) + " " + JS.s(spell.get("name")) + " upgraded to level " + JS.s(spell.get("incantationLevel")) + "!", "win")
 			_afterRewardChosen()
-		btn.onclick = _fn47
+		btn.onclick = _fn48
 		var row = document.createElement("div")
 		row.className = "spell-choice-row"
 		row.appendChild(btn)
@@ -1045,13 +1066,13 @@ func showSpellChoiceScreen(level = null, tier = null, forElement = null):
 		var cfg = JS.or_(JS.idx(_RARITY_CARD_CONFIG, rarity), _RARITY_CARD_CONFIG.get("dim"))
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn " + ("neutral-btn" if el == "Neutral" else "spell-btn-el")
-		var _fn49 = func():
-			var _fn48 = func(bIdx = null):
+		var _fn50 = func():
+			var _fn49 = func(bIdx = null):
 				Spells.addSpellById(opt.id, false, rarity, bIdx)
 				processNextLevelUp()
-			var doAdd = _fn48
+			var doAdd = _fn49
 			BookEditor._pickBookDest("spell", opt, doAdd)
-		btn.onclick = _fn49
+		btn.onclick = _fn50
 		if true:
 			# Kindled / Blazing / Radiant — gradient border wrapper + matching card bg
 			var isFire = (rarity == "kindled" or rarity == "blazing")
@@ -1085,13 +1106,13 @@ func showSpellChoiceScreen(level = null, tier = null, forElement = null):
 		btn.className = "prog-choice-btn spell-btn-el"
 		btn.style.cssText = "padding:0;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;overflow:hidden;gap:0;border:none;border-radius:5px;width:100%;position:relative;"
 		btn.style.background = cfg.get("cardBg")
-		var _fn51 = func():
-			var _fn50 = func(bIdx = null):
+		var _fn52 = func():
+			var _fn51 = func(bIdx = null):
 				Spells.addSpellById(duoSpell[0].id, false, "merged", bIdx)
 				processNextLevelUp()
-			var doAdd = _fn50
+			var doAdd = _fn51
 			BookEditor._pickBookDest("spell", duoSpell[0], doAdd)
-		btn.onclick = _fn51
+		btn.onclick = _fn52
 		btn.innerHTML = shimmer + "\n      <div style=\"flex:1;min-width:0;padding:.55rem .65rem;text-align:left;position:relative;z-index:3;\">\n        <div class=\"pc-tag\" style=\"color:" + JS.s(cfg.get("tagColor")) + ";\">Merged · " + el + "</div>\n        <div class=\"pc-name\" style=\"color:" + JS.s(cfg.get("leftTextColor")) + ";\">" + JS.s(duoSpell[0].get("emoji")) + " " + JS.s(duoSpell[0].get("name")) + "</div>\n        <div class=\"pc-desc\" style=\"white-space:normal;color:rgba(255,255,255,.75);\">" + JS.s(duoSpell[0].get("desc")) + " · CD:" + JS.s(duoSpell[0].get("baseCooldown")) + "</div>\n      </div>\n      <div style=\"display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px;width:72px;padding:4px 6px;flex-shrink:0;align-self:stretch;gap:2px;position:relative;z-index:3;\">\n        <div style=\"display:flex;gap:1px;\">" + JS.join(JS.arrayFrom({"length": 5}, func(_u = null, i = null): return "<span style=\"font-size:.63rem;color:" + JS.s(cfg.get("tagColor")) + ";display:inline-block;animation:incStarPulse " + JS.s(5.5 + (i * 0.7)) + "s ease-in-out " + JS.s(i * 1.0) + "s infinite;\">✦</span>"), "") + "</div>\n        <div style=\"font-size:.67rem;color:" + JS.s(cfg.get("textColor")) + ";font-family:'Cinzel',serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;text-align:center;\">" + JS.s(cfg.get("label")) + "</div>\n      </div>"
 		wrapper.appendChild(btn)
 		wrapper.appendChild(UI.makeSpellInfoBtn(duoSpell[0]))
@@ -1162,7 +1183,7 @@ func showElementUnlockScreen(level = null):
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn spell-btn-el"
 		btn.innerHTML = "<div class=\"pc-tag\">Second Element</div>\n      <div class=\"pc-name\">" + (JS.or_(JS.idx(elInfo, el), "✦")) + " " + JS.s(el) + "</div>\n      <div class=\"pc-desc\">Unlocks " + JS.s(el) + " spells and passives. Starter: " + (JS.s(starterSpell.get("emoji")) + " " + JS.s(starterSpell.get("name")) if JS.t(starterSpell) else "—") + "</div>"
-		var _fn52 = func():
+		var _fn53 = func():
 			State.player.get("unlockedElements").append(el)
 			# Plasma always gets its own dedicated spellbook
 			if JS.eq(el, "Plasma"):
@@ -1175,7 +1196,7 @@ func showElementUnlockScreen(level = null):
 				{"type": "gym_legendary"},
 			]
 			processNextLevelUp()
-		btn.onclick = _fn52
+		btn.onclick = _fn53
 		c.appendChild(btn)
 	UI.showScreen("elementunlock-screen")
 
@@ -1208,11 +1229,11 @@ func showPassiveChoiceScreen(level = null, forElement = null):
 		btn.className = "prog-choice-btn passive-btn"
 		var infoIcon = ("<span class=\"pc-info-icon\" title=\"" + JS.s(p.detail) + "\" onclick=\"event.stopPropagation()\">ℹ</span>" if JS.t(p.get("detail")) else "")
 		btn.innerHTML = "<div class=\"pc-tag\">" + (JS.or_(p.get("element"), "")) + " Passive</div><div class=\"pc-name\" style=\"display:flex;align-items:center;gap:.35rem;\">" + PassiveIcons.passiveIconSVG(p, 20) + " " + JS.s(p.title) + infoIcon + "</div><div class=\"pc-desc\">" + JS.s(p.get("desc")) + "</div>"
-		var _fn55 = func():
-			var _fn53 = func():
+		var _fn56 = func():
+			var _fn54 = func():
 				State.addPassiveToBook(p.id)
 				processNextLevelUp()
-			var doAdd = _fn53
+			var doAdd = _fn54
 			var doContinue = doAdd
 			if JS.t(p.get("pickupChoice")):
 				c.innerHTML = "<div class=\"pc-tag\" style=\"margin-bottom:1rem;\">Choose for: " + (JS.or_(p.get("emoji"), "")) + " " + JS.s(p.title) + "</div>"
@@ -1220,14 +1241,14 @@ func showPassiveChoiceScreen(level = null, forElement = null):
 					var cb = document.createElement("button")
 					cb.className = "prog-choice-btn"
 					cb.innerHTML = "<div class=\"pc-name\">" + JS.s(opt.get("label")) + "</div>"
-					var _fn54 = func():
+					var _fn55 = func():
 						_applyPickupChoice(p.id, opt.value)
 						doContinue.call()
-					cb.onclick = _fn54
+					cb.onclick = _fn55
 					c.appendChild(cb)
 			else:
 				doContinue.call()
-		btn.onclick = _fn55
+		btn.onclick = _fn56
 		c.appendChild(btn)
 	_appendStatPad(c, 3 - len(chosen), processNextLevelUp)
 	UI.showScreen("passivechoice-screen")
@@ -1255,32 +1276,32 @@ func buildPassiveChoicePool(forElement = null):
 func _appendStatPad(cont = null, needed = null, doneFn = null):
 	if needed <= 0:
 		return
-	var _fn56 = func():
+	var _fn57 = func():
 		State.player.attackPower += 5
 		UI.updateStatsUI()
-	var _fn57 = func():
+	var _fn58 = func():
 		State.player.effectPower += 5
 		UI.updateStatsUI()
-	var _fn58 = func():
+	var _fn59 = func():
 		State.player.defense += 5
 		UI.updateStatsUI()
-	var _fn59 = func():
+	var _fn60 = func():
 		State.player.baseMaxHPBonus = (JS.or_(State.player.get("baseMaxHPBonus"), 0)) + 15
 		State.player.hp = min(Helpers.maxHPFor("player"), State.player.get("hp") + 15)
 	var pool = [
-		{"emoji": "⚔️", "label": "Attack Training", "desc": "Gain +5 Attack Power.", "apply": _fn56},
-		{"emoji": "✦", "label": "Effect Training", "desc": "Gain +5 Effect Power.", "apply": _fn57},
-		{"emoji": "🛡️", "label": "Defense Training", "desc": "Gain +5 Defense.", "apply": _fn58},
-		{"emoji": "❤️", "label": "Vitality Surge", "desc": "Permanently gain +15 max HP.", "apply": _fn59},
+		{"emoji": "⚔️", "label": "Attack Training", "desc": "Gain +5 Attack Power.", "apply": _fn57},
+		{"emoji": "✦", "label": "Effect Training", "desc": "Gain +5 Effect Power.", "apply": _fn58},
+		{"emoji": "🛡️", "label": "Defense Training", "desc": "Gain +5 Defense.", "apply": _fn59},
+		{"emoji": "❤️", "label": "Vitality Surge", "desc": "Permanently gain +15 max HP.", "apply": _fn60},
 	]
 	for opt in JS.iter(pickRandom(pool, min(needed, len(pool)))):
 		var btn = document.createElement("button")
 		btn.className = "prog-choice-btn"
 		btn.innerHTML = "<div class=\"pc-tag\">Bonus</div><div class=\"pc-name\">" + JS.s(opt.get("emoji")) + " " + JS.s(opt.get("label")) + "</div><div class=\"pc-desc\">" + JS.s(opt.get("desc")) + "</div>"
-		var _fn60 = func():
+		var _fn61 = func():
 			JS.callm(opt, "apply", [])
 			doneFn.call()
-		btn.onclick = _fn60
+		btn.onclick = _fn61
 		cont.appendChild(btn)
 
 # Utility: pick n random distinct items

@@ -351,12 +351,14 @@ function advanceToNextGym(){
 // ── Status application helpers ────────────────────────────────────────────────
 function applyBurn(defenderSide, stacks, sourcePow){
   const s = status[defenderSide];
+  if(s.hitStopped) return;
   s.burnStacks = (s.burnStacks||0) + stacks;
   if(sourcePow != null) s.burnSourcePower = sourcePow;
   log(`🔥 Burn +${stacks} (×${s.burnStacks})`, 'status');
 }
 
 function applyFoam(attackerSide, defenderSide, stacks){
+  if(status[defenderSide].hitStopped) return;
   const efx = effectPowerFor(attackerSide);
   const scaledStacks = stacks * (1 + efx / 50);
   const s = status[defenderSide];
@@ -366,6 +368,7 @@ function applyFoam(attackerSide, defenderSide, stacks){
 }
 
 function applyFrost(attackerSide, defenderSide, stacks){
+  if(status[defenderSide].hitStopped) return;
   if(attackerSide==='player' && hasPassive('ice_stay_frosty')) stacks++;
   if(attackerSide==='player') stacks += (player._talentFrostBonus || 0);
   const efx = effectPowerFor(attackerSide);
@@ -381,6 +384,7 @@ function applyFrost(attackerSide, defenderSide, stacks){
 }
 
 function applyRoot(attackerSide, defenderSide, stacks){
+  if(status[defenderSide].hitStopped) return;
   let total = stacks;
   if(attackerSide==='player' && hasPassive('nature_stay_rooted')) total++;
   if(attackerSide==='player') total += (player._talentRootBonus || 0);
@@ -523,12 +527,12 @@ function resetStatusForBattle(){
     foamStacks:0, shockStacks:0,
     frostStacks:0, frozen:false, frozenIceHitPending:false,
     block:0, stoneStacks:0, stoneStanceThisTurn:false, firewallStacks:0,
-    phaseTurns:0, lightningMult:2.0,
+    barrier:false, hitStopped:false, phaseTurns:0, lightningMult:2.0,
     greasefirePending:false, tidalShieldActive:false,
     deepCurrentActive:false, cryostasisActive:false,
     frozenGroundTurns:0, spreadingVinesTurns:0,
     debuffImmune:0, overchargePowerPending:0,
-    chargeShotCharging:false, rageBoostPow:0, rageBoostTurns:0,
+    chargeShotCharging:false, chargeShotDmgBonus:0, rageBoostPow:0, rageBoostTurns:0,
     nextTurnPowerBonus:0,
     battlePowerBonus:0, battleEfxBonus:0, battleDefBonus:0,
     fortifyPending:0,
@@ -620,7 +624,7 @@ function applyEnemyElementalProc(element, enemyIdx){
       break;
     case 'Earth':
       // Reduce player block by 5 (armor crack)
-      if(status.player.block > 0){
+      if(status.player.block > 0 && !status.player.hitStopped){
         const crack = Math.min(5, status.player.block);
         status.player.block -= crack;
         log(`🪨 Earth crack — your Armor reduced by ${crack}`, 'status');

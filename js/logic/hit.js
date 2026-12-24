@@ -203,6 +203,8 @@ function performHit(attackerSide, defenderSide, pkg){
       }
     }
 
+    if(barrierStops(defenderSide)) continue;
+
     // ── Base damage ──
     let dmg = applyOutgoingDamageMods(attackerSide, defenderSide, pkg.baseDamage, {consumeLightningAmp:true, _noAtk:!!pkg._noAtk, apMult:pkg.apMult});
 
@@ -513,10 +515,13 @@ function applyDirectDamage(attackerSide, defenderSide, dmg, label, opts){
   if(defenderSide==='enemy'){
     const e = combat.enemies[combat.activeEnemyIdx];
     if(!e || !e.alive) return;
+    if(attackerSide === 'player' && !(opts && opts.noSurge) && barrierStops('enemy')) return;
+    if(attackerSide === 'player' && !(opts && opts.noSurge)) dmg = counterTakes('enemy', dmg, opts);
     e.hp = Math.max(0, e.hp - dmg);
     if(attackerSide === 'player') _runDmgDealt += dmg;
     log(`${label} deals ${dmg} to ${e.name}. (${e.hp}/${e.enemyMaxHP})`, attackerSide==='player'?'player':'enemy');
     triggerHitFlash('enemy', combat.activeEnemyIdx);
+    if(attackerSide === 'player' && !(opts && opts.noSurge)) noteAttackOnEnemy(e, dmg);
     // Surge meter: direct player damage feeds the meter (effect/DOT damage skipped via opts.noSurge)
     if(attackerSide === 'player' && !(opts && opts.noSurge) && typeof _addToSurgeMeter === 'function'){
       _addToSurgeMeter('enemy', dmg);
@@ -533,6 +538,9 @@ function applyDirectDamage(attackerSide, defenderSide, dmg, label, opts){
       setActiveEnemy(combat.targetIdx);
     }
   } else {
+    // Damage from the player's own spells comes through here too. It is not an attack.
+    const _isAttack = attackerSide === 'enemy' && !(opts && opts.noSurge) && !label.includes('Recoil') && !label.includes('Sacrifice');
+    if(_isAttack && barrierStops('player')) return;
     // ── Plasma: Stall immunity ──
     if(playerElement === 'Plasma' && status.player.stallActive){
       log(`🫧 Stall! ${label} blocked.`, 'status');
@@ -550,6 +558,7 @@ function applyDirectDamage(attackerSide, defenderSide, dmg, label, opts){
       const _sLvl = player._ktStrengthLevel || 1;
       dmg = Math.round(dmg * [0.75, 0.65, 0.60][_sLvl - 1]);
     }
+    if(_isAttack) dmg = counterTakes('player', dmg, opts);
     // For Plasma: allow HP to go negative so heals must actually cover the full deficit
     if(playerElement === 'Plasma'){
       player.hp = player.hp - dmg; // no floor — can go negative
@@ -560,6 +569,7 @@ function applyDirectDamage(attackerSide, defenderSide, dmg, label, opts){
     }
     log(`${label} deals ${dmg} to you. (${Math.max(0,player.hp)}/${maxHPFor('player')})`, 'enemy');
     triggerHitFlash('player');
+    if(_isAttack) noteAttackOnPlayer(dmg);
     if(player.hp > 0 && !(opts && opts.noSurge)) _chargeLeaderSurge(dmg);
     // ── Plasma: Charge gain on damage received ──
     if(playerElement === 'Plasma' && dmg > 0 && !label.includes('Recoil') && !label.includes('Self Sacrifice') && !label.includes('Charge Heal')){
@@ -616,6 +626,7 @@ function _plasmaChargeOnDebuff(defenderSide){
 const ENEMY_MELTDOWN_CAP = 40;   // most bonus Melt an enemy's Meltdown can add
 function applyMelt(attackerSide, targetSide, meltPoints, label){
   if(meltPoints <= 0) return;
+  if(barrierStops(targetSide)) return;
   label = label || '🔥 Melt';
 
   // ── Temper: consume multiplier on next melt hit ──
