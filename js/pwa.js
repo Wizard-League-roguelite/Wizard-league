@@ -93,6 +93,16 @@
     else resumeMusic();
   });
 
+  // ── Every screen opens at its top ──────────────────────────────────────────
+  // All screens share the page's scroller, so a new one would start as far down as the last one was left.
+  const showScreenPlain = window.showScreen;
+  window.showScreen = function (id) {
+    const isNew = !document.getElementById(id).classList.contains('active');
+    const r = showScreenPlain.apply(this, arguments);
+    if (isNew) window.scrollTo(0, 0);
+    return r;
+  };
+
   // ── Rotation and resizing ──────────────────────────────────────────────────
   // The battle canvas watches its own size; the lobby, zone map and cutscenes are sized once when opened.
   function refit() {

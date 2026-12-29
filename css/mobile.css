@@ -8,7 +8,11 @@
 @font-face { font-family: 'Cinzel'; font-weight: 700; font-display: swap; src: url('../fonts/Cinzel-Bold.woff2') format('woff2'); }
 
 /* ── Feel like an app: no pull-to-refresh, text selection, long-press menus or double-tap zoom ── */
-html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* One page scroller. styles.css makes body scroll as well, and with overscroll-behavior on it too, body
+   swallowed every swipe: nothing taller than the phone could be scrolled. */
+html { overscroll-behavior: none; }
+body { overflow-y: visible; }
+html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { -webkit-tap-highlight-color: transparent; }
 @media (pointer: coarse) {
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
@@ -32,6 +36,18 @@ body { -webkit-tap-highlight-color: transparent; }
 @media (orientation: portrait) {
   #bg-canvas { width: 177.78vh !important; left: calc(50vw - 88.89vh) !important; right: auto !important; }
 }
+
+/* ── Pop-ups taller than the screen scroll inside themselves ── */
+.modal-overlay > div, #inc-preview-overlay > div, #air-priority-popup > div, #install-help > div, .staff-overlay > .staff-panel {
+  max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+}
+/* Here the parts scroll and the button under them stays put */
+.staff-overlay > .staff-panel:has(> .staff-scroll) { display: flex; flex-direction: column; overflow: hidden; }
+.staff-panel > .staff-scroll { flex: 1 1 auto; min-height: 0; max-height: none; }
+.staff-panel > .staff-foot { flex-shrink: 0; }
+
+/* Your wizard and the Save button stay in view while the choices scroll */
+#wiz-preview-pane { position: sticky; top: calc(8px + env(safe-area-inset-top)); }
 
 /* ── Install button and help ── */
 #install-btn {
@@ -83,6 +99,20 @@ body { -webkit-tap-highlight-color: transparent; }
   #between-runs-screen.active { padding: 0 !important; }
 
   .char-screen-title { letter-spacing: .04em; font-size: 1.2rem; }
+
+  #wiz-builder { gap: 10px !important; }
+  #wiz-preview-pane {
+    top: 0; z-index: 2; width: 100%;
+    display: grid !important; grid-template-columns: auto 1fr; gap: .5rem 1rem !important; align-items: center !important;
+    padding: calc(8px + env(safe-area-inset-top)) 52px 10px 0; /* the settings button is on the right */
+    background: #0b0a14; box-shadow: 0 0 0 100vmax #0b0a14; clip-path: inset(0 -100vmax -1px);
+    border-bottom: 1px solid #3a2a18;
+  }
+  #wiz-preview-pane > div:first-child { grid-row: 1 / 4; }
+  #wiz-preview-canvas { width: 104px; height: 156px; }
+  #wiz-preview-pane .btn-main { width: 100% !important; max-width: 220px; margin: 0; }
+  #wiz-prev-name { align-self: end; }
+  #wiz-options-pane { flex-basis: 100% !important; }
 }
 
 /* ══ Landscape phones ══ */
@@ -91,4 +121,8 @@ body { -webkit-tap-highlight-color: transparent; }
   #between-runs-screen.active { padding: 0 !important; }
   #title-screen h1 { font-size: 2.8rem; letter-spacing: .14em; }
   #title-screen p { margin-bottom: .5rem; }
+
+  #wiz-builder { flex-wrap: nowrap !important; }
+  #wiz-preview-canvas { width: 96px; height: 144px; }
+  #wiz-preview-pane .btn-main { margin: 0; }
 }
