@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Menus that fit on every phone
+- Fixed: Build Your Wizard, and every other screen taller than the phone, could not be scrolled
+- Your wizard and the Save button stay in view while you scroll through the choices
+- Pop-ups taller than the screen, such as Spellbook Full on a phone held sideways, scroll instead of being cut off
+- Every screen opens at its top
+- With three decks, all of them can be tapped in battle on a phone held sideways
+- Names on the map are no longer cut off at the sides of narrow phones
+
 ### Real decisions in battle
 - Hex: every wizard can cast it. Take no attack damage that turn and the target loses its next turn
 - Barrier: every wizard can raise one. It stops the next hit completely, so it also keeps a Hex safe

@@ -9,8 +9,9 @@ function znNodePos(node, w, h) {
   const x = _znColToX(node.col, w), y = _znTierToY(node.tier, h);
   if (node.type === 'gym' || node.tier === 1) return { x: x, y: y };
   const a = Math.sin(node.id * 12.9 + 4.1) * 43758.5, b = Math.sin(node.id * 78.2 + 1.7) * 43758.5;
+  const off = Math.round(x + ((a - Math.floor(a)) - 0.5) * Math.min(w * 0.09, 90));
   return {
-    x: Math.round(x + ((a - Math.floor(a)) - 0.5) * Math.min(w * 0.09, 90)),
+    x: Math.max(48, Math.min(w - 48, off)),  // room for the name under it on narrow phones
     y: Math.round(y + ((b - Math.floor(b)) - 0.5) * 44),
   };
 }

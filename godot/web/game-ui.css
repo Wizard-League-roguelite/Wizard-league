@@ -135,6 +135,8 @@
   .played-card { width:54px; height:68px; }
   #battle-tip { top:130px; }
   .bt-line { font-size:.8rem; padding:4px 10px; }
+  .arena-deck-slot { padding-right:.45rem; }
+  .arena-deck-slot .ads-name { max-width:50px; }
   #battle-dock { left:8px; bottom:calc(158px + env(safe-area-inset-bottom, 0px)); width:236px; max-width:calc(100vw - 148px); }
   .arena-player-hud { gap:7px; padding:6px 7px; }
   #hud-portrait { width:44px; height:48px; }
@@ -161,6 +163,10 @@
   .bt-line { max-width:330px; font-size:.74rem; padding:3px 10px; text-align:left; }
   .played-card .pc-name { max-height:12px; white-space:nowrap; font-size:.56rem; }
   #battle-dock { width:236px; bottom:8px; left:8px; }
+  /* Three decks have to fit beside the hand, so only the one in use shows its name */
+  .arena-deck-slot { padding-right:.4rem; }
+  .arena-deck-slot .ads-name { display:none; }
+  .arena-deck-slot.active .ads-name { display:block; max-width:70px; }
   #hud-portrait { display:none; }
   #arena-passives { display:none !important; }
   #combat-screen.deck-mode-active #arena-endturn-panel { width:124px; bottom:8px; right:8px; }

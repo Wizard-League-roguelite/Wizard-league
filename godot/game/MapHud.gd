@@ -18,10 +18,8 @@ func znNodePos(node = null, w = null, h = null):
 		return {"x": x, "y": y}
 	var a = sin((node.id * 12.9) + 4.1) * 43758.5
 	var b = sin((node.id * 78.2) + 1.7) * 43758.5
-	return {
-		"x": JS.round(x + (((a - floori(a)) - 0.5) * min(w * 0.09, 90))),
-		"y": JS.round(y + (((b - floori(b)) - 0.5) * 44)),
-	}
+	var off = JS.round(x + (((a - floori(a)) - 0.5) * min(w * 0.09, 90)))
+	return {"x": max(48, min(w - 48, off)), "y": JS.round(y + (((b - floori(b)) - 0.5) * 44))}
 
 # How far down the screen the player stands. Low on a phone held sideways, to show the road ahead.
 func mapEyeLine(h = null):
