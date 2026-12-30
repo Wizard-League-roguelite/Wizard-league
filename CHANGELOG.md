@@ -19,6 +19,7 @@
 - Tailwind's Attack Power comes and goes with it when you swap passives
 - Tailwind Carry's priority is kept if you take back the action that used it
 - The shop shows Damage Crystal's real bonus, +16
+- Taking back Storm Rush also takes back the cards that only fit because of its extra actions
 
 ### Menus that fit on every phone
 - Fixed: Build Your Wizard, and every other screen taller than the phone, could not be scrolled

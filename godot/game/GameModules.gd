@@ -822,6 +822,7 @@ const GLOBALS := {
 	"_queuedLaterShift": ["Combat", "f", "_queuedLaterShift"],
 	"_undoLaterShift": ["Combat", "f", "_undoLaterShift"],
 	"_returnTailwind": ["Combat", "f", "_returnTailwind"],
+	"_undoQueued": ["Combat", "f", "_undoQueued"],
 	"removeFromQueue": ["Combat", "f", "removeFromQueue"],
 	"renderQueue": ["Combat", "f", "renderQueue"],
 	"updateActionUI": ["Combat", "f", "updateActionUI"],
