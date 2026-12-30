@@ -510,13 +510,19 @@ function _returnTailwind(removed){
   if(removed && removed.tailwindPriority != null) combat._tailwindBonusActionPriority = removed.tailwindPriority;
 }
 
+// Gives back everything an action used up when it was queued
+function _undoQueued(a){
+  if(!a) return;
+  if(a.undoCD) a.undoCD();
+  if(a.undoOnQueue) a.undoOnQueue();
+  _undoLaterShift(a);
+  _returnTailwind(a);
+}
+
 function removeFromQueue(idx){
   if(!combat.playerTurn||combat.over) return;
   const a = combat.actionQueue[idx];
-  if(a && a.undoCD) a.undoCD();
-  if(a && a.undoOnQueue) a.undoOnQueue();
-  _undoLaterShift(a);
-  _returnTailwind(a);
+  _undoQueued(a);
   // Refund reserved Plasma charge
   if(a && a.isPlasma && a.chargeReserved > 0){
     combat.plasmaChargeReserved = Math.max(0, (combat.plasmaChargeReserved||0) - a.chargeReserved);
@@ -527,10 +533,17 @@ function removeFromQueue(idx){
   if(a && a.stormRushAction){
     for(let i = combat.actionQueue.length-1; i >= 0; i--){
       if(combat.actionQueue[i].stormRushDependent){
-        _undoLaterShift(combat.actionQueue[i]);
-        _returnTailwind(combat.actionQueue[i]);
+        _undoQueued(combat.actionQueue[i]);
         combat.actionQueue.splice(i,1);
       }
+    }
+    // Its extra actions are gone as well: take back the last ones queued that no longer fit
+    for(let i = combat.actionQueue.length-1; i >= 0; i--){
+      if(combat.actionQueue.filter(x=>!x.isFree && !x.isPlasma).length <= combat.actionsLeft) break;
+      const extra = combat.actionQueue[i];
+      if(extra.isFree || extra.isPlasma) continue;
+      _undoQueued(extra);
+      combat.actionQueue.splice(i,1);
     }
   }
   renderQueue();

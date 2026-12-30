@@ -522,16 +522,22 @@ func _returnTailwind(removed = null):
 	if (JS.t(removed) and removed.get("tailwindPriority") != null):
 		State.combat._tailwindBonusActionPriority = removed.get("tailwindPriority")
 
+# Gives back everything an action used up when it was queued
+func _undoQueued(a = null):
+	if not JS.t(a):
+		return
+	if JS.t(a.get("undoCD")):
+		JS.callm(a, "undoCD", [])
+	if JS.t(a.get("undoOnQueue")):
+		JS.callm(a, "undoOnQueue", [])
+	_undoLaterShift(a)
+	_returnTailwind(a)
+
 func removeFromQueue(idx = null):
 	if (not JS.t(State.combat.get("playerTurn")) or JS.t(State.combat.get("over"))):
 		return
 	var a = JS.idx(State.combat.get("actionQueue"), idx)
-	if (JS.t(a) and JS.t(a.get("undoCD"))):
-		JS.callm(a, "undoCD", [])
-	if (JS.t(a) and JS.t(a.get("undoOnQueue"))):
-		JS.callm(a, "undoOnQueue", [])
-	_undoLaterShift(a)
-	_returnTailwind(a)
+	_undoQueued(a)
 	# Refund reserved Plasma charge
 	if ((JS.t(a) and JS.t(a.get("isPlasma"))) and a.get("chargeReserved") > 0):
 		State.combat.plasmaChargeReserved = max(0, (JS.or_(State.combat.get("plasmaChargeReserved"), 0)) - a.get("chargeReserved"))
@@ -541,9 +547,17 @@ func removeFromQueue(idx = null):
 	if (JS.t(a) and JS.t(a.get("stormRushAction"))):
 		for i in range(len(State.combat.get("actionQueue")) - 1, 0 - 1, -1):
 			if JS.t(State.combat.get("actionQueue")[i].get("stormRushDependent")):
-				_undoLaterShift(State.combat.get("actionQueue")[i])
-				_returnTailwind(State.combat.get("actionQueue")[i])
+				_undoQueued(State.combat.get("actionQueue")[i])
 				JS.splice(State.combat.get("actionQueue"), i, 1)
+		# Its extra actions are gone as well: take back the last ones queued that no longer fit
+		for i in range(len(State.combat.get("actionQueue")) - 1, 0 - 1, -1):
+			if len(JS.arr(State.combat.get("actionQueue")).filter(func(x = null): return (not JS.t(x.get("isFree")) and not JS.t(x.get("isPlasma"))))) <= State.combat.get("actionsLeft"):
+				break
+			var extra = State.combat.get("actionQueue")[i]
+			if (JS.t(extra.get("isFree")) or JS.t(extra.get("isPlasma"))):
+				continue
+			_undoQueued(extra)
+			JS.splice(State.combat.get("actionQueue"), i, 1)
 	renderQueue()
 	updateActionUI()
 	UI.renderSpellButtons()
