@@ -344,10 +344,17 @@ func addPassiveToBook(passiveId = null):
 		_pendingOverflowPassive = passiveId
 		showPassiveOverflowScreen(passiveId)
 		return
+	_gainPassive(passiveId)
+
+func _gainPassive(passiveId = null):
 	player.get("passives").append(passiveId)
 	Library.markPassiveSeen(passiveId)
 	if JS.eq(passiveId, "air_tailwind"):
 		player.attackPower += 15
+
+# A "no room" choice is open. The rewards behind it wait until it is made.
+func overflowPending():
+	return (not (not (JS.t(_pendingOverflowPassive) or JS.t(_pendingOverflowSpell))))
 
 func showPassiveOverflowScreen(passiveId = null):
 	var overlay = document.getElementById("passive-overflow-overlay")
@@ -379,8 +386,10 @@ func resolvePassiveOverflow(removeIdx = null):
 	if not JS.t(_pendingOverflowPassive):
 		return
 	var removed = JS.idx(JS.splice(player.get("passives"), removeIdx, 1), 0)
-	player.get("passives").append(_pendingOverflowPassive)
-	Library.markPassiveSeen(_pendingOverflowPassive)
+	if JS.eq(removed, "air_tailwind"):
+		player.attackPower -= 15
+	# its bonus leaves with it
+	_gainPassive(_pendingOverflowPassive)
 	_pendingOverflowPassive = null
 	var overlay = document.getElementById("passive-overflow-overlay")
 	if JS.t(overlay):
@@ -446,8 +455,10 @@ func showBookOverflowScreen(newSpell = null, book = null):
 				_pendingOverflowBookIdx = 0
 				overlay.classList.remove("open")
 				addSpellToBook(spell, bi)
+				# may open overflow for target book
+				BattleReward.processNextLevelUp()
 			btn.onclick = _fn6
-			# may open overflow for target book
+			# waits if it did
 			list.appendChild(btn)
 	# Discard option
 	var discardBtn = document.createElement("button")

@@ -169,7 +169,7 @@ func _generateShopStock():
 			"label": "Damage Crystal",
 			"emoji": "💎",
 			"tag": "Consumable",
-			"desc": "+20 damage this battle.",
+			"desc": "+16 damage this battle.",
 			"cost": c.call(50),
 			"buy": _fn12,
 		},

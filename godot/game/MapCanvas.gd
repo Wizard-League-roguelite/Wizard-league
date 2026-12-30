@@ -85,7 +85,7 @@ func showMap():
 	# If all gyms beaten and gauntlet hasn't loaded yet, redirect into gauntlet
 	if (JS.t(State.gymDefeated) and Encounters._gauntletBossIdx < len(Encounters.GAUNTLET_ROSTER)):
 		RunSave.saveRun()
-		JS.setTimeout(BattleLoad._loadGauntletBoss, 400)
+		Combat.runLater(BattleLoad._loadGauntletBoss, 400)
 		return
 	var _gymDef = Encounters.currentGymDef()
 	State._setZoneElement((_gymDef.get("element") if (JS.t(_gymDef) and JS.t(_gymDef.get("element"))) else State.playerElement))
@@ -834,8 +834,14 @@ func _startNodeEncounter(nodeId = null):
 	if JS.t(overlay):
 		overlay.style.pointerEvents = "none"
 	_znTravelling = true
+	var step_ = Combat._runStep
 	var _fn13 = func():
 		_znTravelling = false
+		if not JS.eq(step_, Combat._runStep):
+			if JS.t(overlay):
+				overlay.style.pointerEvents = ""
+			return
+		# the run was abandoned on the way
 		State._pendingNodeId = nodeId
 		if JS.t(overlay):
 			overlay.style.pointerEvents = ""

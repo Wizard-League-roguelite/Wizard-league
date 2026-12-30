@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Bug fixes
+- An Extra Life no longer starts a second round on top of the one being played, which hit you with Burn twice and cleared the cards you had picked
+- A spellbook's bonuses, and talents you have unequipped, no longer carry over into the next run
+- New elements after a Badge Trial are ones you don't have yet, and only released ones
+- Swapping a passive or spell because you are full no longer skips the next reward
+- An item you take back out of the turn order returns to your bag
+- Thorned Strikes no longer makes enemies hit you harder while you are Rooted
+- Overload recovers at the start of every turn, as it says
+- Freeplay: the Badge Trial at the end of the map works. The leaders come round again, each time stronger
+- Freeplay adds to the run you won instead of paying its Phos a second time
+- Abandoning a run stops the battle at once
+- Winning a spellbook while carrying three lets you choose which one it replaces
+- Tap the ℹ on a passive to read its exact numbers
+- The phone's back button closes a spell's details and the priority choice
+- Tailwind's Attack Power comes and goes with it when you swap passives
+- Tailwind Carry's priority is kept if you take back the action that used it
+- The shop shows Damage Crystal's real bonus, +16
+
 ### Menus that fit on every phone
 - Fixed: Build Your Wizard, and every other screen taller than the phone, could not be scrolled
 - Your wizard and the Save button stay in view while you scroll through the choices

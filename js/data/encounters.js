@@ -327,7 +327,11 @@ function initGymRoster(){
 
 // Current gym index (0-7). -1 = not started yet / all done.
 // currentGymIdx, zoneBattleCount, gymSkips managed in state.js
-function currentGymDef(){ return GYM_ROSTER[currentGymIdx] || null; }
+function currentGymDef(){
+  // Freeplay goes round the leaders again, each time stronger
+  if(_victoryFreeplay && GYM_ROSTER.length) return GYM_ROSTER[currentGymIdx % GYM_ROSTER.length];
+  return GYM_ROSTER[currentGymIdx] || null;
+}
 // Zone is active for the entire stretch between gyms
 function inGymZone(){ return !gymDefeated && currentGymDef() !== null; }
 

@@ -346,8 +346,8 @@ function showPassiveScreen(element){
     btn.className    = 'choice-btn';
     btn.type         = 'button';
     btn.dataset.passiveId = ch.id;
-    const infoIcon = ch.detail ? `<span class="pc-info-icon" title="${ch.detail}" onclick="event.stopPropagation()">ℹ</span>` : '';
-    btn.innerHTML    = `<div class="choice-title">${ch.emoji} ${ch.title}${infoIcon}</div><div class="choice-desc">${ch.desc}</div>`;
+    btn.innerHTML    = `<div class="choice-title">${ch.emoji} ${ch.title}${passiveInfoIcon(ch)}</div><div class="choice-desc">${ch.desc}</div>`;
+    wirePassiveInfo(btn, ch);
     btn.addEventListener('click', () => {
       pendingStartPassive = ch.id;
       list.querySelectorAll('button.choice-btn').forEach(b => {
@@ -360,6 +360,24 @@ function showPassiveScreen(element){
   });
 
   showScreen('passive-screen');
+}
+
+// The ℹ on a passive's card opens and closes its exact numbers
+function passiveInfoIcon(p) {
+  return p.detail ? `<span class="pc-info-icon" role="button" aria-label="Details">ℹ</span>` : '';
+}
+function wirePassiveInfo(card, p) {
+  const icon = card.querySelector('.pc-info-icon');
+  if (!icon) return;
+  icon.onclick = ev => {
+    ev.stopPropagation();   // not a pick
+    const open = card.querySelector('.pc-detail');
+    if (open) { open.remove(); return; }
+    const box = document.createElement('div');
+    box.className = 'pc-detail';
+    box.textContent = p.detail;
+    card.appendChild(box);
+  };
 }
 
 function hasPassive(id)    { return (player.passives||[]).includes(id); }
@@ -466,7 +484,16 @@ function beginRun(){
     _talentRootBonus:0, _talentTreantHP:0, _talentNatureDmgMult:1.0,
     _talentDodgeBonus:0, _talentChargeStart:0, _talentPlasmaDmgMult:1.0,
     _talentAirHits:0, _talentAirDmgMult:1.0,
+    // Set only when something is equipped or picked, so the last run's values have to go
+    _activeBookAura:null, _mutualEnemyAura:null,
+    _ktRecoveryPct:0, _ktStrengthPassive:false, _ktStrengthLevel:0, _ktOriginationLevel:0, _ktStarterSpells:[],
+    _slipstreamInterval:0, _tailwindCarryChoice:null, _prevailingWindPriority:0, _bellowsChoice:null,
+    _elementalBasicFire:0, _elementalBasicWater:0, _elementalBasicIce:0, _elementalBasicLightning:0,
+    _elementalBasicEarth:0, _elementalBasicNature:0, _elementalBasicPlasma:0, _elementalBasicAir:0,
+    _phosPaid:0, _runRecorded:false,
   });
+  _pendingOverflowPassive = null; _pendingOverflowSpell = null;
+  _victoryFreeplay = false;
   Object.assign(combat, {
     enemies:[], targetIdx:0, activeEnemyIdx:0, enemy:{}, enemyHP:0,
     playerTurn:false, over:false, tempDmgBonus:0, actionsLeft:0, basicCD:0,

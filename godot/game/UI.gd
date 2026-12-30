@@ -466,6 +466,7 @@ func closeModal():
 
 func confirmAbandon():
 	closeModal()
+	Combat.cancelRunSteps()
 	BetweenRuns._lastRunPhos = Artifacts.saveRunStats()
 	Analytics.sendRunAnalytics("abandoned")
 	BetweenRuns.showBetweenRuns()

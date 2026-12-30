@@ -91,7 +91,7 @@ func attackPowerFor(side = null, targetSide = null):
 		if totalRoots > 0:
 			var efxBonus = floori(effectPowerFor(side) / 10.0)
 			var baseBonus = Constants.ROOT_POWER_PER_STACK + efxBonus
-			var bonus = (baseBonus * 2 if Main.hasPassive("nature_thorned_strikes") else baseBonus)
+			var bonus = (baseBonus * 2 if (JS.eq(side, "player") and Main.hasPassive("nature_thorned_strikes")) else baseBonus)
 			pow_ += bonus * totalRoots
 	# Blazing Heat (Fire): +totalEnemyBurn/2 AP
 	if (JS.eq(side, "player") and Main.hasPassive("fire_blazing_heat")):
@@ -200,7 +200,7 @@ func powerFor(side = null, targetSide = null):
 		if totalRoots > 0:
 			var efxBonus = floori(effectPowerFor(side) / 10.0)
 			var baseBonus = Constants.ROOT_POWER_PER_STACK + efxBonus
-			var bonus = (baseBonus * 2 if Main.hasPassive("nature_thorned_strikes") else baseBonus)
+			var bonus = (baseBonus * 2 if (JS.eq(side, "player") and Main.hasPassive("nature_thorned_strikes")) else baseBonus)
 			pow_ += bonus * totalRoots
 	# Blazing Heat (Fire passive): +total enemy burn / 2
 	if (JS.eq(side, "player") and Main.hasPassive("fire_blazing_heat")):

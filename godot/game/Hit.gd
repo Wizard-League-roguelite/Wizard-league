@@ -125,7 +125,7 @@ func applyOutgoingDamageMods(attackerSide = null, defenderSide = null, baseDamag
 			(JS.or_(es.get("foamStacks"), 0)) > 0,
 		], JS.t))
 		if elemCurses >= 2:
-			dmg += JS.or_(JS.idx([5, 10, 15, 20, 25], JS.un(State.player.get("_ktOriginationLevel")) - 1), 5)
+			dmg += JS.or_(JS.idx([5, 10, 15, 20, 25], State.player.get("_ktOriginationLevel") - 1), 5)
 	# Strength (KT): last-stand outgoing bonus scaled by level
 	if (((JS.eq(attackerSide, "player") and JS.t(State.player.get("_ktStrengthPassive"))) and State.player.get("revives") <= 0) and dmg > 0):
 		var _sLvl = JS.or_(State.player.get("_ktStrengthLevel"), 1)

@@ -300,6 +300,7 @@ function closeModal(){
 }
 function confirmAbandon(){
   closeModal();
+  cancelRunSteps();
   _lastRunPhos = saveRunStats();
   sendRunAnalytics('abandoned');
   showBetweenRuns();
