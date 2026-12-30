@@ -954,6 +954,9 @@ func initGymRoster():
 # Current gym index (0-7). -1 = not started yet / all done.
 # currentGymIdx, zoneBattleCount, gymSkips managed in state.js
 func currentGymDef():
+	# Freeplay goes round the leaders again, each time stronger
+	if (JS.t(MapLogic._victoryFreeplay) and JS.t(len(GYM_ROSTER))):
+		return JS.idx(GYM_ROSTER, JS.mod(State.currentGymIdx, len(GYM_ROSTER)))
 	return JS.or_(JS.idx(GYM_ROSTER, State.currentGymIdx), null)
 
 # Zone is active for the entire stretch between gyms

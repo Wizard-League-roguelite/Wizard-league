@@ -5,7 +5,7 @@ function showMap(){
   // If all gyms beaten and gauntlet hasn't loaded yet, redirect into gauntlet
   if(gymDefeated && _gauntletBossIdx < GAUNTLET_ROSTER.length){
     saveRun();
-    setTimeout(_loadGauntletBoss, 400);
+    runLater(_loadGauntletBoss, 400);
     return;
   }
 
@@ -948,8 +948,10 @@ function _startNodeEncounter(nodeId){
   if(overlay) overlay.style.pointerEvents = 'none';
 
   _znTravelling = true;
+  const step = _runStep;
   _animTravelToNode(nodeId, ()=>{
     _znTravelling = false;
+    if(step !== _runStep){ if(overlay) overlay.style.pointerEvents = ''; return; }   // the run was abandoned on the way
     _pendingNodeId = nodeId;
     if(overlay) overlay.style.pointerEvents = '';
     switch(node.type){

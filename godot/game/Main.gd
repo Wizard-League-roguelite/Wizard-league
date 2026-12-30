@@ -16,11 +16,11 @@ func _boot():
 		{"el": "Air", "emoji": "🌀", "color": "#B0E0E6", "mechanic": "Speed · Multi-hit"},
 	]
 	# ── Music bootstrap ───────────────────────────────────────────────────────────
-	var _fn10 = func():
+	var _fn11 = func():
 		var _started = [null]
 		var _firstGesture = [null]
 		_started[0] = false
-		var _fn9 = func():
+		var _fn10 = func():
 			if _started[0]:
 				return
 			_started[0] = true
@@ -35,10 +35,10 @@ func _boot():
 			Mp3Audio.musicPlaySmart("menu")
 			for ev in JS.iter(["click", "keydown", "touchstart"]):
 				document.removeEventListener(ev, _firstGesture[0], true)
-		_firstGesture[0] = _fn9
+		_firstGesture[0] = _fn10
 		for ev in JS.iter(["click", "keydown", "touchstart"]):
 			document.addEventListener(ev, _firstGesture[0], true)
-	_fn10.call()
+	_fn11.call()
 
 # ===== main.js =====
 # ─── MAIN / SCREEN NAVIGATION ────────────────────────────────────────────────
@@ -326,8 +326,8 @@ func showPassiveScreen(element = null):
 		btn.className = "choice-btn"
 		btn.type = "button"
 		btn.dataset.passiveId = ch.id
-		var infoIcon = ("<span class=\"pc-info-icon\" title=\"" + JS.s(ch.detail) + "\" onclick=\"event.stopPropagation()\">ℹ</span>" if JS.t(ch.get("detail")) else "")
-		btn.innerHTML = "<div class=\"choice-title\">" + JS.s(ch.get("emoji")) + " " + JS.s(ch.title) + infoIcon + "</div><div class=\"choice-desc\">" + JS.s(ch.get("desc")) + "</div>"
+		btn.innerHTML = "<div class=\"choice-title\">" + JS.s(ch.get("emoji")) + " " + JS.s(ch.title) + passiveInfoIcon(ch) + "</div><div class=\"choice-desc\">" + JS.s(ch.get("desc")) + "</div>"
+		wirePassiveInfo(btn, ch)
 		var _fn4 = func():
 			window.pendingStartPassive = ch.id
 			for b in JS.iter(list.querySelectorAll("button.choice-btn")):
@@ -337,6 +337,27 @@ func showPassiveScreen(element = null):
 		btn.addEventListener("click", _fn4)
 		list.appendChild(btn)
 	UI.showScreen("passive-screen")
+
+# The ℹ on a passive's card opens and closes its exact numbers
+func passiveInfoIcon(p = null):
+	return ("<span class=\"pc-info-icon\" role=\"button\" aria-label=\"Details\">ℹ</span>" if JS.t(p.get("detail")) else "")
+
+func wirePassiveInfo(card = null, p = null):
+	var icon = card.querySelector(".pc-info-icon")
+	if not JS.t(icon):
+		return
+	var _fn5 = func(ev = null):
+		ev.stopPropagation()
+		# not a pick
+		var open = card.querySelector(".pc-detail")
+		if JS.t(open):
+			open.remove()
+			return
+		var box = document.createElement("div")
+		box.className = "pc-detail"
+		box.textContent = p.detail
+		card.appendChild(box)
+	icon.onclick = _fn5
 
 func hasPassive(id = null):
 	return JS.includes(JS.or_(State.player.get("passives"), []), id)
@@ -362,16 +383,16 @@ func showRunBookSelectionScreen(onDone = null):
 		onDone.call(null)
 		return
 	# Non-legendary owned books — randomly sample up to 3
-	var _fn5 = func(id = null):
+	var _fn6 = func(id = null):
 		var cat = JS.idx(Spellbooks.SPELLBOOK_CATALOGUE, id)
 		return (cat.get("rarity") != "legendary" if JS.t(cat) else cat)
-	var regularIds = JS.arr(ownedBookIds).filter(_fn5)
+	var regularIds = JS.arr(ownedBookIds).filter(_fn6)
 	for i in range(len(regularIds) - 1, 0, -1):
 		var j = floori(JS.random() * (i + 1))
-		var _t6 = JS.idx(regularIds, j)
-		var _t7 = regularIds[i]
-		regularIds[i] = _t6
-		regularIds[j] = _t7
+		var _t7 = JS.idx(regularIds, j)
+		var _t8 = regularIds[i]
+		regularIds[i] = _t7
+		regularIds[j] = _t8
 	var offeredIds = JS.slice(regularIds, 0, 3)
 	if (len(offeredIds) == 0 or false):
 		onDone.call(null)
@@ -466,7 +487,32 @@ func beginRun():
 		"_talentPlasmaDmgMult": 1.0,
 		"_talentAirHits": 0,
 		"_talentAirDmgMult": 1.0,
+		"_activeBookAura": null,
+		"_mutualEnemyAura": null,
+		"_ktRecoveryPct": 0,
+		"_ktStrengthPassive": false,
+		"_ktStrengthLevel": 0,
+		"_ktOriginationLevel": 0,
+		"_ktStarterSpells": [],
+		"_slipstreamInterval": 0,
+		"_tailwindCarryChoice": null,
+		"_prevailingWindPriority": 0,
+		"_bellowsChoice": null,
+		"_elementalBasicFire": 0,
+		"_elementalBasicWater": 0,
+		"_elementalBasicIce": 0,
+		"_elementalBasicLightning": 0,
+		"_elementalBasicEarth": 0,
+		"_elementalBasicNature": 0,
+		"_elementalBasicPlasma": 0,
+		"_elementalBasicAir": 0,
+		"_phosPaid": 0,
+		"_runRecorded": false,
 	}])
+	# Set only when something is equipped or picked, so the last run's values have to go
+	State._pendingOverflowPassive = null
+	State._pendingOverflowSpell = null
+	MapLogic._victoryFreeplay = false
 	JS.assign(State.combat, [{
 		"enemies": [],
 		"targetIdx": 0,
@@ -525,7 +571,7 @@ func beginRun():
 
 # Helper: show run-start book selection, then launch first battle
 func _offerRunBookThenBattle():
-	var _fn8 = func(chosenId = null):
+	var _fn9 = func(chosenId = null):
 		if JS.t(chosenId):
 			var cat = JS.idx(Spellbooks.SPELLBOOK_CATALOGUE, chosenId)
 			if JS.t(cat):
@@ -550,7 +596,7 @@ func _offerRunBookThenBattle():
 			CastleCutscene.playThroneRoomCutscene(func(): return BattleLoad.loadBattle(JS.idx(Encounters.ENCOUNTER_POOL, 0)))
 		else:
 			BattleLoad.loadBattle(JS.idx(Encounters.ENCOUNTER_POOL, 0))
-	showRunBookSelectionScreen(_fn8)
+	showRunBookSelectionScreen(_fn9)
 
 func confirmStartPassive(passiveId = null):
 	State.player.startPassive = passiveId

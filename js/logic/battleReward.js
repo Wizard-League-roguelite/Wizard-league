@@ -280,6 +280,7 @@ function showPostBattleLoot(isGym, isSpellBattle, isRival, gold, itemId, staffLo
 }
 
 function _afterRewardChosen() {
+  if (overflowPending()) return;
   if (_pendingLootInProgress) {
     _pendingLootInProgress = false;
     _lootRewardClaimed = true;
@@ -597,6 +598,44 @@ function _buildBookDiscoveryChoices(n) {
   return result;
 }
 
+const RUN_BOOK_MAX = 3;   // spellbooks carried in a run
+
+// With no room for a new book, it can take the place of one you carry. The spells move over.
+function _showBookSwap(id) {
+  const cat = SPELLBOOK_CATALOGUE[id];
+  const cont = document.getElementById('bd-choices');
+  const sub = document.getElementById('bd-sub');
+  if (sub) sub.textContent = `You carry ${RUN_BOOK_MAX} spellbooks already. Which one should ${cat.name} replace? Its spells move into the new book.`;
+  cont.innerHTML = '';
+  (player.spellbooks || []).forEach((book, i) => {
+    if (book.isPlasmaBook) return;
+    const count = book.spells.filter(s => !s.isBuiltin).length;
+    const btn = document.createElement('button');
+    btn.className = 'prog-choice-btn';
+    btn.innerHTML = `<div class="pc-tag">Replace</div>
+      <div class="pc-name">${book.emoji || '📖'} ${book.name}</div>
+      <div class="pc-desc">${count} spell${count === 1 ? '' : 's'}</div>`;
+    btn.onclick = () => {
+      const instance = makeBookInstance(id);
+      if (instance) {
+        instance.spells = [...book.spells];
+        instance.spellSlots = Math.max(instance.spellSlots, book.spells.length);   // all of them fit
+        player.spellbooks[i] = instance;
+        if (i === player.activeBookIdx) syncActiveBook();
+        log(`📖 ${cat.name} replaces ${book.name}.`, 'item');
+      }
+      _continueGymFlow();
+    };
+    cont.appendChild(btn);
+  });
+  const keep = document.createElement('button');
+  keep.className = 'prog-choice-btn';
+  keep.innerHTML = `<div class="pc-name">Keep my spellbooks</div>
+    <div class="pc-desc">${cat.name} stays in your collection for later runs.</div>`;
+  keep.onclick = () => _continueGymFlow();
+  cont.appendChild(keep);
+}
+
 // Show pick-1-of-3 book discovery screen after a boss
 function showBookDiscoveryScreen() {
   const meta = getMeta();
@@ -639,7 +678,8 @@ function showBookDiscoveryScreen() {
       } else {
         log(`📖 Picked up ${cat.emoji} ${cat.name} for this run.`, 'win');
       }
-      // Add to current run (up to 3 books per run)
+      // Add to current run
+      if ((player.spellbooks||[]).length >= RUN_BOOK_MAX) { _showBookSwap(id); return; }
       if ((player.spellbooks||[]).length < 3 && typeof makeBookInstance !== 'undefined') {
         const instance = makeBookInstance(id);
         if (instance) {
@@ -659,12 +699,16 @@ function showBookDiscoveryScreen() {
   showScreen('bookdiscovery-screen');
 }
 
+// The elements this run could still add. Unreleased ones are for the sandbox only.
+function lockedElements() {
+  const pool = sandboxMode ? Object.keys(STARTER_SPELL) : RELEASED_ELEMENTS;
+  return pool.filter(e => e !== playerElement && !(player.unlockedElements || []).includes(e));
+}
+
 // Continue the gym flow after book discovery
 function _continueGymFlow() {
   const hasAnyUnlocked = player.unlockedElements && player.unlockedElements.length > 0;
-  const allElements = Object.keys(STARTER_SPELL);
-  const locked = allElements.filter(e => e !== playerElement && !player.unlockedElements.includes(e));
-  if (!hasAnyUnlocked || locked.length > 0) {
+  if (!hasAnyUnlocked || lockedElements().length > 0) {
     showElementUnlockScreen('gym');
   } else {
     grantRandomLegendary();
@@ -687,6 +731,7 @@ function rerollBattleReward() {
 
 // ── SPELL CHOICE (now standalone, called from reward flow) ──
 function processNextLevelUp(){
+  if(overflowPending()) return;
   if(pendingLevelUps.length === 0){ _afterRewardChosen(); return; }
   const ev = pendingLevelUps.shift();
   if(ev.type === 'gym_legendary'){
@@ -994,16 +1039,16 @@ function buildSpellChoicePool(tier='secondary', forElement=null){
 
 // ── ELEMENT UNLOCK (level 15) ──
 function showElementUnlockScreen(level){
-  document.getElementById("eu-level-badge").textContent=`Level ${level} — Choose Second Element`;
+  document.getElementById("eu-level-badge").textContent=level === 'gym' ? 'Badge Trial Won' : `Level ${level}`;
   const c=document.getElementById("eu-element-choices"); c.innerHTML="";
-  const allElements=Object.keys(STARTER_SPELL).filter(e=>e!==playerElement);
-  const chosen=pickRandom(allElements,3);
+  const locked=lockedElements();
+  const chosen=pickRandom(locked,Math.min(3,locked.length));
   chosen.forEach(el=>{
     const starterSpell=SPELL_CATALOGUE[STARTER_SPELL[el]];
     const elInfo={Fire:'🔥',Water:'💧',Ice:'❄️',Lightning:'⚡',Earth:'🪨',Nature:'🌿',Plasma:'🔮',Air:'🌀'};
     const btn=document.createElement("button");
     btn.className="prog-choice-btn spell-btn-el";
-    btn.innerHTML=`<div class="pc-tag">Second Element</div>
+    btn.innerHTML=`<div class="pc-tag">${player.unlockedElements.length ? 'New Element' : 'Second Element'}</div>
       <div class="pc-name">${elInfo[el]||'✦'} ${el}</div>
       <div class="pc-desc">Unlocks ${el} spells and passives. Starter: ${starterSpell?starterSpell.emoji+' '+starterSpell.name:'—'}</div>`;
     btn.onclick=()=>{
@@ -1047,8 +1092,8 @@ function showPassiveChoiceScreen(level, forElement=null){
   chosen.forEach(p=>{
     const btn=document.createElement("button");
     btn.className="prog-choice-btn passive-btn";
-    const infoIcon = p.detail ? `<span class="pc-info-icon" title="${p.detail}" onclick="event.stopPropagation()">ℹ</span>` : '';
-    btn.innerHTML=`<div class="pc-tag">${p.element||''} Passive</div><div class="pc-name" style="display:flex;align-items:center;gap:.35rem;">${passiveIconSVG(p, 20)} ${p.title}${infoIcon}</div><div class="pc-desc">${p.desc}</div>`;
+    btn.innerHTML=`<div class="pc-tag">${p.element||''} Passive</div><div class="pc-name" style="display:flex;align-items:center;gap:.35rem;">${passiveIconSVG(p, 20)} ${p.title}${passiveInfoIcon(p)}</div><div class="pc-desc">${p.desc}</div>`;
+    wirePassiveInfo(btn, p);
     btn.onclick=()=>{
       const doAdd = () => { addPassiveToBook(p.id); processNextLevelUp(); };
       const doContinue = doAdd;

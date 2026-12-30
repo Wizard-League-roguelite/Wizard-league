@@ -70,20 +70,27 @@ func checkBattleRecord():
 # Called on run end — save stats
 func saveRunStats():
 	var meta = getMeta()
-	var phosEarned = Talents.calcPhosEarned()
+	# A win is paid at once. Freeplay after it adds to the same run and pays only what is new.
+	var again = (not (not JS.t(State.player.get("_runRecorded"))))
+	var phosEarned = max(0, Talents.calcPhosEarned() - (JS.or_(State.player.get("_phosPaid"), 0)))
+	State.player._phosPaid = (JS.or_(State.player.get("_phosPaid"), 0)) + phosEarned
+	State.player._runRecorded = true
 	meta.phos = (JS.or_(meta.get("phos"), 0)) + phosEarned
 	meta.phosTotal = (JS.or_(meta.get("phosTotal"), 0)) + phosEarned
-	meta.totalRuns = (JS.or_(meta.get("totalRuns"), 0)) + 1
+	if not again:
+		meta.totalRuns = (JS.or_(meta.get("totalRuns"), 0)) + 1
 	meta.bestLevel = max(JS.or_(meta.get("bestLevel"), 0), State.battleNumber)
 	if not JS.t(meta.get("runHistory")):
 		meta.runHistory = []
+	var before = (meta.get("runHistory").pop_front() if again else null)
+	# replaced by the longer run
 	meta.get("runHistory").push_front({
 		"element": JS.or_(State.playerElement, "?"),
 		"emoji": JS.or_(State.playerEmoji, "⚔"),
 		"battles": State.battleNumber,
 		"gold": State.player.get("gold"),
 		"spells": len(State.player.get("spellbook")),
-		"phos": phosEarned,
+		"phos": phosEarned + (JS.or_(before.get("phos"), 0) if JS.t(before) else 0),
 		"date": JS.toLocaleDateString(JS.newDate()),
 		"dmgDealt": State._runDmgDealt,
 		"dmgTaken": State._runDmgTaken,
@@ -92,7 +99,8 @@ func saveRunStats():
 	})
 	if len(meta.get("runHistory")) > 15:
 		meta.get("runHistory").pop_back()
-	Staffs.noteRunEnded()
+	if not again:
+		Staffs.noteRunEnded()
 	saveMeta()
 	if not JS.t(Constants.sandboxMode):
 		RunSave.clearRunSave(Constants.activeSaveSlot)

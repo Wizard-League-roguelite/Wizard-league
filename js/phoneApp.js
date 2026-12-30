@@ -304,6 +304,7 @@
     updateLock();
   }
   follow('showScreen', onScreen);
+  follow('_showBookSwap', () => window.scrollTo(0, 0));   // a new question on the same screen
   onScreen();
 
   // ── The phone's back button ────────────────────────────────────────────────
@@ -311,6 +312,8 @@
   function goBack() {
     if ($('app-sheet')) { closeSheet(); return true; }
     if ($('install-help')) { $('install-help').remove(); return true; }
+    if ($('spell-info-overlay')) { closeSpellInfo(); return true; }
+    if ($('air-priority-popup')) { $('air-priority-popup').remove(); return true; }
     if ($('inc-preview-overlay')) { $('inc-preview-overlay').remove(); return true; }
     if (shown($('cutscene-screen'))) { csEnd(); return true; }
     if ($('saved-run-modal')) { closeSavedRunPrompt(); showBetweenRuns(); return true; }

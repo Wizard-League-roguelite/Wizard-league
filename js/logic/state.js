@@ -216,12 +216,18 @@ function addPassiveToBook(passiveId) {
     showPassiveOverflowScreen(passiveId);
     return;
   }
+  _gainPassive(passiveId);
+}
+function _gainPassive(passiveId) {
   player.passives.push(passiveId);
   if (typeof markPassiveSeen === 'function') markPassiveSeen(passiveId);
   if (passiveId === 'air_tailwind') player.attackPower += 15;
 }
 
 let _pendingOverflowPassive = null;
+
+// A "no room" choice is open. The rewards behind it wait until it is made.
+function overflowPending() { return !!(_pendingOverflowPassive || _pendingOverflowSpell); }
 
 function showPassiveOverflowScreen(passiveId) {
   const overlay = document.getElementById('passive-overflow-overlay');
@@ -251,8 +257,8 @@ function showPassiveOverflowScreen(passiveId) {
 function resolvePassiveOverflow(removeIdx) {
   if (!_pendingOverflowPassive) return;
   const removed = player.passives.splice(removeIdx, 1)[0];
-  player.passives.push(_pendingOverflowPassive);
-  if (typeof markPassiveSeen === 'function') markPassiveSeen(_pendingOverflowPassive);
+  if (removed === 'air_tailwind') player.attackPower -= 15;   // its bonus leaves with it
+  _gainPassive(_pendingOverflowPassive);
   _pendingOverflowPassive = null;
   const overlay = document.getElementById('passive-overflow-overlay');
   if (overlay) overlay.classList.remove('open');
@@ -312,6 +318,7 @@ function showBookOverflowScreen(newSpell, book) {
         _pendingOverflowSpell = null; _pendingOverflowBookIdx = 0;
         overlay.classList.remove('open');
         addSpellToBook(spell, bi); // may open overflow for target book
+        processNextLevelUp();      // waits if it did
       };
       list.appendChild(btn);
     });

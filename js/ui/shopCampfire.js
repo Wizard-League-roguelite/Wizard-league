@@ -106,7 +106,7 @@ function _generateShopStock() {
   const itemPool = [
     { id:'s_hp',    label:'Health Potion',  emoji:'💚', tag:'Consumable', desc:'Restore 40% HP during battle.',           cost:c(50),  buy(){ addItem('health_potion'); } },
     { id:'s_pp',    label:'Mana Crystal',   emoji:'🔮', tag:'Consumable', desc:'Restore all spell PP during battle.',      cost:c(50),  buy(){ addItem('mana_crystal'); } },
-    { id:'s_dmg',   label:'Damage Crystal', emoji:'💎', tag:'Consumable', desc:'+20 damage this battle.',                  cost:c(50),  buy(){ addItem('dmg_booster'); } },
+    { id:'s_dmg',   label:'Damage Crystal', emoji:'💎', tag:'Consumable', desc:'+16 damage this battle.',                  cost:c(50),  buy(){ addItem('dmg_booster'); } },
     { id:'s_efx',   label:'EFX Crystal',    emoji:'✦',  tag:'Consumable', desc:'+20 Effect Power this battle.',            cost:c(50),  buy(){ addItem('efx_crystal'); } },
     { id:'s_defc',  label:'Defense Crystal',emoji:'🛡️', tag:'Consumable', desc:'+20 Defense this battle.',                 cost:c(50),  buy(){ addItem('def_crystal'); } },
     { id:'s_disp1', label:'Basic Dispel',   emoji:'🧹', tag:'Consumable', desc:'Halve debuff stacks; duration effects -1.',cost:c(50),  buy(){ addItem('basic_dispel'); } },

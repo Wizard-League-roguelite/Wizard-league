@@ -69,7 +69,7 @@ function attackPowerFor(side, targetSide){
     if(totalRoots > 0){
       const efxBonus = Math.floor(effectPowerFor(side) / 10);
       const baseBonus = ROOT_POWER_PER_STACK + efxBonus;
-      const bonus = hasPassive('nature_thorned_strikes') ? baseBonus * 2 : baseBonus;
+      const bonus = (side==='player' && hasPassive('nature_thorned_strikes')) ? baseBonus * 2 : baseBonus;
       pow += bonus * totalRoots;
     }
   }
@@ -196,7 +196,7 @@ function powerFor(side, targetSide){
     if(totalRoots > 0){
       const efxBonus = Math.floor(effectPowerFor(side) / 10);
       const baseBonus = ROOT_POWER_PER_STACK + efxBonus;
-      const bonus = hasPassive('nature_thorned_strikes') ? baseBonus * 2 : baseBonus;
+      const bonus = (side==='player' && hasPassive('nature_thorned_strikes')) ? baseBonus * 2 : baseBonus;
       pow += bonus * totalRoots;
     }
   }

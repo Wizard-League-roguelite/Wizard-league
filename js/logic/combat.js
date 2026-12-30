@@ -57,6 +57,19 @@ function _applyBookSpellEffect(action) {
   }
 }
 
+// Steps after a battle that belong to the run (loot, game over, the next boss). Abandoning the
+// run cancels the ones still waiting, so they can't pull the player back out of the lobby.
+let _runStep = 0;
+function runLater(fn, ms){
+  const step = _runStep;
+  setTimeout(()=>{ if(step === _runStep) fn(); }, ms);
+}
+function cancelRunSteps(){
+  _runStep++;
+  combat._gen = (combat._gen||0) + 1;   // stops a turn that is still playing out
+  combat.over = true;
+}
+
 function startRound(){
   if(combat.over) return;
 
@@ -217,6 +230,7 @@ function startRound(){
     if(typeof _rootedBloomDecay === 'function') _rootedBloomDecay('player');
   }
   status.player.stoneStanceThisTurn = false;
+  if(hasPassive('lightning_overload')) status.player.lightningMult = 2.0; // recovers each turn
   if(status.player.stoneStacks>0 && !hasPassive('earth_living_mountain')){
     const decay = Math.max(1, Math.floor(status.player.stoneStacks*0.25));
     status.player.stoneStacks = Math.max(0, status.player.stoneStacks - decay);
@@ -441,6 +455,7 @@ function queueAction(label, fn, opts){
   if(opts && opts.onQueue) opts.onQueue();
   const snapTarget = combat.targetIdx;
   const laterShift = (opts && opts.laterShift) || 0;
+  const tailwindPriority = combat._tailwindBonusActionPriority;   // used up by the first action queued
   combat._queueSeq = (combat._queueSeq || 0) + 1;
   combat.actionQueue.push({label, fn, targetIdx:snapTarget, isPlasma:false, isFree:!!isFree,
     stormRushAction:    !!(opts && opts.stormRushAction),
@@ -452,6 +467,7 @@ function queueAction(label, fn, opts){
     hintFn:             (opts && opts.hintFn) || null,
     priority:           ((opts && opts.priority) || 0) + (combat._aoPriorityShift || 0) + _airQueuePriorityBonus(),
     laterShift,
+    tailwindPriority:   playerElement === 'Air' ? tailwindPriority : null,
     isBloodCast:        !!(opts && opts.isBloodCast),
     queueSeq:           combat._queueSeq,
   });
@@ -489,12 +505,18 @@ function _undoLaterShift(removed){
   });
 }
 
+// Unqueueing the action that took the Tailwind Carry priority gives it to the next one queued
+function _returnTailwind(removed){
+  if(removed && removed.tailwindPriority != null) combat._tailwindBonusActionPriority = removed.tailwindPriority;
+}
+
 function removeFromQueue(idx){
   if(!combat.playerTurn||combat.over) return;
   const a = combat.actionQueue[idx];
   if(a && a.undoCD) a.undoCD();
   if(a && a.undoOnQueue) a.undoOnQueue();
   _undoLaterShift(a);
+  _returnTailwind(a);
   // Refund reserved Plasma charge
   if(a && a.isPlasma && a.chargeReserved > 0){
     combat.plasmaChargeReserved = Math.max(0, (combat.plasmaChargeReserved||0) - a.chargeReserved);
@@ -506,6 +528,7 @@ function removeFromQueue(idx){
     for(let i = combat.actionQueue.length-1; i >= 0; i--){
       if(combat.actionQueue[i].stormRushDependent){
         _undoLaterShift(combat.actionQueue[i]);
+        _returnTailwind(combat.actionQueue[i]);
         combat.actionQueue.splice(i,1);
       }
     }
@@ -842,8 +865,7 @@ function resolveFlat(flatActions, idx, chainGen){
     }
     // All actions done — now check deferred death
     if(player.hp <= 0 && !combat.over){
-      endBattle(false);
-      return;
+      endBattle(false);   // an extra life lets the battle go on
     }
     if(combat.over) return;
     settleTurnChoices();
@@ -1212,6 +1234,12 @@ function useItemInCombat(idx){
     const result=snapItem.use();
     if(result) log(`${snapItem.emoji} ${result}`,"item");
     updateHPBars(); updateStatsUI();
+  }, {
+    // Unqueued: the item goes back where it was
+    undoOnQueue: ()=>{
+      player.inventory.splice(Math.min(idx, player.inventory.length), 0, item);
+      renderCombatInventory();
+    },
   });
 }
 
@@ -1236,6 +1264,7 @@ function renderCombatInventory(){
 
 function endBattle(won){
   if(combat.over) return;
+  const wasPlanning = combat.playerTurn;
   combat.over=true; setPlayerTurnUI(false);
   hidePartMeeting();
   combat.summons=[];
@@ -1276,10 +1305,10 @@ function endBattle(won){
         battleNumber++;
         if (_gauntletBossIdx >= GAUNTLET_ROSTER.length) {
           // All 3 gauntlet bosses defeated — run victory
-          if (typeof showRunVictory === 'function') setTimeout(showRunVictory, 1200);
+          if (typeof showRunVictory === 'function') runLater(showRunVictory, 1200);
         } else {
           // Next gauntlet boss
-          setTimeout(_loadGauntletBoss, 1400);
+          runLater(_loadGauntletBoss, 1400);
         }
         return;
       }
@@ -1318,7 +1347,7 @@ function endBattle(won){
     }
     const showLoot=()=>{ showPostBattleLoot(isGym, combat._isSpellBattle||false, isRival, gold, _lootItemId, staffLoot); };
     const beatenEl=isGym ? combat.enemies.find(e=>e.isGym).element : null;
-    setTimeout(()=>{ if(beatenEl) playLeaderMoment(beatenEl, showLoot); else showLoot(); }, 900);
+    runLater(()=>{ if(beatenEl) playLeaderMoment(beatenEl, showLoot); else showLoot(); }, 900);
   } else {
     if(player.revives > 0){
       player.revives--;
@@ -1338,12 +1367,13 @@ function endBattle(won){
       combat.over = false;
       log(`💀 Fatal blow! ❤️ Life lost — reviving to ${player.hp} HP. (${player.revives} lives left)`, "win");
       updateHPBars(); updateStatsUI();
-      setTimeout(startRound, 1400);
+      // The turn that dealt the blow carries on by itself. Starting another round here made two run at once.
+      if(wasPlanning) setPlayerTurnUI(true);
     } else {
       log("💀 All lives lost. Your run ends here.", "lose");
       battleBanner('Defeated', '', 'lose');
       setTimeout(stopBattleLoop, 1180);
-      setTimeout(showGameOver, 1200);
+      runLater(showGameOver, 1200);
     }
   }
 }

@@ -77,19 +77,24 @@ function checkBattleRecord() {
 // Called on run end — save stats
 function saveRunStats() {
   const meta = getMeta();
-  const phosEarned = calcPhosEarned();
+  // A win is paid at once. Freeplay after it adds to the same run and pays only what is new.
+  const again = !!player._runRecorded;
+  const phosEarned = Math.max(0, calcPhosEarned() - (player._phosPaid||0));
+  player._phosPaid = (player._phosPaid||0) + phosEarned;
+  player._runRecorded = true;
   meta.phos      = (meta.phos||0) + phosEarned;
   meta.phosTotal = (meta.phosTotal||0) + phosEarned;
-  meta.totalRuns  = (meta.totalRuns||0) + 1;
+  if(!again) meta.totalRuns = (meta.totalRuns||0) + 1;
   meta.bestLevel  = Math.max(meta.bestLevel||0, battleNumber);
   if(!meta.runHistory) meta.runHistory = [];
+  const before = again ? meta.runHistory.shift() : null;   // replaced by the longer run
   meta.runHistory.unshift({
     element:  playerElement || '?',
     emoji:    playerEmoji   || '⚔',
     battles:  battleNumber,
     gold:     player.gold,
     spells:   player.spellbook.length,
-    phos:     phosEarned,
+    phos:     phosEarned + (before ? before.phos||0 : 0),
     date:     new Date().toLocaleDateString(),
     dmgDealt: _runDmgDealt,
     dmgTaken: _runDmgTaken,
@@ -97,7 +102,7 @@ function saveRunStats() {
     zone:     _runZoneReached || playerElement || '?',
   });
   if(meta.runHistory.length > 15) meta.runHistory.pop();
-  noteRunEnded();
+  if(!again) noteRunEnded();
   saveMeta();
   if(!sandboxMode) clearRunSave(activeSaveSlot);
   return phosEarned;
